@@ -69,5 +69,10 @@ Comissão comercial só fica elegível quando instalada; cadastrada, agendada ou
 Reativar a origem do produto restaura somente os itens daquele grupo para CADASTRADA. Apoio/ADM executa; alterações concorrentes posteriores não devem ser desfeitas.
 Somente a raiz altera os outros produtos.
 
+## recomendação do professor
 
+Vendedor venda: mostrar os produtos que tem para vender. Quando cadastrar um cliente, colocar os produtos com mais vendas na a faixa etária dele, criar uma classe nova para isso. Dividir por idades e somar o os tipos de produto.
+(regra de sempre quando registrar. mostrar recomendação) 
+
+fazer o registro de alteração do jeito que faby falou
 
