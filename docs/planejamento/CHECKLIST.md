@@ -1,7 +1,7 @@
 # Sistema de vendas · Checklist da equipe
 
 **Jefferson · Marcone · Faby**
-**Atualizado em 24/11/2026** · Prazo e responsáveis a definir
+**Atualizado em 28/11/2026** · Prazo e responsáveis a definir
 
 Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tarefa, registre o commit, teste ou demonstração correspondente.
 
@@ -61,11 +61,11 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 
 | ID | Estado | Entrega e critério de conclusão | Depende de |
 |---|:---:|---|---|
-| GUI-01 | [ ] | Criar tela de login com senha oculta usando `ServicoAutenticacao`. | P0-02 |
+| GUI-01 | [x] Marcone | Tela básica de login em Swing com senha oculta e `ServicoAutenticacao`. [Uso](../../README.md#tela-de-login--gui-01) · [Testes](../../src/test/java/TelaLoginTest.java). | P0-02 |
 | GUI-02 | [ ] | Criar janela principal com nome, perfil, navegação autorizada e logout com retorno ao login. | GUI-01 |
 | GUI-03 | [ ] | Integrar listagem, cadastro, edição e ativação/desativação à gestão administrativa. Exibir matrícula para vendedor e gravar por meio dos serviços. | GUI-02, P0-07 |
 | GUI-04 | [ ] | Tratar campos inválidos e erros de arquivo em tela. Executar leitura/gravação fora da thread de eventos e confirmar sucesso após salvar. | GUI-03 |
-| GUI-05 | [ ] | Demonstrar login dos três perfis, bloqueio de gestão para os demais perfis, cadastro e recuperação após reabertura. Swing segue como opção a confirmar. | GUI-04 |
+| GUI-05 | [ ] | Demonstrar login dos três perfis, bloqueio de gestão para os demais perfis, cadastro e recuperação após reabertura na interface Swing. | GUI-04 |
 
 ## P3 — Validação e entrega da Unidade 03
 

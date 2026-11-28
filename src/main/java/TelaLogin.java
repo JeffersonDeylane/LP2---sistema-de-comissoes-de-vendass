@@ -1,0 +1,125 @@
+import java.awt.BorderLayout;
+import java.awt.GridLayout;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Objects;
+import java.util.concurrent.ExecutionException;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+
+public final class TelaLogin extends JFrame {
+    private final ServicoAutenticacao autenticacao;
+    private final JTextField campoLogin = new JTextField(25);
+    private final JPasswordField campoSenha = new JPasswordField(25);
+    private final JButton botaoEntrar = new JButton("Entrar");
+    private final JTextArea mensagem = new JTextArea(3, 25);
+
+    public TelaLogin(ServicoAutenticacao autenticacao) {
+        super("Login - Sistema de vendas");
+        this.autenticacao = Objects.requireNonNull(autenticacao);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        setResizable(false);
+
+        JLabel rotuloLogin = new JLabel("Login:");
+        rotuloLogin.setLabelFor(campoLogin);
+        JLabel rotuloSenha = new JLabel("Senha:");
+        rotuloSenha.setLabelFor(campoSenha);
+
+        JPanel campos = new JPanel(new GridLayout(0, 1, 4, 4));
+        campos.add(rotuloLogin);
+        campos.add(campoLogin);
+        campos.add(rotuloSenha);
+        campos.add(campoSenha);
+
+        mensagem.setEditable(false);
+        mensagem.setFocusable(false);
+        mensagem.setLineWrap(true);
+        mensagem.setWrapStyleWord(true);
+        mensagem.setOpaque(false);
+        mensagem.getAccessibleContext().setAccessibleName("Resultado do login");
+
+        JPanel rodape = new JPanel(new BorderLayout(0, 8));
+        rodape.add(botaoEntrar, BorderLayout.NORTH);
+        rodape.add(mensagem, BorderLayout.CENTER);
+
+        JPanel painel = new JPanel(new BorderLayout(0, 12));
+        painel.setBorder(BorderFactory.createEmptyBorder(16, 16, 8, 16));
+        painel.add(campos, BorderLayout.CENTER);
+        painel.add(rodape, BorderLayout.SOUTH);
+        setContentPane(painel);
+
+        botaoEntrar.addActionListener(evento -> entrar());
+        getRootPane().setDefaultButton(botaoEntrar);
+        pack();
+        setLocationRelativeTo(null);
+    }
+
+    private void entrar() {
+        String login = campoLogin.getText();
+        char[] senha = campoSenha.getPassword();
+        if (login.isBlank() || senha.length == 0) {
+            Arrays.fill(senha, '\0');
+            mensagem.setText("Informe o login e a senha.");
+            if (login.isBlank()) campoLogin.requestFocusInWindow();
+            else campoSenha.requestFocusInWindow();
+            return;
+        }
+
+        campoSenha.setText("");
+        habilitarCampos(false);
+        mensagem.setText("Entrando...");
+
+        new SwingWorker<Usuario, Void>() {
+            @Override
+            protected Usuario doInBackground() {
+                try {
+                    return autenticacao.autenticar(login, new String(senha));
+                } finally {
+                    Arrays.fill(senha, '\0');
+                }
+            }
+
+            @Override
+            protected void done() {
+                if (!isDisplayable()) return;
+                habilitarCampos(true);
+                try {
+                    Usuario usuario = get();
+                    mensagem.setText("Bem-vindo, " + usuario.getNome() + "!");
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    mensagem.setText("Login interrompido. Tente novamente.");
+                } catch (ExecutionException e) {
+                    if (e.getCause() instanceof IllegalArgumentException) {
+                        mensagem.setText("Login ou senha inválidos.");
+                    } else if (e.getCause() instanceof PersistenciaUsuariosException) {
+                        mensagem.setText("Não foi possível carregar os usuários. Verifique o arquivo da base.");
+                    } else {
+                        mensagem.setText("Não foi possível entrar. Tente novamente.");
+                    }
+                }
+                campoSenha.requestFocusInWindow();
+            }
+        }.execute();
+    }
+
+    private void habilitarCampos(boolean habilitados) {
+        campoLogin.setEnabled(habilitados);
+        campoSenha.setEnabled(habilitados);
+        botaoEntrar.setEnabled(habilitados);
+    }
+
+    public static void main(String[] args) {
+        Path arquivoBase = args.length == 0 ? Path.of("dados", "BASE_GERAL.xlsx") : Path.of(args[0]);
+        ServicoAutenticacao autenticacao = new ServicoAutenticacao(new RepositorioUsuariosExcel(arquivoBase));
+        SwingUtilities.invokeLater(() -> new TelaLogin(autenticacao).setVisible(true));
+    }
+}

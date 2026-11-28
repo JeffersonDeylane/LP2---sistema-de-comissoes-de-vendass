@@ -2,6 +2,34 @@
 
 Projeto de Linguagem de Programação II em Java para registrar vendas e contratos de telecomunicações, acompanhar a instalação dos produtos, revisar divergências de planilhas de parceiros e apurar comissões por vendedor. A estratégia segue as [regras RN01–RN11](docs/regras/REGRAS_DE_NEGOCIO.md) e o [modelo-alvo](docs/diagramas/DIAGRAMAS_COMPLETOS.md).
 
+## Tela de login — GUI-01
+
+`TelaLogin` apresenta uma interface Swing básica, com login, senha oculta e botão
+Entrar. A tecla Enter também envia o formulário. As mensagens aparecem na própria
+janela, sem ícones ou cores personalizados.
+
+Com JDK 21 ou superior configurado, execute na raiz do projeto:
+
+```powershell
+& ".\FERRAMENTAS\apache-maven-3.10.0\bin\mvn.cmd" compile exec:java "-Dexec.mainClass=TelaLogin"
+```
+
+A base padrão continua sendo `dados/BASE_GERAL.xlsx`. Para escolher outro arquivo,
+acrescente `"-Dexec.args=caminho/BASE_GERAL.xlsx"`. Use uma conta ativa já cadastrada;
+a tela não cria usuários nem modifica a planilha.
+
+A autenticação usa `ServicoAutenticacao` em segundo plano, com os campos
+desabilitados durante a tentativa. Senha incorreta, conta inativa e erro de leitura
+recebem mensagens na tela. Após a tentativa, a senha é limpa e os campos voltam a
+ficar disponíveis. O sucesso mostra uma mensagem de boas-vindas; janela principal,
+navegação e logout pertencem à GUI-02. O terminal continua disponível pelo `Main`.
+
+Os seis testes de `TelaLoginTest` verificam campos obrigatórios, senha oculta,
+autenticação, nova tentativa, conta inativa e bases ausente/corrompida, sem alterar
+dados reais. Esses testes precisam de ambiente gráfico e são ignorados em modo
+headless. Na validação desta entrega, os **101 testes** da suíte foram executados
+sem falhas, erros ou ignorados.
+
 ## Atualização P1 — Cadastro de vendas — 22/11/2026
 
 O perfil `Vendedor` já existente agora pode cadastrar clientes e registrar suas
