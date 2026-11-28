@@ -20,15 +20,37 @@ a tela não cria usuários nem modifica a planilha.
 
 A autenticação usa `ServicoAutenticacao` em segundo plano, com os campos
 desabilitados durante a tentativa. Senha incorreta, conta inativa e erro de leitura
-recebem mensagens na tela. Após a tentativa, a senha é limpa e os campos voltam a
-ficar disponíveis. O sucesso mostra uma mensagem de boas-vindas; janela principal,
-navegação e logout pertencem à GUI-02. O terminal continua disponível pelo `Main`.
+recebem mensagens na tela. Se a tentativa falhar, os campos voltam a ficar
+disponíveis. O sucesso abre `TelaPrincipal` e fecha o login. O terminal continua
+disponível pelo `Main`.
 
-Os seis testes de `TelaLoginTest` verificam campos obrigatórios, senha oculta,
-autenticação, nova tentativa, conta inativa e bases ausente/corrompida, sem alterar
-dados reais. Esses testes precisam de ambiente gráfico e são ignorados em modo
-headless. Na validação desta entrega, os **101 testes** da suíte foram executados
-sem falhas, erros ou ignorados.
+## Janela principal — GUI-02
+
+`TelaPrincipal` mantém o visual básico do login e mostra o nome e o perfil do
+usuário conectado. O menu abre uma página por vez:
+
+| Perfil | Páginas disponíveis |
+|---|---|
+| Vendedor | Início, Minha conta e Minhas vendas. |
+| Apoio | Início, Minha conta e Revisão. |
+| Administrador | Início, Minha conta, Vendas, Usuários, Revisão e Relatórios. |
+
+Minha conta mostra os dados da própria sessão, incluindo matrícula para vendedor.
+As páginas comerciais, de revisão, de relatórios e de usuários apenas reservam o
+espaço de navegação; ainda não consultam nem alteram dados. Os formulários de
+gestão de usuários pertencem à GUI-03. Essa navegação não substitui a autorização
+dos serviços que executarão as operações.
+
+Sair da conta descarta o usuário da janela, fecha a tela principal e abre um novo
+login sem campos preenchidos. A nova tela reutiliza o serviço de autenticação e
+o mesmo caminho da base, inclusive quando configurado por argumento. Fechar a
+janela pelo X encerra a interface.
+
+Os sete testes de `TelaLoginTest` e os seis de `TelaPrincipalTest` verificam
+autenticação, erros, menus dos três perfis, navegação, logout e troca de conta sem
+herdar opções administrativas. Os testes usam dados fictícios e precisam de
+ambiente gráfico; em modo headless, são ignorados. Na validação desta entrega,
+os **108 testes** da suíte foram executados sem falhas, erros ou ignorados.
 
 ## Atualização P1 — Cadastro de vendas — 22/11/2026
 

@@ -1,6 +1,7 @@
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
+import java.awt.Window;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.CountDownLatch;
@@ -43,7 +44,12 @@ public class TelaLoginTest {
     }
 
     @After public void fecharTela() throws Exception {
-        if (tela != null) SwingUtilities.invokeAndWait(() -> tela.dispose());
+        if (tela == null) return;
+        SwingUtilities.invokeAndWait(() -> {
+            for (Window janela : Window.getWindows()) {
+                if (janela instanceof TelaLogin || janela instanceof TelaPrincipal) janela.dispose();
+            }
+        });
     }
 
     @Test public void camposObrigatoriosNaoIniciamLogin() throws Exception {
@@ -57,15 +63,16 @@ public class TelaLoginTest {
     @Test public void autenticaUsuarioPersistidoComSenhaOcultaSemAlterarBase() throws Exception {
         guardarUsuario(true);
         byte[] antes = Files.readAllBytes(arquivo);
+        SwingUtilities.invokeAndWait(() -> assertSame(botaoEntrar, tela.getRootPane().getDefaultButton()));
 
         entrar(" TESTE ", "senha teste");
 
         SwingUtilities.invokeAndWait(() -> {
-            assertEquals("Bem-vindo, Usuário teste!", mensagem.getText());
+            assertFalse(tela.isDisplayable());
+            assertNotNull(principalAberta());
             assertTrue(campoSenha.echoCharIsSet());
             assertNotEquals(0, campoSenha.getEchoChar());
             assertEquals(0, campoSenha.getPassword().length);
-            assertSame(botaoEntrar, tela.getRootPane().getDefaultButton());
             assertTrue(botaoEntrar.isEnabled());
         });
         assertArrayEquals(antes, Files.readAllBytes(arquivo));
@@ -82,7 +89,42 @@ public class TelaLoginTest {
         });
 
         entrar("teste", "senha teste");
-        SwingUtilities.invokeAndWait(() -> assertEquals("Bem-vindo, Usuário teste!", mensagem.getText()));
+        SwingUtilities.invokeAndWait(() -> assertNotNull(principalAberta()));
+    }
+
+    @Test public void sairDaContaRetornaLoginLimpoEPermiteTrocarDePerfil() throws Exception {
+        guardarUsuario(true);
+        repositorio.salvar(new Administrador(2, "Administrador teste", "admin",
+            Senhas.gerarHash("senha admin"), true));
+        entrar("admin", "senha admin");
+
+        SwingUtilities.invokeAndWait(() -> {
+            TelaPrincipal principal = principalAberta();
+            assertNotNull(principal);
+            assertNotNull(encontrarBotao(principal.getContentPane(), "Usuários"));
+            encontrarBotao(principal.getContentPane(), "Sair da conta").doClick();
+            assertFalse(principal.isDisplayable());
+            for (Window janela : Window.getWindows()) {
+                if (janela instanceof TelaLogin login && login.isShowing()) tela = login;
+            }
+            assertTrue(tela.isShowing());
+            campoLogin = encontrar(tela.getContentPane(), JTextField.class);
+            campoSenha = encontrar(tela.getContentPane(), JPasswordField.class);
+            botaoEntrar = encontrar(tela.getContentPane(), JButton.class);
+            mensagem = encontrar(tela.getContentPane(), JTextArea.class);
+            assertEquals("", campoLogin.getText());
+            assertEquals(0, campoSenha.getPassword().length);
+            assertEquals("", mensagem.getText());
+        });
+
+        entrar("teste", "senha teste");
+        SwingUtilities.invokeAndWait(() -> {
+            TelaPrincipal principal = principalAberta();
+            assertNotNull(principal);
+            assertNotNull(encontrarBotao(principal.getContentPane(), "Minhas vendas"));
+            assertNull(encontrarBotao(principal.getContentPane(), "Usuários"));
+            assertNull(encontrarBotao(principal.getContentPane(), "Revisão"));
+        });
     }
 
     @Test public void contaInativaNaoEntra() throws Exception {
@@ -132,6 +174,24 @@ public class TelaLoginTest {
             if (tipo.isInstance(componente)) return tipo.cast(componente);
             if (componente instanceof Container interno) {
                 T encontrado = encontrar(interno, tipo);
+                if (encontrado != null) return encontrado;
+            }
+        }
+        return null;
+    }
+
+    private TelaPrincipal principalAberta() {
+        for (Window janela : Window.getWindows()) {
+            if (janela instanceof TelaPrincipal principal && principal.isShowing()) return principal;
+        }
+        return null;
+    }
+
+    private JButton encontrarBotao(Container painel, String texto) {
+        for (Component componente : painel.getComponents()) {
+            if (componente instanceof JButton botao && botao.getText().equals(texto)) return botao;
+            if (componente instanceof Container interno) {
+                JButton encontrado = encontrarBotao(interno, texto);
                 if (encontrado != null) return encontrado;
             }
         }

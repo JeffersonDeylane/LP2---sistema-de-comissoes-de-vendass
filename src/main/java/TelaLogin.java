@@ -93,7 +93,11 @@ public final class TelaLogin extends JFrame {
                 habilitarCampos(true);
                 try {
                     Usuario usuario = get();
-                    mensagem.setText("Bem-vindo, " + usuario.getNome() + "!");
+                    TelaPrincipal principal = new TelaPrincipal(usuario,
+                        () -> new TelaLogin(autenticacao).setVisible(true));
+                    principal.setVisible(true);
+                    dispose();
+                    return;
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     mensagem.setText("Login interrompido. Tente novamente.");
