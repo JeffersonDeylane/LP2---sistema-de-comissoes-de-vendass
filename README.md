@@ -2,6 +2,30 @@
 
 Projeto de Linguagem de Programação II em Java para registrar vendas e contratos de telecomunicações, acompanhar a instalação dos produtos, revisar divergências de planilhas de parceiros e apurar comissões por vendedor. A estratégia segue as [regras RN01–RN11](docs/regras/REGRAS_DE_NEGOCIO.md) e o [modelo-alvo](docs/diagramas/DIAGRAMAS_COMPLETOS.md).
 
+Revisão documental de 29/11/2026. Não foram executados testes nem demonstrações
+nesta revisão; as quantidades e os resultados citados pertencem às validações
+históricas identificadas nas respectivas entregas.
+
+## Usuários e autorização — P0-06 e P0-07
+
+O cadastro administrativo passa por `ServicoAutenticacao`. `ServicoUsuarios`
+implementa listagem, edição de nome/login e ativação/desativação com persistência
+em Excel. No terminal, as opções 12, 13 e 14 oferecem essas operações ao
+administrador. O último administrador ativo não pode ser desativado; a
+autodesativação com outro administrador ativo encerra a sessão no terminal.
+
+`ServicoAutorizacao` relê o cadastro para conferir ID, login, perfil e situação
+no cadastro administrativo e nas operações integradas de usuários e vendas. O vendedor consulta
+somente suas vendas; Apoio e administrador consultam as vendas da equipe.
+`ServicoImportacao` e `ServicoCancelamento` já fazem verificações de autorização,
+mas as operações comerciais desses serviços continuam pendentes.
+
+A P0-06 permanece parcial: falta integrar a validação de escopo à criação de
+solicitações, executar revisão/cancelamento/reativação, integrar os relatórios
+gerais com autorização e definir/aplicar conta ativa, perfil e escopo no
+tratamento de planilhas. A opção 3 do terminal ainda verifica apenas se existe
+usuário conectado. Os formulários de gestão em Swing continuam na GUI-03.
+
 ## Tela de login — GUI-01
 
 `TelaLogin` apresenta uma interface Swing básica, com login, senha oculta e botão
@@ -49,8 +73,15 @@ janela pelo X encerra a interface.
 Os sete testes de `TelaLoginTest` e os seis de `TelaPrincipalTest` verificam
 autenticação, erros, menus dos três perfis, navegação, logout e troca de conta sem
 herdar opções administrativas. Os testes usam dados fictícios e precisam de
-ambiente gráfico; em modo headless, são ignorados. Na validação desta entrega,
-os **108 testes** da suíte foram executados sem falhas, erros ou ignorados.
+ambiente gráfico; em modo headless, são ignorados. O registro histórico da
+entrega GUI-02 informa **108 testes** sem falhas, erros ou ignorados. O registro
+posterior da integração c3fc544 informa 119 testes e está descrito na seção
+[Testes](#8-testes). Nenhuma dessas execuções foi repetida nesta revisão documental.
+
+A GUI-04 está parcial: o login já trata campos obrigatórios, credenciais
+inválidas e falhas de leitura, com autenticação fora da thread de eventos.
+Faltam aplicar essas garantias às telas administrativas da GUI-03, incluindo
+leituras/gravações em segundo plano e confirmação somente após salvar.
 
 ## Atualização P1 — Cadastro de vendas — 22/11/2026
 
@@ -81,8 +112,8 @@ conclusão, auditoria completa, comissões ou solicitações de alteração. A
 fotografia ao confirmar preserva código/nome/categoria/unidade, quantidade,
 preço e subtotal, mas ainda não a permissão de fração ou uma política de
 comissão. Subtotais são arredondados por item com `HALF_UP` para duas casas.
-Apoio não opera vendas porque ainda não existe atribuição de escopo para esse
-perfil.
+No código atual, Apoio consulta as vendas da equipe; registro e confirmação
+continuam restritos a vendedor e administrador.
 
 ## Login local simples — 16/11/2026
 
@@ -96,9 +127,8 @@ Use **4** para cadastrar um vendedor (nome, login, senha e matrícula), **1**
 para entrar, **5** para sair da conta e **0** para encerrar. A opção **3** exige
 login. As contas são recuperadas da aba `USUARIOS` de `dados/BASE_GERAL.xlsx`.
 
-Validação deste upgrade: compilação com Temurin 25.0.5.1 para Java 25 e **84
-testes aprovados** com Maven. Os artefatos da validação ficam em `target/`,
-ignorado pelo Git.
+Registro histórico desse upgrade: compilação com Temurin 25.0.5.1 para Java 25
+e **84 testes aprovados** com Maven. Os artefatos da execução ficam em `target/`.
 
 Veja [EXPLICACAO_LOGIN.txt](EXPLICACAO_LOGIN.txt) para detalhes das mudanças,
 do código reaproveitado do Marcone e dos limites.
@@ -126,20 +156,22 @@ Cada atualização prepara e verifica um temporário, guarda a versão anterior 
 temporários padrão estão no `.gitignore`. Não são gerados usuários administrativos
 nem persistidos os exemplos da demonstração. Login e cadastro administrativo chegaram na entrega de 16/11/2026.
 
-Foram executados **54 testes, sem falhas, erros ou ignorados**. Veja o
+Na validação registrada da P0-03, foram executados **54 testes, sem falhas,
+erros ou ignorados**. Veja o
 [esquema implementado](docs/planejamento/ESTRUTURA_DADOS.md) e o
 [relatório da P0-03](docs/planejamento/P0-03_PERSISTENCIA_USUARIOS.md), incluindo
 API, comandos reais de validação e limitações de concorrência.
 
 ## Atualização P0-01 — 14/11/2026
 
-`Usuario` agora possui as especializações `Vendedor`, `Apoio` e `Administrador`.
-O `Main` demonstra suas capacidades distintas por referências `Usuario`, incluindo
-o bloqueio de autoaprovação por ID. Essas consultas ainda dependem dos futuros
-serviços de autenticação e autorização por escopo.
+Na entrega da P0-01, `Usuario` recebeu as especializações `Vendedor`, `Apoio`
+e `Administrador`. O `Main` de demonstração exercitava suas capacidades por
+referências `Usuario`, incluindo o bloqueio de autoaprovação por ID.
+Os serviços de autenticação e autorização foram integrados posteriormente;
+o estado atual está descrito na seção de usuários e autorização acima.
 
-O build atual usa o `pom.xml` da raiz: `mvn test`. Foram executados **19 testes,
-sem falhas ou erros** (14 de usuários e 5 de processamento), além da demonstração
+O registro dessa entrega informa **19 testes, sem falhas ou erros**
+(14 de usuários e 5 de processamento), além da demonstração
 do menu com as opções 2 e 0. Consulte as [decisões, comandos e limites da entrega](docs/planejamento/P0-01_USUARIOS.md).
 ## Documentação do projeto
 
@@ -154,7 +186,7 @@ do menu com as opções 2 e 0. Consulte as [decisões, comandos e limites da ent
 
 ## Estratégia e funcionalidades
 
-- **Operação atual.** O terminal oferece login, cadastro de usuários e cadastro inicial de clientes, produtos, contratos e vendas. A persistência usa `dados/BASE_GERAL.xlsx`.
+- **Operação atual.** O terminal oferece login, cadastro/listagem/edição/ativação/desativação de usuários e cadastro inicial de clientes, produtos, contratos e vendas. A gestão de usuários exige administrador ativo. A persistência usa `dados/BASE_GERAL.xlsx`.
 - **Integração atual.** O menu executa o processamento RDT/VNA, cruza dados com a base Claro quando disponível e gera analíticos e consolidados.
 - **Próxima etapa.** Estruturar contrato com múltiplos produtos e estado por item, integrar a revisão por campo e o histórico e implementar comissão, elegibilidade e cancelamento/reativação em cascata. A Mudança de Tecnologia terá classificação própria nos relatórios.
 
@@ -305,7 +337,14 @@ O cadastro da aplicação fica em `dados/BASE_GERAL.xlsx`. As saídas acima são
 mvn test
 ~~~
 
-A suíte em `src/test/java/` cobre usuários, autenticação, persistência, vendas e processamento de planilhas. Consulte o [diagnóstico](docs/STATUS_DO_PROJETO.md) para o registro das execuções anteriores.
+A suíte em `src/test/java/` cobre usuários, autenticação, autorização, persistência,
+vendas, interface Swing e processamento de planilhas.
+
+**Registro histórico da integração c3fc544:** a P3-01 informa execução Maven com
+Java 21.0.10, **119 testes, 0 falhas, 0 erros e 0 ignorados**, além da verificação
+do menu em diretório isolado com conta e planilha fictícias. Esse resultado não
+foi revalidado na revisão documental de 29/11/2026. Consulte o
+[diagnóstico](docs/STATUS_DO_PROJETO.md) para os registros das entregas anteriores.
 
 ## Exemplo do fluxo comercial planejado
 
@@ -313,7 +352,23 @@ Em um contrato com VIRTUA, TV e CHIP, cada item terá seu próprio estado e comi
 
 ## Arquitetura
 
-`Main` integra `ServicoAutenticacao`, `ServicoVendas` e `ProcessadorPlanilhas`. Os repositórios Excel de usuários e vendas compartilham a base central. O processamento usa `PlanilhasIO` para ler arquivos de entrada e gravar relatórios. Os [diagramas](docs/diagramas/README.md) registram a integração prevista dos serviços de contrato, importação e cancelamento.
+`Main` integra `ServicoAutenticacao`, `ServicoUsuarios`, `ServicoVendas` e
+`ProcessadorPlanilhas`. Os três primeiros usam `ServicoAutorizacao` para conferir
+a conta persistida nas operações protegidas. `ServicoUsuarios` mantém as contas
+por meio de `RepositorioUsuariosExcel`; `ServicoVendas` usa `RepositorioVendasExcel`
+para os dados comerciais. Os repositórios compartilham a base central e a
+serialização de gravações na JVM, com backup e troca atômica por `PlanilhasIO`.
+
+Na interface, `TelaLogin` autentica e abre `TelaPrincipal`, que organiza a
+navegação por perfil. A integração dos formulários administrativos ainda está
+pendente. `ServicoImportacao` e `ServicoCancelamento` possuem verificações
+iniciais de autorização, mas ainda não executam seus fluxos comerciais.
+
+O processamento de relatórios lê entradas e grava saídas por `PlanilhasIO`.
+Sua autorização pelo terminal ainda precisa ser completada. O
+[diagrama 08](docs/diagramas/08-armazenamento-substituivel.mmd) mostra os serviços
+e repositórios atuais; os demais diagramas e a persistência de contratos
+continuam com pendências registradas no checklist.
 
 ## Cinco situações de risco
 
@@ -324,8 +379,8 @@ As mitigações abaixo orientam a evolução dos serviços atuais.
 - **Situação:** um vendedor solicita correção ou reativação de uma venda.
 - **Problema:** se o novo serviço confiar apenas na opção exibida pelo menu, uma chamada direta pode contornar a permissão.
 - **Impacto:** uma alteração pode ser aplicada por usuário fora do próprio escopo ou sem autorização de Apoio/ADM.
-- **Mitigação:** aplicar no serviço a validação de sessão, perfil e escopo e registrar o autor da decisão.
-- **Classes relacionadas:** `ServicoAutenticacao`, `ServicoVendas`, `ServicoImportacao`, `ServicoCancelamento` e `Usuario`.
+- **Mitigação:** `ServicoAutorizacao` já confere a conta persistida nas operações integradas e possui validações de escopo e revisão. Falta ligar a validação de escopo à criação das solicitações, executar os fluxos comerciais e registrar o autor da decisão.
+- **Classes relacionadas:** `ServicoAutorizacao`, `ServicoAutenticacao`, `ServicoUsuarios`, `ServicoVendas`, `ServicoImportacao`, `ServicoCancelamento` e `Usuario`.
 
 ### Risco 2 — Valor importado convertido silenciosamente em zero
 
@@ -364,7 +419,7 @@ As mitigações abaixo orientam a evolução dos serviços atuais.
 | Regra | Situação atual e entrega pendente |
 |---|---|
 | RN01 — Revisão de contratos | O cruzamento de planilhas identifica diferenças. Falta registrar divergências e aplicar aprovação/recusa por campo pelo Apoio/ADM, preservando o valor recusado. Confirmar se o número do contrato é único por empresa. |
-| RN02 — Perfis | Login, cadastro administrativo e escopo das próprias vendas já funcionam. Faltam sugestões e pedidos de reativação pelo Vendedor, revisão e reativação por Apoio/ADM, manutenção de usuários e relatórios gerais para ADM. |
+| RN02 — Perfis | Login e gestão administrativa de usuários no terminal já funcionam. `ServicoAutorizacao` confere a conta persistida; Vendedor consulta as próprias vendas e Apoio/ADM consultam a equipe. Faltam integrar a validação de escopo à criação de solicitações, executar revisão/cancelamento/reativação, integrar relatórios gerais com autorização e definir/aplicar as permissões do tratamento de planilhas. |
 | RN03 — Contratos e itens | A venda pode ter vários itens e vínculo com contrato. Falta completar o modelo de telecomunicações com quantidade, estado e comissão por item e contagens distintas de contratos e itens. |
 | RN04 — Estados | O fluxo ativo confirma vendas em rascunho. Falta integrar por item o ciclo CADASTRADA → AGENDADA → INSTALADA, o cancelamento nos três estados e o retorno autorizado para CADASTRADA. |
 | RN05 — Produto principal | Falta aplicar VIRTUA > TV > CHIP > FONE e derivar o estado geral do contrato. Confirmar empates e contratos só com adicionais. |

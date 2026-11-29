@@ -1,24 +1,27 @@
 # Status atual e diagnóstico técnico
 
-Atualização de 24/11/2026. O projeto segue as [regras de telecomunicações RN01–RN11](regras/REGRAS_DE_NEGOCIO.md). Os [diagramas 01–09](diagramas/README.md) registram o estado do código e o [modelo consolidado](diagramas/DIAGRAMAS_COMPLETOS.md) detalha os fluxos planejados.
+Revisão documental de 29/11/2026, baseada no código da integração c3fc544 e nas telas Swing já incorporadas à `main`. O projeto segue as [regras de telecomunicações RN01–RN11](regras/REGRAS_DE_NEGOCIO.md). Os [diagramas 01–09](diagramas/README.md) reúnem estruturas implementadas e pendentes; os diagramas 08 e 09 refletem os serviços atuais de usuários e autorização, e a revisão dos demais continua na P3-04. O [modelo consolidado](diagramas/DIAGRAMAS_COMPLETOS.md) descreve os fluxos planejados.
+
+Não foram executados testes nem demonstrações nesta revisão documental. Os resultados de execução citados abaixo são registros históricos das respectivas entregas.
 
 ## Fluxos ativos
 
 | Área | Evidência | Limite atual |
 |---|---|---|
-| Usuários e acesso | `Usuario`, `Vendedor`, `Apoio`, `Administrador`, `ServicoAutenticacao` e `Main` | Login, logout e cadastro administrativo ativos. Gestão completa de usuários e operações comerciais de Apoio pendentes. |
-| Venda | `Cliente`, `Produto`, `Contrato`, `ItemVenda`, `Venda`, `EstadoVenda` e `ServicoVendas` | Rascunho e confirmação, contrato opcional validado pelo cliente, múltiplos itens e fotografia de preço, com total em `BigDecimal`. Vendedor acessa suas vendas e ADM tem consulta geral. |
+| Usuários e acesso | Hierarquia de `Usuario`, `ServicoAutenticacao`, `ServicoUsuarios`, `ServicoAutorizacao` e `Main` | Login, logout e cadastro administrativo, listagem, edição de nome/login e ativação/desativação pelo terminal. A conta persistida é revalidada nas operações integradas e o último administrador ativo é protegido. Formulários administrativos em Swing pendentes. |
+| Venda | `Cliente`, `Produto`, `Contrato`, `ItemVenda`, `Venda`, `EstadoVenda`, `ServicoVendas` e `ServicoAutorizacao` | Rascunho e confirmação, contrato opcional validado pelo cliente, múltiplos itens e fotografia de preço, com total em `BigDecimal`. Vendedor consulta as próprias vendas; Apoio e ADM consultam a equipe. Apoio não registra nem confirma vendas. |
+| Interface gráfica | `TelaLogin` e `TelaPrincipal` | Login com senha oculta e autenticação em segundo plano, identificação da conta, navegação por perfil e logout para um novo login limpo. As áreas comerciais e administrativas ainda são espaços de navegação, sem consulta ou alteração dos dados. |
 | Persistência | `RepositorioUsuariosExcel`, `RepositorioVendasExcel` e `PlanilhasIO` | Carga a partir de `BASE_GERAL.xlsx` com abas de usuários e comerciais, backup e troca atômica. A serialização na JVM ainda requer uso por um processo escritor de cada vez. |
 | Planilhas externas | `ProcessadorPlanilhas`, `ComplementadorClaro`, `CruzadorContratos`, `GeradorRelatorios` e `ConsolidadorVendas` | Processamento RDT/VNA, cruzamento quando a base Claro está disponível, relatórios e consolidação. A aprovação por campo e a gravação de decisões na base central estão pendentes. |
 
-O [esquema de dados](planejamento/ESTRUTURA_DADOS.md) detalha as abas em uso. Os serviços de importação e cancelamento, a abstração de persistência de contratos e as políticas de comissão e elegibilidade foram declarados para o modelo-alvo e ainda precisam ser ligados aos fluxos ativos.
+O [esquema de dados](planejamento/ESTRUTURA_DADOS.md) detalha as abas em uso. `ServicoImportacao` e `ServicoCancelamento` já chamam verificações de autorização, mas suas operações comerciais continuam pendentes e lançam `UnsupportedOperationException`. A abstração de persistência de contratos e as políticas de comissão e elegibilidade também precisam ser ligadas aos fluxos ativos.
 
 ## Regras e lacunas
 
 | Regra | Situação atual e entrega pendente |
 |---|---|
 | RN01 — Revisão de contratos | O cruzamento de planilhas identifica diferenças. Falta registrar divergências e aplicar aprovação/recusa por campo pelo Apoio/ADM, preservando o valor recusado. Confirmar se o número do contrato é único por empresa. |
-| RN02 — Perfis | Login, cadastro administrativo e escopo das próprias vendas já funcionam. Faltam sugestões e pedidos de reativação pelo Vendedor, revisão e reativação por Apoio/ADM, manutenção de usuários e relatórios gerais para ADM. |
+| RN02 — Perfis | Login e gestão administrativa de usuários no terminal já funcionam. `ServicoAutorizacao` confere a conta persistida; Vendedor consulta as próprias vendas e Apoio/ADM consultam a equipe. Faltam integrar a validação de escopo à criação de solicitações, executar revisão/cancelamento/reativação, integrar relatórios gerais com autorização e definir/aplicar as permissões do tratamento de planilhas. |
 | RN03 — Contratos e itens | A venda pode ter vários itens e vínculo com contrato. Falta completar o modelo de telecomunicações com quantidade, estado e comissão por item e contagens distintas de contratos e itens. |
 | RN04 — Estados | O fluxo ativo confirma vendas em rascunho. Falta integrar por item o ciclo CADASTRADA → AGENDADA → INSTALADA, o cancelamento nos três estados e o retorno autorizado para CADASTRADA. |
 | RN05 — Produto principal | Falta aplicar VIRTUA > TV > CHIP > FONE e derivar o estado geral do contrato. Confirmar empates e contratos só com adicionais. |
@@ -42,6 +45,15 @@ O [esquema de dados](planejamento/ESTRUTURA_DADOS.md) detalha as abas em uso. Os
 - Validar cabeçalhos e formato de valores de origem. `TabelaDados.numero` pode converter um valor inválido em zero, e o cruzamento pode operar com dados complementares incompletos.
 - Testar gravação e reabertura da base em caso de erro, arquivo bloqueado ou conteúdo inválido. Ao integrar o histórico, salvar o evento junto com a mudança comercial.
 - Acompanhar a ordem de implementação e os cenários de aceitação no [checklist da equipe](planejamento/CHECKLIST.md).
+- A opção 3 do terminal verifica apenas se há uma conta conectada. A revalidação da conta persistida e a definição/aplicação de perfil e escopo nesse processamento continuam na P0-06.
+- O login Swing já trata campos inválidos e falhas de leitura em segundo plano. Essas garantias ainda precisam ser aplicadas aos formulários administrativos da GUI-03, incluindo confirmação somente após salvar (GUI-04 parcial).
+
+## Registro histórico da integração c3fc544 — 28/11/2026
+
+O registro da P3-01 informa execução Maven com Java 21.0.10: **119 testes,
+0 falhas, 0 erros e 0 ignorados**, além de verificação do menu em diretório
+isolado com conta e planilha fictícias. Esse resultado pertence à integração
+c3fc544 e não foi reexecutado na revisão documental de 29/11/2026.
 
 ## Cadastro inicial de vendas — 22/11/2026
 

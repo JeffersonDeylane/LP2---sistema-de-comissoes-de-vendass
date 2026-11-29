@@ -1,10 +1,25 @@
 classDiagram
     class ServicoVendas {
         -RepositorioVendasExcel vendas
-        -RepositorioUsuariosExcel usuarios
+        -ServicoAutorizacao autorizacao
     }
     class ServicoAutenticacao {
         -RepositorioUsuariosExcel repositorio
+        -ServicoAutorizacao autorizacao
+    }
+    class ServicoUsuarios {
+        -RepositorioUsuariosExcel repositorio
+        -ServicoAutorizacao autorizacao
+        +listar(Usuario) List~Usuario~
+        +alterar(Usuario, int, String, String) Usuario
+        +alterarSituacao(Usuario, int, boolean) Usuario
+    }
+    class ServicoAutorizacao {
+        -RepositorioUsuariosExcel usuarios
+        +exigirContaAtiva(Usuario) Usuario
+        +exigirSolicitante(Usuario, int) void
+        +exigirRevisor(Usuario, Usuario) void
+        +exigirResponsavelPorCancelamentoOuReativacao(Usuario) void
     }
     class RepositorioVendasExcel {
         -Path arquivo
@@ -12,24 +27,31 @@ classDiagram
         +listarProdutos() List~Produto~
         +listarContratos() List~Contrato~
         +listarVendas() List~Venda~
-        +salvar() void
+        +salvar(Cliente) void
+        +salvar(Produto) void
+        +salvar(Contrato) void
+        +salvar(Venda) void
     }
     class RepositorioUsuariosExcel {
         -Path arquivo
-        +listar()
-        +salvar(Usuario)
+        +listar() List~Usuario~
+        +salvar(Usuario) void
     }
     class PlanilhasIO {
         <<utility>>
-        +salvarComBackup() void
+        +salvarComBackup(Workbook, Path) void
     }
     class BASE_GERAL {
         <<arquivo Excel>>
     }
 
     ServicoVendas --> RepositorioVendasExcel
-    ServicoVendas --> RepositorioUsuariosExcel
+    ServicoVendas --> ServicoAutorizacao
     ServicoAutenticacao --> RepositorioUsuariosExcel
+    ServicoAutenticacao --> ServicoAutorizacao
+    ServicoUsuarios --> RepositorioUsuariosExcel
+    ServicoUsuarios --> ServicoAutorizacao
+    ServicoAutorizacao --> RepositorioUsuariosExcel
     RepositorioVendasExcel --> PlanilhasIO
     RepositorioUsuariosExcel --> PlanilhasIO
     RepositorioVendasExcel --> BASE_GERAL
@@ -44,6 +66,7 @@ classDiagram
     class RepositorioContratoExcel {
         <<pendente>>
         -String caminhoBase
+        -GerenciadorArquivoExcel gerenciador
     }
     class ServicoContrato {
         <<pendente>>
@@ -58,3 +81,5 @@ classDiagram
 
     note for RepositorioContrato "Interface declarada, ainda fora do fluxo ativo."
     note for RepositorioContratoExcel "Metodos ainda pendentes."
+    note for ServicoUsuarios "Manutenção no terminal; formulários Swing pendentes (GUI-03)."
+    note for ServicoAutorizacao "Confere a conta persistida; integração dos fluxos comerciais ainda parcial (P0-06)."
