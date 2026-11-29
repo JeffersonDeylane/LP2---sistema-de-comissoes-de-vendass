@@ -65,7 +65,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 | GUI-02 | [x] Marcone | Janela principal com nome, perfil, páginas de navegação por permissão e logout com retorno ao login limpo. As operações das áreas ainda dependem das próximas telas. [Uso](../../README.md#janela-principal--gui-02) · [Testes](../../src/test/java/TelaPrincipalTest.java). | GUI-01 |
 | GUI-03 | [x] Marcone | Gestão administrativa em `TelaUsuarios`: listagem, cadastro, edição de nome/login e ativação/desativação por meio dos serviços, com matrícula para vendedor. [Testes](../../src/test/java/TelaUsuariosTest.java). | GUI-02, P0-07 |
 | GUI-04 | [x] Marcone | Login e gestão administrativa validam campos obrigatórios e tratam erros na tela. Leituras/gravações com `SwingWorker`, controles desabilitados durante a operação e confirmação somente após salvar. [Testes](../../src/test/java/TelaUsuariosTest.java). | GUI-03 |
-| GUI-05 | [ ] | Demonstrar login dos três perfis, bloqueio de gestão para os demais perfis, cadastro e recuperação após reabertura na interface Swing. | GUI-04 |
+| GUI-05 | [x] Marcone | Login dos três perfis, gestão somente para administrador, cadastro e recuperação após reabrir as telas com novos serviços e repositórios. [Testes](../../src/test/java/FluxoInterfaceTest.java) · [Roteiro](GUI-05_DEMONSTRACAO.md). | GUI-04 |
 
 ## P3 — Validação e entrega da Unidade 03
 
@@ -99,7 +99,7 @@ atribuição permanecem com responsável a escolher; revisores e prazos seguem a
 | Tela de login | GUI-01 | Marcone | A escolher | A definir |
 | Janela principal | GUI-02 | Marcone | A escolher | A definir |
 | Gestão e validação na interface gráfica | GUI-03 e GUI-04 | Marcone | A escolher | A definir |
-| Demonstração da interface gráfica | GUI-05 | A escolher | A escolher | A definir |
+| Demonstração da interface gráfica | GUI-05 | Marcone | A escolher | A definir |
 | Validação e entrega | P3-01 a P3-07 | A escolher | A escolher | A definir |
 
 
