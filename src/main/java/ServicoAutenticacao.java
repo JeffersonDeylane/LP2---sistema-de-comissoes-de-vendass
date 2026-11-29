@@ -5,9 +5,11 @@ import java.util.Objects;
 /** Cadastro local de usuários e autenticação. */
 public final class ServicoAutenticacao {
     private final RepositorioUsuariosExcel repositorio;
+    private final ServicoAutorizacao autorizacao;
 
     public ServicoAutenticacao(RepositorioUsuariosExcel repositorio) {
         this.repositorio = Objects.requireNonNull(repositorio);
+        this.autorizacao = new ServicoAutorizacao(repositorio);
     }
 
     public Usuario cadastrar(Usuario solicitante, String perfil, String nome,
@@ -15,16 +17,9 @@ public final class ServicoAutenticacao {
         if (solicitante == null || !solicitante.isAtivo() || !solicitante.podeGerenciarUsuarios()) {
             throw new IllegalArgumentException("Apenas um administrador ativo pode cadastrar usuários.");
         }
+        autorizacao.exigirContaAtiva(solicitante);
         String loginValidado = Validador.textoObrigatorio(login, "Login");
         List<Usuario> usuarios = repositorio.listar();
-        Usuario persistido = usuarios.stream()
-            .filter(usuario -> usuario.getId() == solicitante.getId())
-            .findFirst().orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado."));
-        if (persistido.getClass() != solicitante.getClass()
-                || !persistido.getLogin().equals(solicitante.getLogin())
-                || !persistido.isAtivo() || !persistido.podeGerenciarUsuarios()) {
-            throw new IllegalArgumentException("Apenas um administrador ativo pode cadastrar usuários.");
-        }
         if (usuarios.stream().anyMatch(u -> u.getLogin().equalsIgnoreCase(loginValidado))) {
             throw new IllegalArgumentException("Este login já está cadastrado.");
         }

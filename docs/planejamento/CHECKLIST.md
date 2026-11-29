@@ -15,12 +15,12 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 | ID | Estado | Entrega e critério de conclusão | Referência |
 |---|:---:|---|---|
 | P0-01 | [x] Jefferson | Perfis `Vendedor`, `Apoio` e `Administrador` derivados de `Usuario`, com capacidades polimórficas. [Evidência](P0-01_USUARIOS.md) | RN02 · 01, 09 |
-| P0-02 | [x] Jefferson | marcone | Login, logout e cadastro de usuários pelo terminal com `ServicoAutenticacao`. A autenticação bloqueia contas inativas e o cadastro exige administrador ativo. | RN02 · 09 |
-| P0-03 | [x] marcone | jefferson| Persistir usuários com IDs, perfis e hash de senha na aba `USUARIOS` de `BASE_GERAL.xlsx`. Carga inicial, preservação de outras abas, backup e troca atômica disponíveis. [Evidência](P0-03_PERSISTENCIA_USUARIOS.md) | 06–09 |
+| P0-02 | [x] Jefferson e Marcone | Login, logout e cadastro de usuários pelo terminal com `ServicoAutenticacao`. A autenticação bloqueia contas inativas e o cadastro exige administrador ativo. | RN02 · 09 |
+| P0-03 | [x] Marcone e Jefferson | Persistir usuários com IDs, perfis e hash de senha na aba `USUARIOS` de `BASE_GERAL.xlsx`. Carga inicial, preservação de outras abas, backup e troca atômica disponíveis. [Evidência](P0-03_PERSISTENCIA_USUARIOS.md) | 06–09 |
 | P0-04 | [x] faby | Registrar clientes, produtos, contratos e vendas pelo terminal. O fluxo atual aceita contrato opcional, grava múltiplos itens, exige itens para confirmar e guarda preços e totais da venda. A consulta do vendedor retorna apenas suas vendas. | 01, 03, 06, 07 |
 | P0-05 | [x] jefferson | Processar RDT/VNA em Excel/CSV, cruzar com a base Claro quando disponível e gerar analíticos e o consolidado `dados/exportacao/vendas.xlsx`. | 05, 06 |
-| P0-06 | [~] | Completar a autorização nos serviços. Vendedor consulta o próprio escopo, sugere correções e solicita reativação. Apoio revisa solicitações e pode reativar. ADM tem acesso completo, gerencia usuários e gera relatórios gerais. Validar perfil, conta ativa e escopo em cada operação aplicável. | RN02 · 09 |
-| P0-07 | [~] Marcone | Completar a gestão de usuários no `ServicoUsuarios` e no terminal. O cadastro está ativo. Faltam edição, ativação e desativação persistidas com autorização administrativa. | RN02 · 09 |
+| P0-06 | [~] | Completar a autorização nos serviços. Vendedor consulta o próprio escopo, sugere correções e solicita reativação. Apoio revisa solicitações e pode reativar. ADM tem acesso completo, gerencia usuários e gera relatórios gerais. A branch de autorização valida conta ativa, perfil e escopo nos serviços cobertos. A integração aos fluxos de solicitação, revisão e reativação segue pendente. | RN02 · 09 |
+| P0-07 | [x] Marcone e Fael | Cadastro, listagem, edição de nome e login e alteração de situação pelo terminal, com autorização administrativa e persistência em Excel. O último administrador ativo é protegido. [Demonstração](P0-07_DEMONSTRACAO.md) | RN02 · 09 |
 
 ## P1 — Contratos, itens, estados e persistência
 
