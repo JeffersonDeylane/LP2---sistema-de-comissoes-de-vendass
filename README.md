@@ -2,9 +2,8 @@
 
 Projeto de Linguagem de Programação II em Java para registrar vendas e contratos de telecomunicações, acompanhar a instalação dos produtos, revisar divergências de planilhas de parceiros e apurar comissões por vendedor. A estratégia segue as [regras RN01–RN11](docs/regras/REGRAS_DE_NEGOCIO.md) e o [modelo-alvo](docs/diagramas/DIAGRAMAS_COMPLETOS.md).
 
-Revisão documental de 29/11/2026. Não foram executados testes nem demonstrações
-nesta revisão; as quantidades e os resultados citados pertencem às validações
-históricas identificadas nas respectivas entregas.
+Documentação atualizada em 29/11/2026. Os resultados de testes estão identificados
+por entrega; os registros anteriores foram mantidos na seção de testes.
 
 ## Usuários e autorização — P0-06 e P0-07
 
@@ -22,9 +21,11 @@ mas as operações comerciais desses serviços continuam pendentes.
 
 A P0-06 permanece parcial: falta integrar a validação de escopo à criação de
 solicitações, executar revisão/cancelamento/reativação, integrar os relatórios
-gerais com autorização e definir/aplicar conta ativa, perfil e escopo no
-tratamento de planilhas. A opção 3 do terminal ainda verifica apenas se existe
-usuário conectado. Os formulários de gestão em Swing continuam na GUI-03.
+gerais com autorização e definir/aplicar as permissões de perfil e escopo no
+tratamento de planilhas. A opção 3 já usa `ServicoAutorizacao.exigirContaAtiva()`
+antes de executar o processamento. Contas desativadas e sessões incompatíveis
+são recusadas antes de alterar as saídas. Os três perfis ativos continuam podendo
+processar planilhas. Os formulários de gestão em Swing continuam na GUI-03.
 
 ## Tela de login — GUI-01
 
@@ -346,6 +347,13 @@ do menu em diretório isolado com conta e planilha fictícias. Esse resultado n�
 foi revalidado na revisão documental de 29/11/2026. Consulte o
 [diagnóstico](docs/STATUS_DO_PROJETO.md) para os registros das entregas anteriores.
 
+Na correção da autorização da opção 3, em 29/11/2026, a suíte passou com **122
+testes antes da alteração e 126 depois**, sem falhas, erros ou ignorados. Os
+quatro testes de [AutorizacaoProcessamentoTest](src/test/java/AutorizacaoProcessamentoTest.java)
+executam o terminal em diretórios temporários, verificam o acesso dos três perfis
+ativos e confirmam que contas desativadas ou sessões incompatíveis não alteram
+as saídas. As permissões de perfil e escopo do processamento continuam na P0-06.
+
 ## Exemplo do fluxo comercial planejado
 
 Em um contrato com VIRTUA, TV e CHIP, cada item terá seu próprio estado e comissão. VIRTUA é o produto principal e seu estado determina o estado geral do contrato. Se uma importação trouxer comissão diferente da registrada, Apoio ou ADM revisa o campo antes de aplicar a mudança. O cancelamento da TV agrupa os itens ativos afetados, preservando VIRTUA. A reativação pela raiz restaura para CADASTRADA os itens aptos daquele grupo.
@@ -365,7 +373,8 @@ pendente. `ServicoImportacao` e `ServicoCancelamento` possuem verificações
 iniciais de autorização, mas ainda não executam seus fluxos comerciais.
 
 O processamento de relatórios lê entradas e grava saídas por `PlanilhasIO`.
-Sua autorização pelo terminal ainda precisa ser completada. O
+O terminal já revalida a conta antes de iniciar esse processamento; as regras de
+perfil e escopo ainda precisam ser definidas na P0-06. O
 [diagrama 08](docs/diagramas/08-armazenamento-substituivel.mmd) mostra os serviços
 e repositórios atuais; os demais diagramas e a persistência de contratos
 continuam com pendências registradas no checklist.

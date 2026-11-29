@@ -1,7 +1,7 @@
 # Sistema de vendas · Checklist da equipe
 
 **Jefferson · Marcone · Faby**
-**Atualizado em 29/11/2026** · Revisão documental; prazos e responsáveis pendentes a definir
+**Atualizado em 29/11/2026** · Prazos e responsáveis pendentes a definir
 
 Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tarefa, registre o commit, teste ou demonstração correspondente.
 
@@ -19,7 +19,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 | P0-03 | [x] Marcone e Jefferson | Persistir usuários com IDs, perfis e hash de senha na aba `USUARIOS` de `BASE_GERAL.xlsx`. Carga inicial, preservação de outras abas, backup e troca atômica disponíveis. [Evidência](P0-03_PERSISTENCIA_USUARIOS.md) | 06–09 |
 | P0-04 | [x] faby | Registrar clientes, produtos, contratos e vendas pelo terminal. O fluxo atual aceita contrato opcional, grava múltiplos itens, exige itens para confirmar e guarda preços e totais da venda. A consulta do vendedor retorna apenas suas vendas. | 01, 03, 06, 07 |
 | P0-05 | [x] jefferson | Processar RDT/VNA em Excel/CSV, cruzar com a base Claro quando disponível e gerar analíticos e o consolidado `dados/exportacao/vendas.xlsx`. | 05, 06 |
-| P0-06 | [~] | Completar a autorização nos serviços. Vendedor consulta o próprio escopo, sugere correções e solicita reativação. Apoio revisa solicitações e pode reativar. ADM tem acesso completo, gerencia usuários e gera relatórios gerais. `ServicoAutorizacao` confere a conta persistida nas operações integradas; Apoio e ADM já consultam as vendas da equipe. Faltam ligar a validação de escopo à criação de solicitações, executar os fluxos de revisão, cancelamento e reativação, integrar os relatórios gerais com autorização e definir/aplicar conta ativa, perfil e escopo no tratamento de planilhas (opção 3 do terminal). | RN02 · 09 |
+| P0-06 | [~] | Completar a autorização nos serviços. Vendedor consulta o próprio escopo, sugere correções e solicita reativação. Apoio revisa solicitações e pode reativar. ADM tem acesso completo, gerencia usuários e gera relatórios gerais. `ServicoAutorizacao` confere a conta persistida nas operações integradas; Apoio e ADM já consultam as vendas da equipe. A opção 3 revalida a conta antes de processar ou alterar as saídas, mantendo o acesso dos três perfis ativos. Faltam ligar a validação de escopo à criação de solicitações, executar revisão/cancelamento/reativação, integrar relatórios gerais com autorização e definir/aplicar as permissões de perfil e escopo do processamento. [Testes da opção 3](../../src/test/java/AutorizacaoProcessamentoTest.java). | RN02 · 09 |
 | P0-07 | [x] Marcone e Fael | Cadastro, listagem, edição de nome e login e alteração de situação pelo terminal, com autorização administrativa e persistência em Excel. O último administrador ativo é protegido. [Demonstração](P0-07_DEMONSTRACAO.md) | RN02 · 09 |
 
 ## P1 — Contratos, itens, estados e persistência
@@ -111,5 +111,5 @@ atribuição permanecem com responsável a escolher; revisores e prazos seguem a
 | [~] | Validar as regras de telecomunicações (RN01–RN11), priorizar as da primeira entrega e registrar decisões pendentes. | | |
 | [x] | Definir os fluxos prioritários e os cenários de aceitação da primeira entrega. | | |
 | [x] | Criar as tabelas nas abas necessárias de `BASE_GERAL.xlsx`, com cabeçalhos, IDs e vínculos conforme os diagramas. | | |
-| [x] | Preencher uma cópia da base com dados fictícios de usuários, clientes, produtos e contratos com múltiplos itens. | | |
-| [x] | Preparar planilhas de importação de exemplo, com um contrato novo e outro com divergência para revisão. | | |
+| [x] | Preencher uma cópia da base com dados fictícios de usuários, clientes, produtos e um contrato com uma venda vinculada e dois itens. [Base de exemplo](../../dados/exemplos/BASE_GERAL_EXEMPLO.xlsx) · [Cenários e verificação](../../dados/exemplos/README.md). | | |
+| [x] | Preparar entradas de importação de exemplo no esquema atual de contratos: [contrato novo](../../dados/exemplos/CONTRATO_NOVO.csv) e [contrato divergente](../../dados/exemplos/CONTRATO_DIVERGENTE.csv). [Resultados esperados](../../dados/exemplos/README.md#entradas-de-importação). A importação comercial e a revisão permanecem pendentes na P2. | | |

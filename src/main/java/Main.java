@@ -13,6 +13,7 @@ public class Main {
         RepositorioUsuariosExcel repositorio = new RepositorioUsuariosExcel(arquivoBase);
         ServicoUsuarios servicoUsuarios = new ServicoUsuarios(repositorio);
         ServicoAutenticacao autenticacao = new ServicoAutenticacao(repositorio);
+        ServicoAutorizacao autorizacao = new ServicoAutorizacao(repositorio);
         ServicoVendas servicoVendas = new ServicoVendas(
             new RepositorioVendasExcel(arquivoBase), repositorio);
         try {
@@ -82,6 +83,7 @@ public class Main {
                             System.out.println("Faça login para tratar as planilhas.");
                             break;
                         }
+                        autorizacao.exigirContaAtiva(usuarioAutenticado);
                         System.out.println("Iniciando tratamento das planilhas...");
                         ResultadoProcessamento resultado = new ProcessadorPlanilhas(Path.of(".")).executar();
                         if (resultado.getArquivosGerados().isEmpty()) {
