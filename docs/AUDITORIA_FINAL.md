@@ -1,0 +1,115 @@
+# Auditoria final do LP2
+
+29/11/2026 · Java 21 · Maven · Excel/Apache POI · JUnit
+
+## Execução
+
+| Verificação | Resultado |
+|---|---|
+| Linha de base | Árvore de trabalho limpa. Suíte inicial com 120 aprovados, 0 falhos e 0 ignorados. |
+| Ciclos específicos | Ciclo de estados e autorização com 13 aprovados. Revisão, comissão e Mudança de Tecnologia incluídas no ciclo seguinte, com 16 aprovados. Última rodada de regressão comercial com 14 aprovados, incluindo Excel e cascata de VIRTUA. |
+| Suíte final | `mvn -o -B package` em cópia temporária de pom.xml e src. 125 aprovados, 0 falhos e 0 ignorados. Compilação Java 21 e JAR concluídos. |
+| Inicialização | `exec:java` abriu o menu com caminhos temporários e encerrou pela opção 0. `ServicoVendasTest#menuPermiteAdministradorPrepararCatalogoEVendedorConfirmarVenda` demonstrou login, cadastros, venda, agendamento, consulta e Mudança de Tecnologia com dados fictícios. |
+| Alcance | Arquivos reais de clientes não foram usados como destino de escrita. Sem commit ou push. A máquina da apresentação e os layouts reais de parceiros não foram verificados. |
+
+## Continuação técnica — RN01, RN04 e RN08
+
+| Verificação | Evidência |
+|---|---|
+| Linha de base reutilizada | 125 testes aprovados na rodada anterior. A auditoria geral não foi repetida. |
+| Inspeção de origem | Cabeçalhos do RDT e VNA confirmaram a aba analítica com Contrato, Produtos, IdCliente, Cliente e DataInstalacao. Os arquivos existentes não trazem estado explícito nem ID local de item. |
+| Testes direcionados | 17 aprovados em ImportacaoParceirosTest, RegrasComerciaisTest e ProcessamentoPlanilhasTest. Última rodada específica com 5 aprovados, incluindo pedido de estado obsoleto após retorno ao mesmo estado. |
+| Suíte final | `mvn -o -B package` em cópia temporária. 130 aprovados, 0 falhos e 0 ignorados. Compilação e JAR concluídos. |
+| Terminal | Teste com as opções 15, 20, 22 e 23 confirmou importação, consulta da origem, carga inicial e revisão. A opção 14 desativou a conta persistida, mantendo o cadastro. |
+| Alcance | Foram usadas planilhas fictícias para escrever e testar. Nos arquivos reais, a inspeção limitou-se aos cabeçalhos. |
+
+A importação reaproveita `TratadorAnalitico#tratarParaRevisao`. O processamento analítico da opção 3 continua separado da gravação de contratos. Na opção 20, Apoio e ADM podem confirmar a carga inicial explícita para itens sem eventos. Uma alteração posterior exige aprovação, versão do estado vigente e a transição operacional correspondente. Um cancelamento histórico inicial tem grupo individual, pois o analítico não informa quais itens foram afetados pelo mesmo cancelamento.
+
+Permanece necessário confirmar a chave por empresa, o mapeamento de clientes sem correspondência local, a identificação de itens externos quando não há ITEM_ID e a fonte autorizada para estados nos analíticos sem STATUS. Permanecem abertas as políticas de vendas avulsas e apurações fechadas. As políticas de comissão e elegibilidade ficaram fora desta rodada.
+
+## Continuação técnica — comissões, apuração e conciliação
+
+| Verificação | Resultado |
+|---|---|
+| Linha de base reutilizada | 130 testes aprovados. As auditorias de requisitos anteriores não foram repetidas. |
+| Revisão de comissão | `COMISSAO_ITEM` reaproveita a aprovação por campo. Preserva mensalidade informada, valor importado, origem, valor aprovado anterior e cadeia de decisões. Cálculo e elegibilidade permanecem independentes. |
+| Fotografia fechada | `ApuracaoFechada` e `RepositorioVendasExcel#registrarApuracaoFechada` preservam período, autor, data, itens e valores ao reabrir. O UUID existente impede regravação. Seleção, competência, fechamento operacional e pagamento ficam pendentes. |
+| Conciliação | A chave continua global. Origem em arquivo RDT/VNA reconhecido, campo declarado e metadados locais revelam conflitos. A opção 20 informa identificações insuficientes, conflitos de empresa e valores sem item inequívoco. |
+| Testes | 22 aprovados no ciclo direcionado inicial e 10 no ciclo de regressão final. Suíte completa com 135 aprovados, 0 falhos e 0 ignorados. `mvn -o -B package` compilou e gerou o JAR em cópia temporária. |
+| Arquivos | Código de importação e terminal, `ComissaoImportada`, `ApuracaoFechada`, `RepositorioVendasExcel` e `ComissoesEConciliacaoTest`. Documentação atualizada no README, status, checklist, esquema e regras. |
+
+Os 130 casos existentes foram mantidos. A aprovação registra o valor importado como decisão comercial do item. A precedência desse valor em elegibilidade ou apuração depende de confirmação. Os valores exibidos nos nomes do catálogo serviram apenas para reconhecer a descrição dos planos, sem servir de fonte de comissão. [Decisões comerciais pendentes](DECISOES_COMERCIAIS_PENDENTES.md)
+
+## Integração das entregas da equipe
+
+A integração local combina GUI-03 a GUI-05 da main remota (`7d2c264`) e P1-01/P1-02 da branch de Rafael (`5039a5d` e `0e6afa1`). Foram mantidos a exportação, a conciliação global na importação, a revisão de comissões, as apurações e o histórico local. O cadastro manual usa empresa e número, enquanto a importação envia homônimos para revisão. A opção 3 continua restrita a Apoio/ADM e revalida a conta ativa. Nenhuma base real foi copiada ou migrada.
+
+`mvn -o -B package` em cópia temporária: 163 aprovados, 0 falhos e 0 ignorados. A mensagem da equipe sobre P1-05 indica atribuição, sem entrega correspondente nas atualizações consultadas.
+
+## Requisitos acadêmicos
+
+| ID | Status | Evidência classe#método | Teste | Pendência |
+|---|---|---|---|---|
+| RE01 | OK | 16 tipos de domínio em uso, incluindo RegistroCadastroImportado | Serviços de vendas, revisão, importação e usuários | — |
+| RE02 | OK | `Venda#confirmar`, `ItemVenda#confirmar`, `GrupoCancelamento#itens` | ServicoVendasTest | — |
+| RE03 | OK | `CalculadoraComissao#calcular` e `ApuradorComissoes#apurar` despacham interfaces próprias | RegrasComerciaisTest | — |
+| RE04 | OK | Regras operacionais discriminadas abaixo | ServicoAutorizacaoTest, ServicoVendasTest e RegrasComerciaisTest | — |
+| RE05 | OK | [README, regras pendentes](../README.md#regras-identificadas-com-implementação-pendente) | Inspeção | — |
+| RE06 | OK | `ServicoVendas#confirmar`, `ServicoImportacao#revisar`, `ServicoCancelamento#transicionar` | ServicoVendasTest e RegrasComerciaisTest | — |
+| RE07 | OK | `RepositorioVendasExcel#alterar`, `PlanilhasIO#salvarComBackup`, `Main#main` | PlanilhasIOSegurancaTest, RepositorioUsuariosExcelTest e testes de transição | — |
+| RE08 | OK | [UML de classes, serviços, interfaces e estados](diagramas/DIAGRAMAS_COMPLETOS.md) com associações por ID | Inspeção do código | — |
+| RE09 | OK | `Main#main`, `RepositorioVendasExcel#listarVendas`, `#listarHistorico`, `#listarSolicitacoes`, `#listarMudancas` | Bases temporárias reabertas pelos testes | — |
+| RE10 | OK | `Venda#confirmar`, `StatusVenda#permite`, `ServicoCancelamento#transicionar` | ServicoVendasTest | — |
+| RE11 | OK | `ServicoAutenticacao#autenticar`, `ServicoAutorizacao#exigirContaAtiva`, `ServicoImportacao#revisar` | ServicoAutenticacaoTest, ServicoAutorizacaoTest | — |
+| RE12 | OK | [Cinco riscos no README](../README.md#cinco-situações-de-risco), incluindo `ServicoImportacao#revisar` e `TabelaDados#numero` | Inspeção | — |
+| RE13 | OK | `Main#main` oferece 22 operações. A opção 14 desativa contas sem exclusão física | Menu e ImportacaoParceirosTest | — |
+| RE14 | OK | 11 operações além de CRUD no inventário abaixo | Menu e testes de serviço | — |
+| RE15 | OK | `Main#main` e `TelaLogin#main` | ServicoVendasTest, TelaLoginTest e ensaio Maven | Formulários de gestão Swing |
+| RE16 | OK | Histórico Git com contribuições distintas, incluindo alterações de usuários, Swing e vendas | `git shortlog -s HEAD` e log local | — |
+| RE17 | PARCIAL | [README](../README.md) com integrantes disponíveis, repositório e comandos Maven | Revisão documental e execução de comandos | Confirmar nomes completos e matrículas com a equipe |
+| RE18 | OK | `Main#main`, compilação e empacotamento Java 21 | `package`, `exec:java` e fluxo de venda pelo terminal | Ensaiar na máquina da apresentação |
+
+## Regras comerciais
+
+| ID | Status | Evidência classe#método | Teste | Pendência |
+|---|---|---|---|---|
+| RN01 | PARCIAL | `ServicoImportacao#importar`, `#revisar`, `ComissaoImportada` | RDT/VNA, aprovação e recusa de comissão, conflitos de empresa, reimportação e reabertura | De-para externo e vínculos que exigem conciliação manual |
+| RN02 | OK | `ServicoAutorizacao#exigirContaAtiva`, `ServicoUsuarios#alterarSituacao`, `ServicoImportacao#exigirEscopo` | ServicoAutenticacaoTest, ServicoUsuariosTest, ServicoAutorizacaoTest e pedido de reativação | — |
+| RN03 | OK | `ServicoVendas#criarRascunho`, `RepositorioVendasExcel#listarVendas`, `Main#listarVendas` | Venda multi-item, persistência e terminal | Catálogo integral de comissão tratado em RN06 |
+| RN04 | PARCIAL | `ServicoImportacao#prepararEstados`, `StatusVenda#permite` e `ServicoCancelamento#prepararTransicao` | Carga explícita, reabertura, rejeição de estado desconhecido, transição inválida, pedido obsoleto e aprovação no terminal | Fonte de estado dos analíticos originais e ciclo das vendas avulsas |
+| RN05 | OK | `SeletorProdutoPrincipal#selecionar`, `ServicoCancelamento#estadoContrato` | VIRTUA instalada preservada ao cancelar TV | Critério de empate e contrato só com adicionais a confirmar |
+| RN06 | PARCIAL | `CalculadoraComissao#calcular`, `ServicoImportacao#prepararComissoes`, `ApuracaoFechada` | Valores conhecidos preservados, importação e aprovação separadas, fotografia imutável | Planos, combos, vigência e precedência para fechamento |
+| RN07 | BLOQUEADO | `ServicoImportacao#revisar` exige decisão, motivo e revalida invariantes | Revisão sem permissão bloqueada e alterações autorizadas | Definir exceções permitidas e autoridades. A aprovação normal permanece disponível |
+| RN08 | PARCIAL | `RepositorioVendasExcel#gravarImportacao`, `#registrarApuracaoFechada`, `#lerApuracoesFechadas` | Histórico de revisão com ator e motivo, fotografia reaberta e preservada após cancelamento e mudança no catálogo | Integrar o fechamento operacional quando regras e autorizações forem confirmadas |
+| RN09 | OK | `ServicoMudancaTecnologia#cadastrar`, `ApuradorComissoes#apurar`, opções 17–19 | R$ 5,00, separação das vendas e reabertura | — |
+| RN10 | PARCIAL | `ElegibilidadeVenda#podePagar`, `ElegibilidadeMudanca#podePagar`, `ApuracaoFechada#totalApurado` | Elegibilidade vigente separada dos valores imutáveis fechados | Secundários, competência, autorização de fechamento e registro de pagamentos/estornos |
+| RN11 | OK | `ServicoCancelamento#prepararTransicao`, `ServicoImportacao#revisar` | CHIP previamente cancelado, TV/FONE restaurados, VIRTUA intocado, grupos antigos e reativação por pedido | — |
+| Idade | BLOQUEADO | `Cliente` com identificação e nome, sem idade ou data de nascimento | Inspeção do cadastro | Confirmar faixas e fonte de dados, sem números simulados |
+
+## Contagens
+
+- **16 tipos de domínio.** Usuario, Vendedor, Apoio, Administrador, Cliente, Contrato, Produto, Venda, ItemVenda, GrupoCancelamento, RegistroHistorico, RegistroCadastroImportado, SolicitacaoAlteracao, DecisaoAlteracao, LoteImportacao e MudancaTecnologia. Os perfis diferem em comportamento. Os registros aqui contados representam ações, decisões e agrupamentos usados por serviços. Esqueletos, enums e infraestrutura ficaram fora da contagem.
+- **2 polimorfismos comerciais verificados.** Estratégias de cálculo por plano, combo, quantidade e operação. Estratégias de elegibilidade comercial e de Mudança de Tecnologia com efeitos distintos.
+- **Mais de 10 regras operacionais.** Contas inativas não autenticam. Venda e pedidos respeitam o escopo do vendedor. O último ADM ativo é protegido. Apoio não registra vendas. Contrato vinculado pertence ao cliente da venda. Confirmação preserva a fotografia do preço. Divergências aguardam autorização. Revisor não decide o próprio pedido. Recusa conserva o valor. O produto principal determina o estado do contrato. O ciclo bloqueia saltos. A cascata agrupa só os itens ativos. Reativação da origem restaura apenas o mesmo grupo ainda vigente. Mudança de Tecnologia tem contagem separada e perde elegibilidade no cancelamento.
+- **22 operações disponíveis.** Opções 1 e 3 a 23. Login, processamento, cadastro de usuário, logout, cadastro de cliente, produto e contrato, rascunho, confirmação, consulta de vendas, listagem, edição e situação de usuários, resumo contrato/comissões, transição, cadastro, relatório e cancelamento de Mudança de Tecnologia, importação, solicitação, consulta de solicitações e revisão.
+- **11 além do CRUD.** Opções 1, 3, 5, 10, 15, 16, 18, 19, 20, 21 e 23.
+
+## Decisões e pendências
+
+- O checklist anterior descrevia a cascata de TV com redação ambígua. Prevaleceu a regra confirmada da missão e das decisões comerciais, que exclui apenas VIRTUA e alcança CHIP ainda ativo. CHIP já cancelado continua fora do novo grupo.
+- A base atual exige número de contrato único. A decisão de adotar chave por empresa permanece pendente. A importação preserva zeros iniciais e rejeita ambiguidades depois da normalização.
+- A elegibilidade comercial exibida exige principal e item instalados. O caso de item secundário pendente fica sem valor elegível até confirmação da política, sem alterar valores de pagamentos.
+- Escopo do processamento global no terminal limitado a Apoio/ADM para preservar o escopo próprio do vendedor. O executável especializado de arquivos permanece disponível como ferramenta local independente.
+- Confirmar tabela, vigências, combos, principal em casos indefinidos, exceções autorizáveis, migração sem estado explícito, pagamento/estorno, recomendação por idade e dados acadêmicos faltantes. Completar o fechamento operacional e os formulários Swing. Detalhes no [README](../README.md#regras-identificadas-com-implementação-pendente).
+
+## Arquivos da continuação técnica
+
+- Código: ServicoImportacao, LoteImportacao, SolicitacaoAlteracao, RegistroCadastroImportado, RepositorioVendasExcel, Main, PlanilhasIO, TabelaDados, TratadorAnalitico e ProcessadorPlanilhas.
+- Evidência: ImportacaoParceirosTest e atualizações de README, STATUS_DO_PROJETO, CHECKLIST, ESTRUTURA_DADOS, GUIA_PROCESSAMENTO_PLANILHAS, REGRAS_DE_NEGOCIO e UML afetado.
+
+## Arquivos da auditoria anterior
+
+- Domínio e fluxos em `src/main/java`: Main, StatusVenda, SeletorProdutoPrincipal, ServicoCancelamento, GrupoCancelamento, RegistroHistorico, ServicoImportacao, LoteImportacao, SolicitacaoAlteracao, DecisaoAlteracao, ServicoMudancaTecnologia e MudancaTecnologia.
+- Persistência: RepositorioVendasExcel e RepositorioUsuariosExcel. Comissões: ApuradorComissoes, CalculadoraComissao, PoliticaComissao, ComissaoPorPlano, ComissaoPorCombo, ComissaoPorQuantidade, ComissaoPorOperacao, PoliticaElegibilidade, ElegibilidadeVenda e ElegibilidadeMudanca.
+- Testes: ServicoAutorizacaoTest, ServicoVendasTest e RegrasComerciaisTest.
+- Documentação: README, este relatório, STATUS_DO_PROJETO, CHECKLIST, ESTRUTURA_DADOS, REGRAS_DE_NEGOCIO, índice e UML consolidado e diagramas 01–07.

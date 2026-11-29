@@ -11,10 +11,13 @@ public final class ItemVenda {
     private final String unidade;
     private final BigDecimal precoUnitario;
     private final BigDecimal subtotal;
+    private final StatusVenda status;
+    private final BigDecimal comissao;
 
     private ItemVenda(int id, int produtoId, BigDecimal quantidade, String codigoProduto,
                       String nomeProduto, String categoria, String unidade,
-                      BigDecimal precoUnitario, BigDecimal subtotal) {
+                      BigDecimal precoUnitario, BigDecimal subtotal,
+                      StatusVenda status, BigDecimal comissao) {
         this.id = Validador.inteiroPositivo(id, "ID do item");
         this.produtoId = Validador.inteiroPositivo(produtoId, "ID do produto");
         if (quantidade == null || quantidade.signum() <= 0) {
@@ -47,17 +50,24 @@ public final class ItemVenda {
         this.unidade = unidade == null || unidade.isEmpty() ? null : unidade;
         this.precoUnitario = precoUnitario;
         this.subtotal = subtotal;
+        if (status == null || (comissao != null && comissao.signum() < 0)) {
+            throw new IllegalArgumentException("Estado ou comissão do item inválidos.");
+        }
+        this.status = status;
+        this.comissao = comissao;
     }
 
     public static ItemVenda rascunho(int id, int produtoId, BigDecimal quantidade) {
-        return new ItemVenda(id, produtoId, quantidade, null, null, null, null, null, null);
+        return new ItemVenda(id, produtoId, quantidade, null, null, null, null, null, null,
+            StatusVenda.CADASTRADA, null);
     }
 
     static ItemVenda restaurar(int id, int produtoId, BigDecimal quantidade, String codigoProduto,
                                String nomeProduto, String categoria, String unidade,
-                               BigDecimal precoUnitario, BigDecimal subtotal) {
+                               BigDecimal precoUnitario, BigDecimal subtotal,
+                               StatusVenda status, BigDecimal comissao) {
         return new ItemVenda(id, produtoId, quantidade, codigoProduto, nomeProduto,
-            categoria, unidade, precoUnitario, subtotal);
+            categoria, unidade, precoUnitario, subtotal, status, comissao);
     }
 
     ItemVenda confirmar(Produto produto) {
@@ -73,7 +83,8 @@ public final class ItemVenda {
         BigDecimal subtotalCalculado = produto.getPreco().multiply(quantidade)
             .setScale(2, RoundingMode.HALF_UP);
         return restaurar(id, produtoId, quantidade, produto.getCodigo(), produto.getNome(),
-            produto.getCategoria(), produto.getUnidade(), produto.getPreco(), subtotalCalculado);
+            produto.getCategoria(), produto.getUnidade(), produto.getPreco(), subtotalCalculado,
+            status, comissao);
     }
 
     public int getId() {
@@ -110,6 +121,14 @@ public final class ItemVenda {
 
     public BigDecimal getSubtotal() {
         return subtotal;
+    }
+
+    public StatusVenda getStatus() {
+        return status;
+    }
+
+    public BigDecimal getComissao() {
+        return comissao;
     }
 
     public boolean possuiFotografiaComercial() {

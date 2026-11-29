@@ -1,4 +1,3 @@
-/** Contrato polimórfico para aplicar diferentes condições de pagamento. */
 public interface PoliticaElegibilidade {
-    boolean podePagar(OperacaoComercial operacao);
+    boolean podePagar(StatusVenda estado);
 }

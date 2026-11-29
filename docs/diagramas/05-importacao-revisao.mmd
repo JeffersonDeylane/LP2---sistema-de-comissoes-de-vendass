@@ -1,29 +1,11 @@
-flowchart TD
-    subgraph Pipeline["Processamento implementado de planilhas"]
-        A["Excel e CSV RDT ou VNA"]
-        B["ProcessadorPlanilhas"]
-        C["PlanilhasIO e TratadorAnalitico"]
-        D["Limpar pasta de saida"]
-        E{"Base Claro existe?"}
-        F["ComplementadorClaro e CruzadorContratos"]
-        G["Aviso; cruzamentos omitidos"]
-        H["GeradorRelatorios"]
-        I["Analiticos por arquivo"]
-        J["ConsolidadorVendas"]
-        K["dados/exportacao/vendas.xlsx"]
-        A --> B --> C --> D --> E
-        E -->|"Sim"| F --> H
-        E -->|"Nao"| G --> H
-        H --> I --> J --> K
-    end
-
-    subgraph Revisao["Revisao comercial ainda pendente"]
-        I["ServicoImportacao.importar"]
-        J["UnsupportedOperationException"]
-        K["LoteImportacao"]
-        L["SolicitacaoAlteracao"]
-        M["DecisaoAlteracao"]
-        N["RegistroHistorico"]
-        I --> J
-        J -.-> K -.-> L -.-> M -.-> N
-    end
+sequenceDiagram
+    actor Autor
+    actor Revisor as Apoio ou ADM
+    participant S as ServicoImportacao
+    participant R as RepositorioVendasExcel
+    Autor->>S: Importar ou solicitar mudança
+    S->>R: Gravar contratos, origens, estados iniciais e divergências
+    Revisor->>S: Aprovar ou recusar campo
+    S->>S: Validar conta, autoria, valor anterior e vínculos
+    S->>R: Gravar decisão e alterações aplicáveis na mesma troca
+    R-->>Revisor: Decisão persistida

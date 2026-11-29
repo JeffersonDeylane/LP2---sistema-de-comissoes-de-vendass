@@ -1,9 +1,13 @@
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
 
-/** Calcula conforme a quantidade de unidades do produto. Estratégia final prevista para PoliticaComissao. */
 public final class ComissaoPorQuantidade implements PoliticaComissao {
     @Override
-    public BigDecimal calcular(OperacaoComercial operacao) {
-        throw new UnsupportedOperationException("Implementação pendente");
+    public Optional<BigDecimal> calcular(ItemVenda item, List<ItemVenda> itens) {
+        if ("WI-FI MESH".equalsIgnoreCase(item.getCategoria()) || "MESH".equalsIgnoreCase(item.getCategoria())) {
+            return Optional.of(new BigDecimal("15.00").multiply(item.getQuantidade()));
+        }
+        return Optional.empty();
     }
 }

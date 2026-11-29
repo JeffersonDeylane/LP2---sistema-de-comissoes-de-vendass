@@ -83,7 +83,7 @@ calculados pelo maior ID persistido. O esquema não tem migração automática.
 |---|---|---|
 | `CLIENTES` | `ID` numérico, `IDENTIFICACAO` texto, `NOME` texto, `ATIVO` booleano | Identificação única sem distinguir caixa; cliente é obrigatório e deve estar ativo ao iniciar uma venda. |
 | `PRODUTOS` | `ID` numérico, `CODIGO` texto, `NOME` texto, `CATEGORIA` texto, `PRECO` decimal em texto, `UNIDADE` texto ou vazia, `PERMITE_FRACAO` booleano, `ATIVO` booleano | Código único sem distinguir caixa; preço positivo com até duas casas; somente administrador cadastra; sem unidade, quantidade é 1. |
-| `CONTRATOS` | `ID` numérico, `NUMERO` texto, `CLIENTE_ID` numérico, `ATIVO` booleano | Número único sem distinguir caixa; o contrato usado pela venda deve estar ativo e pertencer ao mesmo cliente. |
+| `CONTRATOS` | `ID` numérico, `NUMERO` texto, `EMPRESA_ID` texto, `CLIENTE_ID` numérico, `ATIVO` booleano | Cadastro manual usa empresa e número, sem distinguir caixa. Na importação, números com mais de um vínculo geram pendência. o contrato usado pela venda deve estar ativo e pertencer ao mesmo cliente. |
 | `VENDAS` | `ID`, `CLIENTE_ID`, `VENDEDOR_ID` numéricos; `CONTRATO_ID` numérico ou vazio; `CRIADA_EM`, `CONFIRMADA_EM` texto ISO; `ESTADO` texto; `TOTAL` decimal em texto | Venda registra seu responsável e cliente; contrato é opcional; estados atuais: `RASCUNHO` e `CONFIRMADA`. |
 | `ITENS_VENDA` | `ID`, `VENDA_ID`, `PRODUTO_ID` numéricos; `QUANTIDADE` decimal em texto; `CODIGO_PRODUTO`, `NOME_PRODUTO`, `CATEGORIA`, `UNIDADE`, `PRECO_UNITARIO`, `SUBTOTAL` textos | No rascunho, os campos de fotografia ficam vazios. Na confirmação, são capturadas as condições comerciais vigentes do produto. |
 
@@ -99,6 +99,25 @@ interface, histórico completo de eventos, comissão, cancelamento, conclusão o
 permissões de Apoio por atribuição. As datas são armazenadas em horário local
 ISO, sem fuso explícito. Usar um único processo escritor por vez; não há
 coordenação entre processos ou edição simultânea externa.
+
+As abas antigas de contratos e itens continuam legíveis. A primeira gravação adiciona `EMPRESA_ID` aos contratos e `STATUS` e `COMISSAO` aos itens quando necessário. A revisão de comissão e os eventos operacionais permanecem nas abas próprias.
+
+## Abas adicionadas na auditoria
+
+| Aba | Estrutura |
+|---|---|
+| `HISTORICO_ITENS` | contrato_id, item_id, origem_id, grupo UUID opcional, anterior, novo, data_hora ISO, responsavel_id, perfil, motivo. A ordem das linhas reconstitui o estado, inicializado como CADASTRADA na confirmação da venda vinculada a contrato. |
+| `REVISOES_CONTRATOS` | ID, contrato, autor, perfil e data do pedido, campo, valor anterior e proposto, revisor, perfil, data, resultado e motivo. Para pedido de reativação, o anterior guarda o UUID do grupo e o proposto guarda o ID do item. A decisão e a alteração correspondente compartilham a gravação. |
+| `MUDANCAS_TECNOLOGIA` | ID da operação, vendedor, estado, data_hora ISO, responsável, perfil e motivo em eventos de cadastro e cancelamento. A contagem de vendas não usa esta aba. |
+
+| `CADASTROS_IMPORTADOS` | contrato_id, número, cliente_id, ativo, arquivo, layout, responsável, perfil e data/hora ISO. Uma linha por contrato, na mesma gravação que cria o contrato. |
+
+| `ORIGENS_CONTRATOS` | contrato_id e empresa RDT/VNA reconhecida em conciliação, sem substituir evidência existente. |
+| `APURACOES_FECHADAS` | UUID, início/fim, data de fechamento, responsável e perfil, tipo, operação, item opcional, vendedor, descrição e valores calculado, elegível e apurado. Uma linha por item ou operação da fotografia. UUIDs fechados são somente leitura. |
+
+`COMISSAO_ITEM` em `REVISOES_CONTRATOS` usa o valor anterior aprovado e seu ID de decisão como referência. A proposta registra item, valor importado, mensalidade opcional e arquivo. A aprovação corrente é obtida da cadeia de decisões, preservando recusas e aprovações anteriores. Valor apurado pertence à fotografia. Pagamento exige um registro próprio, ainda pendente.
+
+Bases antigas podem omitir essas abas. Cada aba é criada na primeira operação que grava nela. Em `HISTORICO_ITENS`, `anterior` vazio marca exclusivamente a primeira carga histórica do item. Em `REVISOES_CONTRATOS`, `ESTADO_ITEM` guarda estado anterior e quantidade de eventos para detectar pedido desatualizado, e ID do item e estado no valor proposto.
 
 ## Demais abas — planejamento legado
 

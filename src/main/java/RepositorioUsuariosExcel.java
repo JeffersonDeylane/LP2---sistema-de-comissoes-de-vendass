@@ -42,6 +42,10 @@ public final class RepositorioUsuariosExcel {
         this.arquivo = arquivo.toAbsolutePath().normalize();
     }
 
+    Path caminhoBase() {
+        return arquivo;
+    }
+
     public List<Usuario> listar() {
         try (Workbook planilha = abrir(lerConteudo())) {
             return List.copyOf(lerUsuarios(planilha));

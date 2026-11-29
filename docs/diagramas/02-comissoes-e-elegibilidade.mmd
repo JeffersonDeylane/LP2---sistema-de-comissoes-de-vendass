@@ -1,60 +1,20 @@
 classDiagram
-    direction TB
-    class PoliticaComissao {
+    class PoliticaComissao{
         <<interface>>
-        +calcular(OperacaoComercial) BigDecimal
+        calcular(item, itens)
     }
-    class ComissaoPorPlano {
-        <<pendente>>
-        +calcular(OperacaoComercial) BigDecimal
+    class PoliticaElegibilidade{
+        <<interface>>
+        podePagar(estado)
     }
-    class ComissaoPorCombo {
-        <<pendente>>
-        +calcular(OperacaoComercial) BigDecimal
-    }
-    class ComissaoPorQuantidade {
-        <<pendente>>
-        +calcular(OperacaoComercial) BigDecimal
-    }
-    class ComissaoPorOperacao {
-        <<pendente>>
-        +calcular(OperacaoComercial) BigDecimal
-    }
+    ApuradorComissoes --> CalculadoraComissao
+    ApuradorComissoes --> PoliticaElegibilidade
+    CalculadoraComissao --> PoliticaComissao
     PoliticaComissao <|.. ComissaoPorPlano
     PoliticaComissao <|.. ComissaoPorCombo
     PoliticaComissao <|.. ComissaoPorQuantidade
     PoliticaComissao <|.. ComissaoPorOperacao
-
-    class PoliticaElegibilidade {
-        <<interface>>
-        +podePagar(OperacaoComercial) boolean
-    }
-    class ElegibilidadeVenda {
-        <<pendente>>
-        +podePagar(OperacaoComercial) boolean
-    }
-    class ElegibilidadeMudanca {
-        <<pendente>>
-        +podePagar(OperacaoComercial) boolean
-    }
     PoliticaElegibilidade <|.. ElegibilidadeVenda
     PoliticaElegibilidade <|.. ElegibilidadeMudanca
-
-    class CalculadoraComissao {
-        <<pendente>>
-        +calcular(OperacaoComercial) BigDecimal
-    }
-    class ApuradorComissoes {
-        <<pendente>>
-        +apurar(List~OperacaoComercial~)
-    }
-    class ParametrizacaoComissao {
-        <<pendente>>
-    }
-    CalculadoraComissao --> PoliticaComissao
-    ApuradorComissoes --> CalculadoraComissao
-    ApuradorComissoes --> PoliticaElegibilidade
-
-    note for PoliticaComissao "Estruturas presentes; calculo ainda pendente."
-    note for PoliticaElegibilidade "Estruturas presentes; elegibilidade ainda pendente."
-    note for ApuradorComissoes "Esqueleto declarado; ainda nao integrado ao fluxo de vendas."
+    ServicoCancelamento ..> ApuradorComissoes
+    Main ..> ApuradorComissoes : relatório de tecnologia

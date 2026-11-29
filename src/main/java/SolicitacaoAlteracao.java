@@ -1,20 +1,11 @@
-/** Registra uma alteração proposta em um campo do contrato para revisão humana. */
-public class SolicitacaoAlteracao {
-    private String id;
-    private Contrato contrato;
-    private final Usuario solicitante;
-    private String campo;
-    private String valorProposto;
-    private StatusSolicitacao status;
+import java.time.LocalDateTime;
 
-    public SolicitacaoAlteracao(Usuario solicitante) {
-        if (solicitante == null) {
-            throw new IllegalArgumentException("Solicitante obrigatório.");
-        }
-        this.solicitante = solicitante;
-    }
+public record SolicitacaoAlteracao(int id, int contratoId, int solicitanteId, String perfil,
+                                  LocalDateTime criadaEm, Campo campo, String anterior, String proposto,
+                                  DecisaoAlteracao decisao) {
+    public enum Campo { CLIENTE_ID, ATIVO, REATIVACAO_ITEM, ESTADO_ITEM, COMISSAO_ITEM }
 
-    public Usuario getSolicitante() {
-        return solicitante;
+    public StatusSolicitacao status() {
+        return decisao == null ? StatusSolicitacao.PENDENTE : decisao.resultado();
     }
 }

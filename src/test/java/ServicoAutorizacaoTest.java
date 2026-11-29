@@ -19,15 +19,23 @@ public class ServicoAutorizacaoTest {
         repositorio.salvar(vendedor);
 
         var importacao = new ServicoImportacao(repositorio);
-        var pedidoApoio = new SolicitacaoAlteracao(new Apoio(1, "Apoio", "apoio", "hash", true));
-        var pedidoVendedor = new SolicitacaoAlteracao(vendedor);
+        var vendas = new RepositorioVendasExcel(repositorio.caminhoBase());
+        vendas.salvar(new Cliente(1, "CLIENTE", "Fictício", true));
+        vendas.salvar(new Contrato(1, "C-1", 1, true));
+        vendas.salvar(new Contrato(2, "C-2", 1, true));
+        var pedidoApoio = importacao.solicitar(1, SolicitacaoAlteracao.Campo.ATIVO, "false", apoio);
+        var pedidoAdmin = importacao.solicitar(2, SolicitacaoAlteracao.Campo.ATIVO, "false", admin);
 
-        assertThrows(UnsupportedOperationException.class, () -> importacao.aprovar(pedidoVendedor, apoio));
-        assertThrows(UnsupportedOperationException.class, () -> importacao.recusar(pedidoApoio, admin, "Motivo"));
-        assertThrows(IllegalArgumentException.class, () -> importacao.aprovar(pedidoApoio, apoio));
-        assertThrows(IllegalArgumentException.class, () -> importacao.recusar(pedidoApoio, apoio, "Motivo"));
-        assertThrows(IllegalArgumentException.class, () -> importacao.aprovar(new SolicitacaoAlteracao(admin), admin));
-        assertThrows(IllegalArgumentException.class, () -> importacao.recusar(pedidoApoio, vendedor, "Motivo"));
+        assertThrows(IllegalArgumentException.class, () -> importacao.revisar(pedidoApoio.id(), apoio, true, "Motivo"));
+        assertThrows(IllegalArgumentException.class, () -> importacao.revisar(pedidoApoio.id(), apoio, false, "Motivo"));
+        assertThrows(IllegalArgumentException.class, () -> importacao.revisar(pedidoAdmin.id(), admin, true, "Motivo"));
+        assertThrows(IllegalArgumentException.class, () -> importacao.revisar(pedidoApoio.id(), vendedor, false, "Motivo"));
+        assertThrows(IllegalArgumentException.class,
+            () -> importacao.solicitar(1, SolicitacaoAlteracao.Campo.ATIVO, "false", vendedor));
+        org.junit.Assert.assertEquals(StatusSolicitacao.APROVADA,
+            importacao.revisar(pedidoAdmin.id(), apoio, true, "Motivo").resultado());
+        org.junit.Assert.assertEquals(StatusSolicitacao.RECUSADA,
+            importacao.revisar(pedidoApoio.id(), admin, false, "Motivo").resultado());
     }
 
     @Test
@@ -41,13 +49,11 @@ public class ServicoAutorizacaoTest {
         repositorio.salvar(vendedor);
 
         var cancelamento = new ServicoCancelamento(repositorio);
-        var grupo = new GrupoCancelamento();
-        assertThrows(UnsupportedOperationException.class,
+        var grupo = new GrupoCancelamento(java.util.UUID.randomUUID(), 1, 1, java.util.List.of(1));
+        assertThrows(IllegalArgumentException.class,
             () -> cancelamento.cancelar(new Contrato(1, "C-1", 1, true), null, apoio, "Motivo"));
-        assertThrows(UnsupportedOperationException.class,
-            () -> cancelamento.cancelar(new Contrato(2, "C-2", 2, true), null, apoio, "Motivo"));
-        assertThrows(UnsupportedOperationException.class, () -> cancelamento.reativar(grupo, apoio));
-        assertThrows(UnsupportedOperationException.class, () -> cancelamento.reativar(grupo, admin));
+        assertThrows(IllegalArgumentException.class, () -> cancelamento.reativar(grupo, apoio));
+        assertThrows(IllegalArgumentException.class, () -> cancelamento.reativar(grupo, admin));
         assertThrows(IllegalArgumentException.class, () -> cancelamento.reativar(grupo, vendedor));
         assertThrows(IllegalArgumentException.class, () -> cancelamento.reativar(grupo, null));
 

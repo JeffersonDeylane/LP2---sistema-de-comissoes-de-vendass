@@ -6,10 +6,16 @@ import java.util.*;
 public final class TabelaDados {
     private final List<String> colunas = new ArrayList<>();
     private final List<Map<String, Object>> linhas = new ArrayList<>();
+    private final Set<String> cabecalhosRepetidos = new LinkedHashSet<>();
 
     public TabelaDados(List<String> cabecalhos) {
-        for (String c : cabecalhos) adicionarColuna(c == null ? "" : c.trim(), null);
+        for (String c : cabecalhos) {
+            String nome = c == null ? "" : c.trim();
+            if (!nome.isEmpty() && colunas.contains(nome)) cabecalhosRepetidos.add(nome);
+            adicionarColuna(nome, null);
+        }
     }
+    public Set<String> cabecalhosRepetidos() { return Collections.unmodifiableSet(cabecalhosRepetidos); }
     public List<String> colunas() { return Collections.unmodifiableList(colunas); }
     public List<Map<String,Object>> linhas() { return linhas; }
     public boolean temColuna(String coluna) { return colunas.contains(coluna); }

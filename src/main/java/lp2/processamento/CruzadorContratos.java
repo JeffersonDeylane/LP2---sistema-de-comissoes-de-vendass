@@ -54,7 +54,7 @@ public final class CruzadorContratos {
         for (int i = 1; i <= aba.getLastRowNum(); i++) {
             Row linha = aba.getRow(i); if (linha == null) continue;
             Cell origem = linha.getCell(contratoIndex);
-            String contrato = normalizarCelulaContrato(origem, formatador);
+            String contrato = NormalizadorContrato.normalizarCelula(origem, formatador);
             if (contrato.isEmpty()) continue;
             contratosBase.add(contrato);
             if (contratosAnalitico.contains(contrato)) linha.createCell(saidaIndex).setCellValue(contrato);
@@ -118,17 +118,4 @@ public final class CruzadorContratos {
         });
     }
 
-    private String normalizarCelulaContrato(Cell celula, DataFormatter formatador) {
-        if (celula == null) return "";
-        CellType tipo = celula.getCellType() == CellType.FORMULA
-                ? celula.getCachedFormulaResultType()
-                : celula.getCellType();
-        if (tipo == CellType.NUMERIC) {
-            return NormalizadorContrato.normalizar(celula.getNumericCellValue());
-        }
-        if (tipo == CellType.STRING) {
-            return NormalizadorContrato.normalizar(celula.getStringCellValue());
-        }
-        return NormalizadorContrato.normalizar(formatador.formatCellValue(celula));
-    }
 }

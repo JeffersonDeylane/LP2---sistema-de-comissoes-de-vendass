@@ -1,6 +1,9 @@
 package lp2.processamento;
 
 import java.math.BigDecimal;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.DataFormatter;
 
 public final class NormalizadorContrato {
     private NormalizadorContrato() {}
@@ -9,6 +12,21 @@ public final class NormalizadorContrato {
         if (valor == null) return "";
         String s = valor instanceof Number ? new BigDecimal(valor.toString()).stripTrailingZeros().toPlainString() : valor.toString().trim();
         return s.trim().replaceFirst("^(\\d+)\\.0+$", "$1");
+    }
+
+    static String normalizarCelula(Cell celula, DataFormatter formatador) {
+        if (celula == null) return "";
+        CellType tipo = celula.getCellType() == CellType.FORMULA
+            ? celula.getCachedFormulaResultType() : celula.getCellType();
+        if (tipo == CellType.NUMERIC) {
+            var estilo = celula.getCellStyle();
+            String exibido = formatador.formatRawCellContents(celula.getNumericCellValue(),
+                estilo.getDataFormat(), estilo.getDataFormatString());
+            if (exibido.matches("0[0-9]+")) return exibido;
+            return normalizar(celula.getNumericCellValue());
+        }
+        if (tipo == CellType.STRING) return normalizar(celula.getStringCellValue());
+        return normalizar(formatador.formatCellValue(celula));
     }
     /** Repete o tratamento sequencial dos prefixos feito pelo Python. */
     public static String normalizarChip(Object valor) {

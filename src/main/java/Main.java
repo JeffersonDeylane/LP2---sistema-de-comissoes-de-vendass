@@ -16,6 +16,7 @@ public class Main {
         RepositorioUsuariosExcel repositorio = new RepositorioUsuariosExcel(arquivoBase);
         ServicoUsuarios servicoUsuarios = new ServicoUsuarios(repositorio);
         ServicoAutenticacao autenticacao = new ServicoAutenticacao(repositorio);
+        ServicoAutorizacao autorizacao = new ServicoAutorizacao(repositorio);
         ServicoVendas servicoVendas = new ServicoVendas(
             new RepositorioVendasExcel(arquivoBase), repositorio, arquivoExportacao);
         try {
@@ -29,6 +30,9 @@ public class Main {
         } catch (PersistenciaVendasException e) {
             System.err.println("Falha ao sincronizar vendas confirmadas: " + e.getMessage());
         }
+        ServicoCancelamento cicloComercial = new ServicoCancelamento(repositorio);
+        ServicoMudancaTecnologia mudancas = new ServicoMudancaTecnologia(repositorio);
+        ServicoImportacao importacao = new ServicoImportacao(repositorio);
         Usuario usuarioAutenticado = null;
         Scanner scanner = new Scanner(System.in);
         boolean executando = true;
@@ -62,6 +66,21 @@ public class Main {
                 System.out.println("13 - Editar usuário");
                 System.out.println("14 - Ativar ou desativar usuário");
             }
+            if (usuarioAutenticado instanceof Apoio || usuarioAutenticado instanceof Administrador) {
+                System.out.println("15 - Consultar estado do contrato, itens e origem do cadastro");
+                System.out.println("16 - Atualizar estado de um item");
+                System.out.println("19 - Cancelar Mudança de Tecnologia");
+            }
+            if (usuarioAutenticado instanceof Vendedor || usuarioAutenticado instanceof Administrador) {
+                System.out.println("17 - Registrar Mudança de Tecnologia");
+            }
+            if (usuarioAutenticado != null) {
+                System.out.println("18 - Relatório de Mudanças de Tecnologia");
+                System.out.println("20 - Importar contratos de Excel/CSV (CONTRATOS, RDT ou VNA)");
+                System.out.println("21 - Solicitar alteração de contrato");
+                System.out.println("22 - Consultar solicitações");
+                if (usuarioAutenticado.podeAprovarAlteracoes()) System.out.println("23 - Revisar campo");
+            }
             System.out.println("0 - Sair");
             if (usuarioAutenticado != null) {
                 System.out.println("Conectado: " + usuarioAutenticado.getNome());
@@ -89,6 +108,10 @@ public class Main {
                         if (usuarioAutenticado == null) {
                             System.out.println("Faça login para tratar as planilhas.");
                             break;
+                        }
+                        Usuario operadorPlanilhas = autorizacao.exigirContaAtiva(usuarioAutenticado);
+                        if (operadorPlanilhas instanceof Vendedor) {
+                            throw new IllegalArgumentException("O processamento da equipe exige Apoio ou ADM.");
                         }
                         System.out.println("Iniciando tratamento das planilhas...");
                         ResultadoProcessamento resultado = new ProcessadorPlanilhas(Path.of(".")).executar();
@@ -158,6 +181,7 @@ public class Main {
                         listarClientes(clientesParaContrato);
                         Contrato contrato = servicoVendas.cadastrarContrato(usuarioAutenticado,
                             lerInteiro(scanner, "ID do cliente: "),
+                            lerCampo(scanner, "Código da empresa (vazio para contrato legado): "),
                             lerCampo(scanner, "Número do contrato: "));
                         System.out.println("Contrato cadastrado com ID " + contrato.getId() + ".");
                         break;
@@ -181,7 +205,20 @@ public class Main {
                             + confirmada.getTotal().toPlainString());
                         break;
                     case "11":
-                        listarVendas(servicoVendas.listarVendas(usuarioAutenticado));
+                        List<Venda> vendasVisiveis = servicoVendas.listarVendas(usuarioAutenticado);
+                        listarVendas(vendasVisiveis);
+                        var itensPorContrato = servicoVendas.contarItensPorContrato(vendasVisiveis);
+                        int totalItens = itensPorContrato.values().stream().mapToInt(Integer::intValue).sum();
+                        System.out.println("Contratos vinculados: " + itensPorContrato.size()
+                            + " | Itens vinculados: " + totalItens);
+                        itensPorContrato.forEach((contratoId, quantidade) ->
+                            System.out.println("Contrato " + contratoId + " - " + quantidade
+                                + (quantidade == 1 ? " item" : " itens")));
+                        for (var resumo : servicoVendas.resumirProdutosRepetidos(vendasVisiveis)) {
+                            System.out.println("Contrato " + resumo.contratoId() + " - "
+                                + resumo.codigoProduto() + " - " + resumo.itens() + " itens, "
+                                + resumo.quantidade().stripTrailingZeros().toPlainString() + " unidades");
+                        }
                         break;
                     case "12":
                         for (Usuario usuario : servicoUsuarios.listar(usuarioAutenticado)) {
@@ -210,6 +247,93 @@ public class Main {
                             System.out.println("Sessão encerrada.");
                         }
                         break;
+                    case "15":
+                        int contratoConsultado = lerInteiro(scanner, "ID do contrato: ");
+                        cicloComercial.consultar(contratoConsultado, usuarioAutenticado).entrySet().stream()
+                            .sorted(java.util.Map.Entry.comparingByKey())
+                            .forEach(item -> System.out.println("Item " + item.getKey() + " - " + item.getValue()));
+                        cicloComercial.comissoes(contratoConsultado, usuarioAutenticado).entrySet().stream()
+                            .sorted(java.util.Map.Entry.comparingByKey())
+                            .forEach(item -> imprimirComissao("Item " + item.getKey(), item.getValue()));
+                        System.out.println("Estado do contrato: " + cicloComercial
+                            .estadoContrato(contratoConsultado, usuarioAutenticado)
+                            .map(StatusVenda::name).orElse("Sem produto principal definido"));
+                        var comissoesImportadas = importacao.consultarComissoes(contratoConsultado, usuarioAutenticado);
+                        comissoesImportadas.stream().map(p -> ComissaoImportada.ler(p.proposto()).itemId())
+                            .distinct().sorted().forEach(item -> ComissaoImportada.aprovada(
+                                comissoesImportadas, contratoConsultado, item).ifPresent(p ->
+                                    System.out.println("Item " + item + " | Comissão aprovada: R$ "
+                                        + ComissaoImportada.ler(p.proposto()).valor().toPlainString())));
+                        importacao.consultarCadastros(contratoConsultado, usuarioAutenticado).forEach(cadastro ->
+                            System.out.println("Cadastro importado de " + cadastro.arquivo() + " (" + cadastro.layout()
+                                + ") em " + cadastro.dataHora() + " por " + cadastro.perfil() + " #"
+                                + cadastro.responsavelId()));
+                        break;
+                    case "16":
+                        int contratoAlterado = lerInteiro(scanner, "ID do contrato: ");
+                        int itemAlterado = lerInteiro(scanner, "ID do item: ");
+                        String destino = lerCampo(scanner,
+                            "Estado (AGENDADA, INSTALADA, CANCELADA ou CADASTRADA para reativar): ");
+                        cicloComercial.transicionar(contratoAlterado, itemAlterado,
+                            StatusVenda.valueOf(destino.trim().toUpperCase(java.util.Locale.ROOT)),
+                            usuarioAutenticado, lerCampo(scanner, "Motivo: "));
+                        System.out.println("Estado atualizado.");
+                        break;
+                    case "17":
+                        exigirAcessoVendas(usuarioAutenticado);
+                        int vendedorId = usuarioAutenticado instanceof Vendedor ? usuarioAutenticado.getId()
+                            : lerInteiro(scanner, "ID do vendedor: ");
+                        MudancaTecnologia mudanca = mudancas.cadastrar(usuarioAutenticado, vendedorId);
+                        System.out.println("Mudança de Tecnologia registrada com ID " + mudanca.getId() + ".");
+                        break;
+                    case "18":
+                        List<MudancaTecnologia> relatorio = mudancas.listar(usuarioAutenticado);
+                        System.out.println("Mudanças de Tecnologia registradas: " + relatorio.size());
+                        ApuradorComissoes apurador = new ApuradorComissoes();
+                        relatorio.forEach(m -> imprimirComissao("Operação " + m.getId() + " - " + m.getStatus(),
+                            apurador.apurar(m)));
+                        break;
+                    case "19":
+                        int mudancaId = lerInteiro(scanner, "ID da Mudança de Tecnologia: ");
+                        mudancas.cancelar(usuarioAutenticado, mudancaId, lerCampo(scanner, "Motivo: "));
+                        System.out.println("Mudança de Tecnologia cancelada.");
+                        break;
+                    case "20":
+                        Usuario operador = autorizacao.exigirContaAtiva(usuarioAutenticado);
+                        Path origemImportacao = Path.of(lerCampo(scanner, "Arquivo: ").trim());
+                        boolean cargaInicial = operador.podeAprovarAlteracoes() && lerSimNao(scanner,
+                            "Carregar estados históricos somente em itens sem histórico? (s/n): ");
+                        LoteImportacao lote = importacao.importar(origemImportacao, operador, cargaInicial);
+                        System.out.println("Contratos novos: " + lote.contratosCadastrados()
+                            + " | Estados iniciais: " + lote.estadosIniciais()
+                            + " | Divergências encaminhadas: " + lote.solicitacoes().size());
+                        lote.pendencias().forEach(pendencia -> System.out.println("Conciliação manual: " + pendencia));
+                        lote.cadastros().forEach(cadastro -> System.out.println("Contrato " + cadastro.numero()
+                            + " cadastrado com ID " + cadastro.contratoId() + "."));
+                        break;
+                    case "21":
+                        int contratoSolicitado = lerInteiro(scanner, "ID do contrato: ");
+                        var campo = SolicitacaoAlteracao.Campo.valueOf(lerCampo(scanner,
+                            "Campo (CLIENTE_ID, ATIVO ou REATIVACAO_ITEM): ").trim().toUpperCase(java.util.Locale.ROOT));
+                        var solicitacao = importacao.solicitar(contratoSolicitado, campo, lerCampo(scanner,
+                            campo == SolicitacaoAlteracao.Campo.REATIVACAO_ITEM ? "ID do item: " : "Valor proposto: "),
+                            usuarioAutenticado);
+                        System.out.println("Solicitação registrada com ID " + solicitacao.id() + ".");
+                        break;
+                    case "22":
+                        importacao.listar(usuarioAutenticado).forEach(p -> System.out.println("Solicitação " + p.id()
+                            + " | Contrato " + p.contratoId() + " | " + descreverPedido(p) + " | " + p.status()
+                            + (p.decisao() == null ? "" : " | " + p.decisao().motivo() + " | "
+                                + p.decisao().perfil() + " #" + p.decisao().responsavelId()
+                                + " em " + p.decisao().decididaEm())));
+                        break;
+                    case "23":
+                        int pedidoId = lerInteiro(scanner, "ID da solicitação: ");
+                        boolean aprovacao = lerSimNao(scanner, "Aprovar este campo? (s/n; n recusa): ");
+                        var decisao = importacao.revisar(pedidoId, usuarioAutenticado, aprovacao,
+                            lerCampo(scanner, "Motivo: "));
+                        System.out.println("Decisão registrada: " + decisao.resultado() + ".");
+                        break;
                     case "0":
                         System.out.println("Encerrando o sistema...");
                         executando = false;
@@ -226,6 +350,26 @@ public class Main {
         }
         scanner.close();
     }
+    private static String descreverPedido(SolicitacaoAlteracao pedido) {
+        if (pedido.campo() != SolicitacaoAlteracao.Campo.COMISSAO_ITEM) {
+            return pedido.campo() + " | " + pedido.anterior() + " -> " + pedido.proposto();
+        }
+        ComissaoImportada comissao = ComissaoImportada.ler(pedido.proposto());
+        String anterior = pedido.anterior().contains(":")
+            ? "R$ " + pedido.anterior().split(":", 2)[1] : "Sem aprovação anterior";
+        return "Item " + comissao.itemId() + " | Comissão anterior: " + anterior + " | Importada: R$ "
+            + comissao.valor().toPlainString()
+            + (comissao.mensalidade() == null ? "" : " | Mensalidade informada: R$ " + comissao.mensalidade())
+            + " | Origem: " + comissao.arquivo();
+    }
+
+    private static void imprimirComissao(String rotulo, ApuradorComissoes.Resultado resultado) {
+        System.out.println(rotulo + " | Calculada: "
+            + resultado.calculada().map(valor -> "R$ " + valor.toPlainString()).orElse("Sem regra confirmada")
+            + " | Elegível: "
+            + resultado.elegivel().map(valor -> "R$ " + valor.toPlainString()).orElse("Indisponível"));
+    }
+
     private static String lerCampo(Scanner scanner, String mensagem) {
         System.out.print(mensagem);
         return scanner.nextLine();
@@ -260,6 +404,8 @@ public class Main {
         listarClientes(clientes);
         int clienteId = lerInteiro(scanner, "ID do cliente: ");
         String numeroContrato = lerCampo(scanner, "Número do contrato (vazio para venda avulsa): ");
+        String empresaContrato = numeroContrato.isBlank() ? ""
+            : lerCampo(scanner, "Código da empresa do contrato (vazio para contrato antigo): ");
         System.out.println("Produtos disponíveis:");
         for (Produto produto : produtos) {
             System.out.println(produto.getId() + " - " + produto.getNome()
@@ -273,7 +419,8 @@ public class Main {
             itens.add(new ServicoVendas.ItemSolicitado(produtoId,
                 lerDecimal(scanner, "Quantidade: ")));
         }
-        Venda venda = servico.criarRascunho(usuario, clienteId, numeroContrato, itens, empresa, nova);
+        Venda venda = servico.criarRascunho(usuario, clienteId, empresaContrato.isBlank() ? null : empresaContrato,
+            numeroContrato, itens, empresa, nova);
         System.out.println("Venda " + venda.getId()
             + " salva em rascunho. Será exportada para vendas.xlsx ao confirmar pela opção 10.");
     }
@@ -295,6 +442,10 @@ public class Main {
             System.out.println("Nenhuma venda encontrada.");
             return;
         }
+        long contratos = vendas.stream().map(Venda::getContratoId).filter(java.util.Objects::nonNull)
+            .distinct().count();
+        int itens = vendas.stream().mapToInt(venda -> venda.getItens().size()).sum();
+        System.out.println("Vendas: " + vendas.size() + " | Contratos vinculados: " + contratos + " | Itens: " + itens);
         for (Venda venda : vendas) {
             System.out.println("Venda " + venda.getId() + " - " + venda.getEstado()
                 + " - cliente " + venda.getClienteId() + " - " + venda.getItens().size()

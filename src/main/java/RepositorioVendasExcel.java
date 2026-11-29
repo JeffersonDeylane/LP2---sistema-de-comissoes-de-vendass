@@ -16,6 +16,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
+import java.util.stream.Stream;
 import lp2.processamento.PlanilhasIO;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
@@ -39,15 +40,21 @@ public final class RepositorioVendasExcel {
     private static final List<String> COLUNAS_PRODUTOS =
         List.of("ID", "CODIGO", "NOME", "CATEGORIA", "PRECO", "UNIDADE", "PERMITE_FRACAO", "ATIVO");
     private static final List<String> COLUNAS_CONTRATOS =
+        List.of("ID", "NUMERO", "EMPRESA_ID", "CLIENTE_ID", "ATIVO");
+    private static final List<String> COLUNAS_CONTRATOS_ANTIGAS =
         List.of("ID", "NUMERO", "CLIENTE_ID", "ATIVO");
     private static final List<String> COLUNAS_VENDAS =
         List.of("ID", "CLIENTE_ID", "VENDEDOR_ID", "CONTRATO_ID", "CRIADA_EM",
             "CONFIRMADA_EM", "ESTADO", "TOTAL");
     private static final List<String> COLUNAS_METADADOS_EXPORTACAO =
         List.of("VENDA_ID", "EMPRESA", "TIPO_VENDA");
-    private static final List<String> COLUNAS_ITENS =
+    private static final List<String> COLUNAS_ITENS_ANTIGAS =
         List.of("ID", "VENDA_ID", "PRODUTO_ID", "QUANTIDADE", "CODIGO_PRODUTO",
             "NOME_PRODUTO", "CATEGORIA", "UNIDADE", "PRECO_UNITARIO", "SUBTOTAL");
+    private static final int COLUNA_STATUS_ITEM = COLUNAS_ITENS_ANTIGAS.size();
+    private static final int COLUNA_COMISSAO_ITEM = COLUNA_STATUS_ITEM + 1;
+    private static final List<String> COLUNAS_ITENS = Stream.concat(
+        COLUNAS_ITENS_ANTIGAS.stream(), Stream.of("STATUS", "COMISSAO")).toList();
 
     private final Path arquivo;
 
@@ -107,7 +114,7 @@ public final class RepositorioVendasExcel {
             validarAbasComerciais(workbook);
             Sheet sheet = workbook.getSheet(ITENS);
             if (sheet == null) return 1;
-            validarCabecalho(sheet, COLUNAS_ITENS);
+            validarCabecalhoItens(sheet);
             int maior = 0;
             for (Row row : sheet) {
                 if (row.getRowNum() > 0 && !linhaVazia(row)) {
@@ -155,17 +162,25 @@ public final class RepositorioVendasExcel {
 
     public void salvar(Contrato contrato) {
         if (contrato == null) throw new IllegalArgumentException("O contrato é obrigatório.");
-        alterar("salvar contrato", workbook -> {
-            for (Contrato existente : lerContratos(workbook)) {
-                if (existente.getId() != contrato.getId()
-                        && existente.getNumero().equalsIgnoreCase(contrato.getNumero())) {
-                    throw new IllegalArgumentException("O número do contrato já está cadastrado.");
-                }
+        alterar("salvar contrato", workbook -> salvarContrato(workbook, contrato));
+    }
+
+    private void salvarContrato(Workbook workbook, Contrato contrato) {
+        for (Contrato existente : lerContratos(workbook)) {
+            if (existente.getId() != contrato.getId()
+                    && existente.chave().equals(contrato.chave())) {
+                throw new IllegalArgumentException("O número do contrato já está cadastrado nesta empresa.");
             }
-            Sheet sheet = obterAba(workbook, CONTRATOS, COLUNAS_CONTRATOS);
-            escreverRegistro(sheet, contrato.getId(), new Object[] {
-                contrato.getId(), contrato.getNumero(), contrato.getClienteId(), contrato.isAtivo()
-            });
+        }
+        Sheet anterior = workbook.getSheet(CONTRATOS);
+        if (anterior != null && temCabecalhoAntigoDeContratos(anterior)) {
+            anterior.shiftColumns(2, 3, 1);
+            anterior.getRow(0).createCell(2).setCellValue("EMPRESA_ID");
+        }
+        Sheet sheet = obterAba(workbook, CONTRATOS, COLUNAS_CONTRATOS);
+        escreverRegistro(sheet, contrato.getId(), new Object[] {
+            contrato.getId(), contrato.getNumero(), contrato.getEmpresaId(),
+            contrato.getClienteId(), contrato.isAtivo()
         });
     }
 
@@ -239,7 +254,7 @@ public final class RepositorioVendasExcel {
             venda.getEstado().name(), venda.getTotal().toPlainString()
         });
 
-        Sheet itens = obterAba(workbook, ITENS, COLUNAS_ITENS);
+        Sheet itens = prepararAbaItens(workbook);
         removerItensDaVenda(itens, venda.getId());
         for (ItemVenda item : venda.getItens()) {
             escreverRegistro(itens, item.getId(), new Object[] {
@@ -247,7 +262,8 @@ public final class RepositorioVendasExcel {
                 item.getQuantidade().toPlainString(), textoOuVazio(item.getCodigoProduto()),
                 textoOuVazio(item.getNomeProduto()), textoOuVazio(item.getCategoria()),
                 textoOuVazio(item.getUnidade()), decimalOuVazio(item.getPrecoUnitario()),
-                decimalOuVazio(item.getSubtotal())
+                decimalOuVazio(item.getSubtotal()), item.getStatus().name(),
+                decimalOuVazio(item.getComissao())
             });
         }
     }
@@ -297,21 +313,34 @@ public final class RepositorioVendasExcel {
     private List<Contrato> lerContratos(Workbook workbook) {
         Sheet sheet = workbook.getSheet(CONTRATOS);
         if (sheet == null) return List.of();
-        validarCabecalho(sheet, COLUNAS_CONTRATOS);
+        boolean antigo = temCabecalhoAntigoDeContratos(sheet);
+        if (!antigo) validarCabecalho(sheet, COLUNAS_CONTRATOS);
         List<Contrato> resultado = new ArrayList<>();
         Set<Integer> ids = new HashSet<>();
-        Set<String> numeros = new HashSet<>();
+        Set<Contrato.Chave> chaves = new HashSet<>();
         for (Row row : registros(sheet)) {
             int id = lerInteiro(row, 0, "ID do contrato");
             String numero = lerTexto(row, 1, "NUMERO");
-            Contrato contrato = new Contrato(id, numero, lerInteiro(row, 2, "CLIENTE_ID"),
-                lerBooleano(row, 3, "ATIVO"));
-            if (!ids.add(id) || !numeros.add(numero.toLowerCase(Locale.ROOT))) {
-                throw registroInvalido(sheet, row, "ID ou número de contrato duplicados");
+            String empresaId = antigo ? "" : lerTexto(row, 2, "EMPRESA_ID");
+            int colunaCliente = antigo ? 2 : 3;
+            Contrato contrato = Contrato.restaurar(id, empresaId, numero,
+                lerInteiro(row, colunaCliente, "CLIENTE_ID"),
+                lerBooleano(row, colunaCliente + 1, "ATIVO"));
+            if (!ids.add(id) || !chaves.add(contrato.chave())) {
+                throw registroInvalido(sheet, row, "ID ou combinação de empresa e número duplicados");
             }
             resultado.add(contrato);
         }
         return resultado;
+    }
+
+    private static boolean temCabecalhoAntigoDeContratos(Sheet sheet) {
+        Row header = sheet.getRow(0);
+        if (header == null || header.getLastCellNum() != COLUNAS_CONTRATOS_ANTIGAS.size()) {
+            return false;
+        }
+        validarCabecalho(sheet, COLUNAS_CONTRATOS_ANTIGAS);
+        return true;
     }
 
     private List<Venda> lerVendas(Workbook workbook) {
@@ -378,7 +407,7 @@ public final class RepositorioVendasExcel {
     private Map<Integer, List<ItemVenda>> lerItens(Workbook workbook) {
         Sheet sheet = workbook.getSheet(ITENS);
         if (sheet == null) return new LinkedHashMap<>();
-        validarCabecalho(sheet, COLUNAS_ITENS);
+        boolean antiga = validarCabecalhoItens(sheet);
         Map<Integer, List<ItemVenda>> resultado = new LinkedHashMap<>();
         Set<Integer> ids = new HashSet<>();
         for (Row row : registros(sheet)) {
@@ -405,9 +434,372 @@ public final class RepositorioVendasExcel {
                 ItemVenda.restaurar(itemId, produtoId, quantidade,
                     preco == null ? null : codigo, preco == null ? null : nome,
                     preco == null ? null : categoria, preco == null ? null : unidade,
-                    preco, subtotal));
+                    preco, subtotal, antiga ? StatusVenda.CADASTRADA : lerStatusItem(row),
+                    antiga ? null : lerComissaoItem(row)));
         }
         return resultado;
+    }
+
+    private static final String REVISOES = "REVISOES_CONTRATOS";
+    private static final List<String> COLUNAS_REVISOES = List.of("id", "contrato_id", "solicitante_id",
+        "perfil", "criada_em", "campo", "anterior", "proposto", "revisor_id", "perfil_revisor",
+        "decidida_em", "resultado", "motivo");
+
+    List<SolicitacaoAlteracao> listarSolicitacoes() {
+        return ler("solicitações", this::lerSolicitacoes);
+    }
+
+    void gravarRevisoes(List<Contrato> contratos, List<SolicitacaoAlteracao> solicitacoes) {
+        gravarRevisoes(contratos, solicitacoes, List.of());
+    }
+
+    void gravarRevisoes(List<Contrato> contratos, List<SolicitacaoAlteracao> solicitacoes,
+                        List<RegistroHistorico> eventos) {
+        gravarImportacao(contratos, solicitacoes, eventos, List.of(), Map.of());
+    }
+
+    void gravarImportacao(List<Contrato> contratos, List<SolicitacaoAlteracao> solicitacoes,
+                          List<RegistroHistorico> eventos, List<RegistroCadastroImportado> cadastros,
+                          Map<Integer, String> origens) {
+        if (contratos.isEmpty() && solicitacoes.isEmpty() && eventos.isEmpty() && origens.isEmpty()) return;
+        alterar("gravar revisão de contratos", workbook -> {
+            contratos.forEach(contrato -> salvarContrato(workbook, contrato));
+            escreverHistorico(workbook, eventos);
+            if (!origens.isEmpty()) {
+                Map<Integer, String> existentes = lerOrigensContratos(workbook);
+                Sheet aba = obterAba(workbook, ORIGENS, COLUNAS_ORIGENS);
+                origens.forEach((id, empresa) -> {
+                    if (existentes.containsKey(id)) throw new IllegalArgumentException("Origem já registrada.");
+                    escreverRegistro(aba, id, new Object[] {id, empresa});
+                });
+            }
+            if (!cadastros.isEmpty()) {
+                Sheet aba = obterAba(workbook, CADASTROS_IMPORTADOS, COLUNAS_CADASTROS_IMPORTADOS);
+                for (RegistroCadastroImportado cadastro : cadastros) {
+                    escreverRegistro(aba, cadastro.contratoId(), new Object[] {
+                        cadastro.contratoId(), cadastro.numero(), cadastro.clienteId(), cadastro.ativo(),
+                        cadastro.arquivo(), cadastro.layout(), cadastro.responsavelId(), cadastro.perfil(),
+                        cadastro.dataHora().toString()
+                    });
+                }
+            }
+            if (solicitacoes.isEmpty()) return;
+            Sheet aba = obterAba(workbook, REVISOES, COLUNAS_REVISOES);
+            for (SolicitacaoAlteracao pedido : solicitacoes) {
+                DecisaoAlteracao d = pedido.decisao();
+                escreverRegistro(aba, pedido.id(), new Object[] {
+                    pedido.id(), pedido.contratoId(), pedido.solicitanteId(), pedido.perfil(),
+                    pedido.criadaEm().toString(), pedido.campo().name(), pedido.anterior(), pedido.proposto(),
+                    d == null ? "" : d.responsavelId(), d == null ? "" : d.perfil(),
+                    d == null ? "" : d.decididaEm().toString(), pedido.status().name(), d == null ? "" : d.motivo()
+                });
+            }
+        });
+    }
+
+    private static final String APURACOES = "APURACOES_FECHADAS";
+    private static final List<String> COLUNAS_APURACOES = List.of("apuracao_id", "inicio", "fim", "fechada_em",
+        "responsavel_id", "perfil", "tipo", "operacao_id", "item_id", "vendedor_id", "descricao",
+        "calculada", "elegivel", "apurada");
+
+    List<ApuracaoFechada> listarApuracoesFechadas() {
+        return ler("apurações fechadas", this::lerApuracoesFechadas);
+    }
+
+    void registrarApuracaoFechada(ApuracaoFechada apuracao) {
+        java.util.Objects.requireNonNull(apuracao);
+        alterar("registrar apuração fechada", workbook -> {
+            if (lerApuracoesFechadas(workbook).stream().anyMatch(a -> a.id().equals(apuracao.id()))) {
+                throw new PersistenciaVendasException("A apuração fechada já existe.");
+            }
+            Sheet aba = obterAba(workbook, APURACOES, COLUNAS_APURACOES);
+            for (ApuracaoFechada.Linha linha : apuracao.linhas()) {
+                Row row = aba.createRow(aba.getLastRowNum() + 1);
+                row.createCell(0).setCellValue(apuracao.id().toString());
+                row.createCell(1).setCellValue(apuracao.inicio().toString());
+                row.createCell(2).setCellValue(apuracao.fim().toString());
+                row.createCell(3).setCellValue(apuracao.fechadaEm().toString());
+                row.createCell(4).setCellValue(apuracao.responsavelId());
+                row.createCell(5).setCellValue(apuracao.perfil());
+                row.createCell(6).setCellValue(linha.tipo().name());
+                row.createCell(7).setCellValue(linha.operacaoId());
+                if (linha.itemId() != null) row.createCell(8).setCellValue(linha.itemId());
+                row.createCell(9).setCellValue(linha.vendedorId());
+                row.createCell(10).setCellValue(linha.descricao());
+                row.createCell(11).setCellValue(decimalOuVazio(linha.calculada()));
+                row.createCell(12).setCellValue(decimalOuVazio(linha.elegivel()));
+                row.createCell(13).setCellValue(linha.apurada().toPlainString());
+            }
+        });
+    }
+
+    private record DadosApuracao(java.time.LocalDate inicio, java.time.LocalDate fim,
+                                java.time.LocalDateTime fechadaEm, int responsavelId, String perfil) {}
+
+    private List<ApuracaoFechada> lerApuracoesFechadas(Workbook workbook) {
+        Sheet aba = workbook.getSheet(APURACOES);
+        if (aba == null) return List.of();
+        validarCabecalho(aba, COLUNAS_APURACOES);
+        Map<java.util.UUID, DadosApuracao> dados = new LinkedHashMap<>();
+        Map<java.util.UUID, List<ApuracaoFechada.Linha>> linhas = new LinkedHashMap<>();
+        for (Row row : registros(aba)) {
+            var id = java.util.UUID.fromString(lerTexto(row, 0, "apuracao_id"));
+            var cabecalho = new DadosApuracao(java.time.LocalDate.parse(lerTexto(row, 1, "inicio")),
+                java.time.LocalDate.parse(lerTexto(row, 2, "fim")), data(row, 3, "fechada_em"),
+                lerInteiro(row, 4, "responsavel_id"), lerTexto(row, 5, "perfil"));
+            DadosApuracao anterior = dados.putIfAbsent(id, cabecalho);
+            if (anterior != null && !anterior.equals(cabecalho)) {
+                throw registroInvalido(aba, row, "Dados inconsistentes para a apuração fechada.");
+            }
+            linhas.computeIfAbsent(id, chave -> new ArrayList<>()).add(new ApuracaoFechada.Linha(
+                ApuracaoFechada.Tipo.valueOf(lerTexto(row, 6, "tipo")), lerInteiro(row, 7, "operacao_id"),
+                lerInteiroOpcional(row, 8, "item_id"), lerInteiro(row, 9, "vendedor_id"),
+                lerTexto(row, 10, "descricao"), lerDecimalOpcional(row, 11, "calculada"),
+                lerDecimalOpcional(row, 12, "elegivel"), lerDecimal(row, 13, "apurada")));
+        }
+        return dados.entrySet().stream().map(e -> new ApuracaoFechada(e.getKey(), e.getValue().inicio(),
+            e.getValue().fim(), e.getValue().fechadaEm(), e.getValue().responsavelId(), e.getValue().perfil(),
+            linhas.get(e.getKey()))).toList();
+    }
+
+    private static BigDecimal lerDecimalOpcional(Row row, int coluna, String campo) {
+        String valor = lerTexto(row, coluna, campo);
+        return valor.isEmpty() ? null : decimal(valor, row, campo);
+    }
+
+    private static final String ORIGENS = "ORIGENS_CONTRATOS";
+    private static final List<String> COLUNAS_ORIGENS = List.of("contrato_id", "empresa");
+
+    Map<Integer, String> listarOrigensContratos() {
+        return ler("origens de contratos", this::lerOrigensContratos);
+    }
+
+    private Map<Integer, String> lerOrigensContratos(Workbook workbook) {
+        Sheet aba = workbook.getSheet(ORIGENS);
+        if (aba == null) return Map.of();
+        validarCabecalho(aba, COLUNAS_ORIGENS);
+        Map<Integer, String> origens = new LinkedHashMap<>();
+        for (Row linha : registros(aba)) {
+            int id = lerInteiro(linha, 0, "contrato_id");
+            String empresa = lerTexto(linha, 1, "empresa");
+            if (!List.of("RDT", "VNA").contains(empresa) || origens.putIfAbsent(id, empresa) != null) {
+                throw registroInvalido(aba, linha, "Origem de contrato inválida ou duplicada.");
+            }
+        }
+        return Map.copyOf(origens);
+    }
+
+    private static final String CADASTROS_IMPORTADOS = "CADASTROS_IMPORTADOS";
+    private static final List<String> COLUNAS_CADASTROS_IMPORTADOS = List.of("contrato_id", "numero",
+        "cliente_id", "ativo", "arquivo", "layout", "responsavel_id", "perfil", "data_hora");
+
+    List<RegistroCadastroImportado> listarCadastrosImportados() {
+        return ler("cadastros importados", this::lerCadastrosImportados);
+    }
+
+    private List<RegistroCadastroImportado> lerCadastrosImportados(Workbook workbook) {
+        Sheet aba = workbook.getSheet(CADASTROS_IMPORTADOS);
+        if (aba == null) return List.of();
+        validarCabecalho(aba, COLUNAS_CADASTROS_IMPORTADOS);
+        Map<Integer, RegistroCadastroImportado> cadastros = new LinkedHashMap<>();
+        for (Row linha : registros(aba)) {
+            var cadastro = new RegistroCadastroImportado(lerInteiro(linha, 0, "contrato_id"),
+                lerTexto(linha, 1, "numero"), lerInteiro(linha, 2, "cliente_id"),
+                lerBooleano(linha, 3, "ativo"), lerTexto(linha, 4, "arquivo"), lerTexto(linha, 5, "layout"),
+                lerInteiro(linha, 6, "responsavel_id"), lerTexto(linha, 7, "perfil"), data(linha, 8, "data_hora"));
+            if (cadastros.putIfAbsent(cadastro.contratoId(), cadastro) != null) {
+                throw registroInvalido(aba, linha, "Cadastro importado duplicado.");
+            }
+        }
+        return List.copyOf(cadastros.values());
+    }
+
+    private List<SolicitacaoAlteracao> lerSolicitacoes(Workbook workbook) {
+        Sheet aba = workbook.getSheet(REVISOES);
+        if (aba == null) return List.of();
+        validarCabecalho(aba, COLUNAS_REVISOES);
+        Map<Integer, SolicitacaoAlteracao> solicitacoes = new LinkedHashMap<>();
+        for (Row linha : registros(aba)) {
+            int id = lerInteiro(linha, 0, "id");
+            int solicitante = lerInteiro(linha, 2, "solicitante_id");
+            StatusSolicitacao status = StatusSolicitacao.valueOf(lerTexto(linha, 11, "resultado"));
+            DecisaoAlteracao decisao = null;
+            if (status != StatusSolicitacao.PENDENTE) {
+                int revisor = lerInteiro(linha, 8, "revisor_id");
+                String perfil = lerTexto(linha, 9, "perfil_revisor");
+                if (revisor == solicitante || !List.of("Administrador", "Apoio").contains(perfil)) {
+                    throw registroInvalido(aba, linha, "Revisor inválido.");
+                }
+                decisao = new DecisaoAlteracao(id, revisor, perfil, data(linha, 10, "decidida_em"),
+                    status, Validador.textoObrigatorio(lerTexto(linha, 12, "motivo"), "Motivo"));
+            }
+            var solicitacao = new SolicitacaoAlteracao(id, lerInteiro(linha, 1, "contrato_id"), solicitante,
+                lerTexto(linha, 3, "perfil"), data(linha, 4, "criada_em"),
+                SolicitacaoAlteracao.Campo.valueOf(lerTexto(linha, 5, "campo")),
+                lerTexto(linha, 6, "anterior"), lerTexto(linha, 7, "proposto"), decisao);
+            if (solicitacoes.putIfAbsent(id, solicitacao) != null) {
+                throw registroInvalido(aba, linha, "Solicitação repetida.");
+            }
+        }
+        return List.copyOf(solicitacoes.values());
+    }
+
+    private static final String MUDANCAS = "MUDANCAS_TECNOLOGIA";
+    private static final List<String> COLUNAS_MUDANCAS = List.of("id", "vendedor_id", "estado",
+        "data_hora", "responsavel_id", "perfil", "motivo");
+
+    void registrarMudanca(MudancaTecnologia mudanca, Usuario autor, String motivo) {
+        alterar("registrar Mudança de Tecnologia", workbook -> {
+            Sheet aba = obterAba(workbook, MUDANCAS, COLUNAS_MUDANCAS);
+            Row linha = aba.createRow(aba.getLastRowNum() + 1);
+            linha.createCell(0).setCellValue(mudanca.getId());
+            linha.createCell(1).setCellValue(mudanca.getVendedorId());
+            linha.createCell(2).setCellValue(mudanca.getStatus().name());
+            var momento = mudanca.getStatus() == StatusVenda.CADASTRADA
+                ? mudanca.getCadastradaEm() : java.time.LocalDateTime.now();
+            linha.createCell(3).setCellValue(momento.toString());
+            linha.createCell(4).setCellValue(autor.getId());
+            linha.createCell(5).setCellValue(autor.getClass().getSimpleName());
+            linha.createCell(6).setCellValue(motivo);
+        });
+    }
+
+    List<MudancaTecnologia> listarMudancas() {
+        return ler("Mudanças de Tecnologia", this::lerMudancas);
+    }
+
+    private List<MudancaTecnologia> lerMudancas(Workbook workbook) {
+        Sheet aba = workbook.getSheet(MUDANCAS);
+        if (aba == null) return List.of();
+        validarCabecalho(aba, COLUNAS_MUDANCAS);
+        Map<Integer, MudancaTecnologia> mudancas = new LinkedHashMap<>();
+        for (Row linha : registros(aba)) {
+            int id = lerInteiro(linha, 0, "id");
+            int vendedor = lerInteiro(linha, 1, "vendedor_id");
+            StatusVenda estado = StatusVenda.valueOf(lerTexto(linha, 2, "estado"));
+            var momento = data(linha, 3, "data_hora");
+            lerInteiro(linha, 4, "responsavel_id");
+            Validador.textoObrigatorio(lerTexto(linha, 5, "perfil"), "Perfil");
+            Validador.textoObrigatorio(lerTexto(linha, 6, "motivo"), "Motivo");
+            MudancaTecnologia anterior = mudancas.get(id);
+            boolean cadastro = anterior == null && estado == StatusVenda.CADASTRADA;
+            boolean cancelamento = anterior != null && anterior.getStatus() == StatusVenda.CADASTRADA
+                && estado == StatusVenda.CANCELADA && anterior.getVendedorId() == vendedor;
+            if (!cadastro && !cancelamento) {
+                throw registroInvalido(aba, linha, "Operação ou estado de Mudança de Tecnologia inválido.");
+            }
+            mudancas.put(id, new MudancaTecnologia(id, vendedor,
+                cadastro ? momento : anterior.getCadastradaEm(), estado));
+        }
+        return List.copyOf(mudancas.values());
+    }
+
+    private static final String HISTORICO = "HISTORICO_ITENS";
+    private static final List<String> COLUNAS_HISTORICO = List.of("contrato_id", "item_id",
+        "origem_id", "grupo", "anterior", "novo", "data_hora", "responsavel_id", "perfil", "motivo");
+
+    List<RegistroHistorico> listarHistorico(int contratoId) {
+        return ler("histórico", workbook -> lerHistorico(workbook).stream()
+            .filter(evento -> evento.contratoId() == contratoId).toList());
+    }
+
+    List<RegistroHistorico> atualizarHistorico(int contratoId,
+            java.util.function.BiFunction<List<Venda>, List<RegistroHistorico>, List<RegistroHistorico>> operacao) {
+        synchronized (RepositorioUsuariosExcel.BLOQUEIO_ESCRITA) {
+            List<RegistroHistorico> novos = List.copyOf(operacao.apply(
+                listarVendas(), listarHistorico(contratoId)));
+            alterar("registrar transição", workbook -> escreverHistorico(workbook, novos));
+            return novos;
+        }
+    }
+
+    private static void escreverHistorico(Workbook workbook, List<RegistroHistorico> eventos) {
+        if (eventos.isEmpty()) return;
+        Sheet aba = obterAba(workbook, HISTORICO, COLUNAS_HISTORICO);
+        for (RegistroHistorico evento : eventos) {
+            Row linha = aba.createRow(aba.getLastRowNum() + 1);
+            linha.createCell(0).setCellValue(evento.contratoId());
+            linha.createCell(1).setCellValue(evento.itemId());
+            linha.createCell(2).setCellValue(evento.origemId());
+            linha.createCell(3).setCellValue(evento.grupo() == null ? "" : evento.grupo().toString());
+            linha.createCell(4).setCellValue(evento.anterior() == null ? "" : evento.anterior().name());
+            linha.createCell(5).setCellValue(evento.novo().name());
+            linha.createCell(6).setCellValue(evento.dataHora().toString());
+            linha.createCell(7).setCellValue(evento.responsavelId());
+            linha.createCell(8).setCellValue(evento.perfil());
+            linha.createCell(9).setCellValue(evento.motivo());
+        }
+    }
+
+    private List<RegistroHistorico> lerHistorico(Workbook workbook) {
+        Sheet aba = workbook.getSheet(HISTORICO);
+        if (aba == null) return List.of();
+        validarCabecalho(aba, COLUNAS_HISTORICO);
+        List<RegistroHistorico> eventos = new java.util.ArrayList<>();
+        Map<Integer, StatusVenda> estados = new LinkedHashMap<>();
+        Map<Integer, StatusVenda> estadosOriginais = new LinkedHashMap<>();
+        lerItens(workbook).values().forEach(itens -> itens.forEach(item ->
+            estadosOriginais.put(item.getId(), item.getStatus())));
+        for (Row linha : registros(aba)) {
+            String grupo = lerTexto(linha, 3, "grupo");
+            String anterior = lerTexto(linha, 4, "anterior");
+            RegistroHistorico evento = new RegistroHistorico(
+                lerInteiro(linha, 0, "contrato_id"), lerInteiro(linha, 1, "item_id"),
+                lerInteiro(linha, 2, "origem_id"), grupo.isBlank() ? null : java.util.UUID.fromString(grupo),
+                anterior.isBlank() ? null : StatusVenda.valueOf(anterior),
+                StatusVenda.valueOf(lerTexto(linha, 5, "novo")), data(linha, 6, "data_hora"),
+                lerInteiro(linha, 7, "responsavel_id"), lerTexto(linha, 8, "perfil"), lerTexto(linha, 9, "motivo"));
+            boolean inicial = evento.anterior() == null;
+            boolean valido = inicial
+                ? !estados.containsKey(evento.itemId()) && evento.origemId() == evento.itemId()
+                    && (evento.novo() == StatusVenda.CANCELADA) == (evento.grupo() != null)
+                : estados.getOrDefault(evento.itemId(), estadosOriginais.get(evento.itemId())) == evento.anterior()
+                    && evento.anterior().permite(evento.novo())
+                    && ((evento.novo() == StatusVenda.CADASTRADA || evento.novo() == StatusVenda.CANCELADA)
+                        == (evento.grupo() != null));
+            if (!valido) {
+                throw registroInvalido(aba, linha, "Sequência de estados do item inválida.");
+            }
+            estados.put(evento.itemId(), evento.novo());
+            eventos.add(evento);
+        }
+        return eventos;
+    }
+
+    private static boolean validarCabecalhoItens(Sheet sheet) {
+        Row header = sheet.getRow(0);
+        boolean antiga = header != null && header.getLastCellNum() == COLUNAS_ITENS_ANTIGAS.size();
+        validarCabecalho(sheet, antiga ? COLUNAS_ITENS_ANTIGAS : COLUNAS_ITENS);
+        return antiga;
+    }
+
+    private static Sheet prepararAbaItens(Workbook workbook) {
+        Sheet sheet = workbook.getSheet(ITENS);
+        if (sheet == null) return obterAba(workbook, ITENS, COLUNAS_ITENS);
+        if (validarCabecalhoItens(sheet)) {
+            List<Row> itensAntigos = registros(sheet);
+            Row header = sheet.getRow(0);
+            for (int coluna = COLUNA_STATUS_ITEM; coluna < COLUNAS_ITENS.size(); coluna++) {
+                header.createCell(coluna).setCellValue(COLUNAS_ITENS.get(coluna));
+            }
+            for (Row row : itensAntigos) {
+                row.createCell(COLUNA_STATUS_ITEM).setCellValue(StatusVenda.CADASTRADA.name());
+            }
+        }
+        return sheet;
+    }
+
+    private static StatusVenda lerStatusItem(Row row) {
+        try {
+            return StatusVenda.valueOf(lerTexto(row, COLUNA_STATUS_ITEM, "STATUS"));
+        } catch (IllegalArgumentException e) {
+            throw registroInvalido(row.getSheet(), row, "estado do item inválido");
+        }
+    }
+
+    private static BigDecimal lerComissaoItem(Row row) {
+        String valor = lerTexto(row, COLUNA_COMISSAO_ITEM, "COMISSAO");
+        return valor.isEmpty() ? null : decimal(valor, row, "COMISSAO");
     }
 
     private void alterar(String operacao, Consumer<Workbook> alteracao) {
@@ -431,6 +823,8 @@ public final class RepositorioVendasExcel {
     }
 
     private void validarAbasComerciais(Workbook workbook) {
+        lerMudancas(workbook);
+        lerApuracoesFechadas(workbook);
         Map<Integer, Cliente> clientes = new LinkedHashMap<>();
         for (Cliente cliente : lerClientes(workbook)) clientes.put(cliente.getId(), cliente);
         Map<Integer, Produto> produtos = new LinkedHashMap<>();
@@ -442,6 +836,19 @@ public final class RepositorioVendasExcel {
                     + " referencia cliente inexistente.");
             }
             contratos.put(contrato.getId(), contrato);
+        }
+        if (!contratos.keySet().containsAll(lerOrigensContratos(workbook).keySet())) {
+            throw new PersistenciaVendasException("Origem referencia contrato inexistente.");
+        }
+        for (RegistroCadastroImportado cadastro : lerCadastrosImportados(workbook)) {
+            if (!contratos.containsKey(cadastro.contratoId()) || !clientes.containsKey(cadastro.clienteId())) {
+                throw new PersistenciaVendasException("Cadastro importado referencia contrato ou cliente inexistente.");
+            }
+        }
+        for (SolicitacaoAlteracao pedido : lerSolicitacoes(workbook)) {
+            if (!contratos.containsKey(pedido.contratoId())) {
+                throw new PersistenciaVendasException("Solicitação referencia contrato inexistente.");
+            }
         }
         Map<Integer, Venda> vendas = new LinkedHashMap<>();
         for (Venda venda : lerVendas(workbook)) {
@@ -463,6 +870,19 @@ public final class RepositorioVendasExcel {
                 }
             }
             vendas.put(venda.getId(), venda);
+        }
+        Map<Integer, Integer> contratoPorItem = new LinkedHashMap<>();
+        for (Venda venda : vendas.values()) {
+            if (venda.getEstado() == EstadoVenda.CONFIRMADA && venda.getContratoId() != null) {
+                for (ItemVenda item : venda.getItens()) contratoPorItem.put(item.getId(), venda.getContratoId());
+            }
+        }
+        for (RegistroHistorico evento : lerHistorico(workbook)) {
+            Integer contratoId = evento.contratoId();
+            if (!contratoId.equals(contratoPorItem.get(evento.itemId()))
+                    || !contratoId.equals(contratoPorItem.get(evento.origemId()))) {
+                throw new PersistenciaVendasException("Histórico referencia item fora do contrato.");
+            }
         }
         for (Integer vendaId : lerMetadadosExportacao(workbook).keySet()) {
             if (!vendas.containsKey(vendaId)) {

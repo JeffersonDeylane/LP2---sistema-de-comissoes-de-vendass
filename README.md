@@ -1,10 +1,8 @@
 # Sistema de vendas de telecomunicações
 
-Projeto de Linguagem de Programação II em Java para registrar vendas e contratos de telecomunicações, acompanhar a instalação dos produtos, revisar divergências de planilhas de parceiros e apurar comissões por vendedor. A estratégia segue as [regras RN01–RN11](docs/regras/REGRAS_DE_NEGOCIO.md) e o [modelo-alvo](docs/diagramas/DIAGRAMAS_COMPLETOS.md).
+Projeto de Linguagem de Programação II em Java para registrar vendas e contratos de telecomunicações, acompanhar a instalação dos produtos, revisar divergências de planilhas de parceiros e apurar comissões por vendedor. A estratégia segue as [regras RN01–RN11](docs/regras/REGRAS_DE_NEGOCIO.md) e o [UML](docs/diagramas/DIAGRAMAS_COMPLETOS.md).
 
-Revisão documental de 29/11/2026. Não foram executados testes nem demonstrações
-nesta revisão; as quantidades e os resultados citados pertencem às validações
-históricas identificadas nas respectivas entregas.
+Auditoria de 29/11/2026. O terminal oferece cadastro e confirmação de vendas, acompanhamento dos itens, revisão por campo e relatório de Mudança de Tecnologia. [Auditoria final](docs/AUDITORIA_FINAL.md) · [UML atual](docs/diagramas/DIAGRAMAS_COMPLETOS.md)
 
 ## Usuários e autorização — P0-06 e P0-07
 
@@ -14,17 +12,7 @@ em Excel. No terminal, as opções 12, 13 e 14 oferecem essas operações ao
 administrador. O último administrador ativo não pode ser desativado; a
 autodesativação com outro administrador ativo encerra a sessão no terminal.
 
-`ServicoAutorizacao` relê o cadastro para conferir ID, login, perfil e situação
-no cadastro administrativo e nas operações integradas de usuários e vendas. O vendedor consulta
-somente suas vendas; Apoio e administrador consultam as vendas da equipe.
-`ServicoImportacao` e `ServicoCancelamento` já fazem verificações de autorização,
-mas as operações comerciais desses serviços continuam pendentes.
-
-A P0-06 permanece parcial: falta integrar a validação de escopo à criação de
-solicitações, executar revisão/cancelamento/reativação, integrar os relatórios
-gerais com autorização e definir/aplicar conta ativa, perfil e escopo no
-tratamento de planilhas. A opção 3 do terminal ainda verifica apenas se existe
-usuário conectado. Os formulários de gestão em Swing continuam na GUI-03.
+O serviço confere a conta persistida. Vendedor consulta as próprias vendas, sugere correções e pede reativação dos próprios itens. Apoio e ADM revisam pedidos de terceiros e executam as transições comerciais. ADM gerencia usuários e catálogo. O tratamento RDT/VNA no terminal exige conta ativa de Apoio ou ADM.
 
 ## Tela de login — GUI-01
 
@@ -60,10 +48,7 @@ usuário conectado. O menu abre uma página por vez:
 | Administrador | Início, Minha conta, Vendas, Usuários, Revisão e Relatórios. |
 
 Minha conta mostra os dados da própria sessão, incluindo matrícula para vendedor.
-As páginas comerciais, de revisão, de relatórios e de usuários apenas reservam o
-espaço de navegação; ainda não consultam nem alteram dados. Os formulários de
-gestão de usuários pertencem à GUI-03. Essa navegação não substitui a autorização
-dos serviços que executarão as operações.
+As páginas de vendas, revisão e relatórios reservam espaço de navegação. Administradores podem gerir contas pela página Usuários. Os serviços verificam as permissões de cada operação.
 
 Sair da conta descarta o usuário da janela, fecha a tela principal e abre um novo
 login sem campos preenchidos. A nova tela reutiliza o serviço de autenticação e
@@ -78,10 +63,7 @@ entrega GUI-02 informa **108 testes** sem falhas, erros ou ignorados. O registro
 posterior da integração c3fc544 informa 119 testes e está descrito na seção
 [Testes](#8-testes). Nenhuma dessas execuções foi repetida nesta revisão documental.
 
-A GUI-04 está parcial: o login já trata campos obrigatórios, credenciais
-inválidas e falhas de leitura, com autenticação fora da thread de eventos.
-Faltam aplicar essas garantias às telas administrativas da GUI-03, incluindo
-leituras/gravações em segundo plano e confirmação somente após salvar.
+O login e a gestão administrativa validam campos e tratam falhas na tela. As leituras e gravações são feitas em segundo plano, com confirmação após salvar.
 
 ## Atualização P1 — Cadastro de vendas — 22/11/2026
 
@@ -355,29 +337,37 @@ do menu em diretório isolado com conta e planilha fictícias. Esse resultado n�
 foi revalidado na revisão documental de 29/11/2026. Consulte o
 [diagnóstico](docs/STATUS_DO_PROJETO.md) para os registros das entregas anteriores.
 
-## Exemplo do fluxo comercial planejado
+## Gestão de usuários em Swing
 
-Em um contrato com VIRTUA, TV e CHIP, cada item terá seu próprio estado e comissão. VIRTUA é o produto principal e seu estado determina o estado geral do contrato. Se uma importação trouxer comissão diferente da registrada, Apoio ou ADM revisa o campo antes de aplicar a mudança. O cancelamento da TV agrupa os itens ativos afetados, preservando VIRTUA. A reativação pela raiz restaura para CADASTRADA os itens aptos daquele grupo.
+A janela de administração lista, cadastra, edita, ativa e desativa usuários via serviços persistentes. A demonstração GUI-05 cobre login dos três perfis e reabertura das telas com dados fictícios. [Roteiro](docs/planejamento/GUI-05_DEMONSTRACAO.md) · [Bases de exemplo](dados/exemplos/README.md)
+
+## Fluxo comercial no terminal
+
+| Opção | Operação |
+|---|---|
+| 11 | Consulta vendas, contratos e itens. Exibe contagem por contrato e agrupa produtos repetidos por quantidade, preservando os itens individuais. |
+| 15–16 | Consultam estado e comissão por item e a origem do cadastro importado. Apoio e ADM atualizam o estado com motivo. |
+| 17–19 | Registram, relatam e cancelam Mudanças de Tecnologia. Vendedor registra e consulta as próprias operações. ADM registra para vendedor ativo. Apoio e ADM cancelam. |
+| 20 | Importa CSV UTF-8 ou Excel de contratos e analíticos RDT/VNA. Apoio e ADM podem confirmar uma carga inicial explícita de estados históricos. |
+| 21–23 | Solicitam alterações, consultam pedidos e revisam por campo com confirmação explícita e motivo. Para pedir reativação, selecione `REATIVACAO_ITEM` e informe o ID do item. |
+
+O cadastro manual aceita código de empresa e número, com caminho legado para contratos sem empresa. A importação continua conciliando o número global e encaminha homônimos para revisão manual. Grave números com zeros iniciais como texto no Excel. Na aba `CONTRATOS` use `NUMERO,CLIENTE_ID,ATIVO`. No analítico RDT/VNA use `Contrato,Produtos` e `CLIENTE_ID` ou a combinação `IdCliente,Cliente` que corresponda de forma única à identificação e ao nome de um cliente ativo já cadastrado. Um `ATIVO` explícito aceita true ou false. Sem essa coluna, contratos novos seguem o cadastro ativo e a situação dos existentes é preservada. Linhas analíticas repetidas são conciliadas quando trazem os mesmos dados do contrato.
+
+Para carga histórica, inclua `ITEM_ID` da base e `STATUS` ou `Status` com CADASTRADA, AGENDADA, INSTALADA ou CANCELADA. A data de instalação do analítico é insuficiente para determinar estado. Identificadores sem vínculo, estados desconhecidos e linhas conflitantes rejeitam o lote. Uma carga inicial autorizada grava apenas itens confirmados sem histórico. Alterações posteriores seguem as opções 22 e 23 e as transições vigentes. Divergências em estado, cliente e atividade são revisadas separadamente. A recusa preserva o valor atual. A opção 20 informa o ID de cada contrato novo para consulta de origem na opção 15.
+
+Itens confirmados vinculados a contratos começam cadastrados. O produto principal segue VIRTUA > TV > CHIP > FONE. VIRTUA cancela todos os itens ativos, TV preserva VIRTUA e os demais cancelam individualmente. A raiz restaura os itens ainda cancelados pelo mesmo grupo.
+
+Preço, comissão calculada e comissão elegível são valores distintos. A opção 15 identifica os tipos por categoria (`VIRTUA`, `TV`, `CHIP`, `FONE`, `MESH` ou `WI-FI MESH`). Use os nomes `VIRTUA 600 MB` ou `600 MB` para o plano comum e `SOLAR VIRTUA 600 MB` para SOLAR. A opção 18 apresenta R$ 5,00 por Mudança de Tecnologia e sua elegibilidade até o cancelamento.
+
+Para revisar comissão de um item, informe `ITEM_ID` e `COMISSAO` na opção 20. `MENSALIDADE` é opcional e fica registrada como evidência da origem, separada do preço local. A coluna `Valor` do analítico externo exige valor atribuível a um único item. Pacotes precisam de `COMISSAO` explícita. Em linhas exportadas pelo próprio sistema, `Valor` continua sendo preço. A opção 22 mostra os valores anterior e importado, a origem e a decisão com responsável e motivo. A opção 15 apresenta a comissão aprovada junto aos resultados de cálculo e elegibilidade.
+
+A importação mantém a chave global e mostra na opção 20 as pendências de empresa, cliente, contrato e item para correção manual. A identificação da origem usa RDT/VNA declarados, nomes de origem reconhecidos e evidências já registradas. Conflitos de empresa impedem a aplicação do contrato correspondente.
+
+O repositório aceita fotografias de apurações já fechadas, com período, responsável, data e itens. Os valores calculado, elegível e apurado são preservados como valores da época. Fechamento operacional e registro de pagamentos aguardam critérios comerciais. [Decisões comerciais pendentes](docs/DECISOES_COMERCIAIS_PENDENTES.md)
 
 ## Arquitetura
 
-`Main` integra `ServicoAutenticacao`, `ServicoUsuarios`, `ServicoVendas` e
-`ProcessadorPlanilhas`. Os três primeiros usam `ServicoAutorizacao` para conferir
-a conta persistida nas operações protegidas. `ServicoUsuarios` mantém as contas
-por meio de `RepositorioUsuariosExcel`; `ServicoVendas` usa `RepositorioVendasExcel`
-para os dados comerciais. Os repositórios compartilham a base central e a
-serialização de gravações na JVM, com backup e troca atômica por `PlanilhasIO`.
-
-Na interface, `TelaLogin` autentica e abre `TelaPrincipal`, que organiza a
-navegação por perfil. A integração dos formulários administrativos ainda está
-pendente. `ServicoImportacao` e `ServicoCancelamento` possuem verificações
-iniciais de autorização, mas ainda não executam seus fluxos comerciais.
-
-O processamento de relatórios lê entradas e grava saídas por `PlanilhasIO`.
-Sua autorização pelo terminal ainda precisa ser completada. O
-[diagrama 08](docs/diagramas/08-armazenamento-substituivel.mmd) mostra os serviços
-e repositórios atuais; os demais diagramas e a persistência de contratos
-continuam com pendências registradas no checklist.
+Os repositórios compartilham a base central e serializam gravações na JVM com backup e troca atômica por `PlanilhasIO`. Serviços de domínio coordenam os fluxos e revalidam os perfis. [UML consolidado](docs/diagramas/DIAGRAMAS_COMPLETOS.md)
 
 ## Cinco situações de risco
 
@@ -388,7 +378,7 @@ As mitigações abaixo orientam a evolução dos serviços atuais.
 - **Situação:** um vendedor solicita correção ou reativação de uma venda.
 - **Problema:** se o novo serviço confiar apenas na opção exibida pelo menu, uma chamada direta pode contornar a permissão.
 - **Impacto:** uma alteração pode ser aplicada por usuário fora do próprio escopo ou sem autorização de Apoio/ADM.
-- **Mitigação:** `ServicoAutorizacao` já confere a conta persistida nas operações integradas e possui validações de escopo e revisão. Falta ligar a validação de escopo à criação das solicitações, executar os fluxos comerciais e registrar o autor da decisão.
+- **Mitigação:** `ServicoImportacao#revisar` verifica conta ativa, perfil e autoria. `ServicoCancelamento#transicionar` revalida o perfil e grava responsável e grupo junto à alteração.
 - **Classes relacionadas:** `ServicoAutorizacao`, `ServicoAutenticacao`, `ServicoUsuarios`, `ServicoVendas`, `ServicoImportacao`, `ServicoCancelamento` e `Usuario`.
 
 ### Risco 2 — Valor importado convertido silenciosamente em zero
@@ -397,7 +387,7 @@ As mitigações abaixo orientam a evolução dos serviços atuais.
 - **Problema:** TabelaDados.numero substitui vírgula por ponto e retorna zero se a conversão falhar; não distingue erro de valor zero.
 - **Impacto:** GeradorRelatorios pode apresentar total menor sem indicar qual registro foi descartado.
 - **Mitigação:** validar formato monetário por fonte, rejeitar/avisar por registro e usar BigDecimal no futuro domínio comercial.
-- **Classes relacionadas:** TabelaDados, GeradorRelatorios, PlanilhasIO.
+- **Métodos relacionados:** `TabelaDados#numero`, `GeradorRelatorios#criar` e `PlanilhasIO#ler`.
 
 ### Risco 3 — Arquivo classificado no parceiro incorreto
 
@@ -405,7 +395,7 @@ As mitigações abaixo orientam a evolução dos serviços atuais.
 - **Problema:** a classificação atual assume RDT para nomes sem VNA e aplica filtros de parceiros/códigos específicos.
 - **Impacto:** dados podem ser atribuídos à empresa errada ou excluídos inadequadamente.
 - **Mitigação:** validar a origem do lote antes de comparar os contratos da base.
-- **Classes relacionadas:** ProcessadorPlanilhas, TratadorAnalitico, ComplementadorClaro.
+- **Métodos relacionados:** `ProcessadorPlanilhas#executar`, `TratadorAnalitico#tratar` e `ComplementadorClaro#adicionar`.
 
 ### Risco 4 — Perda de resultados ao reexecutar
 
@@ -413,7 +403,7 @@ As mitigações abaixo orientam a evolução dos serviços atuais.
 - **Problema:** Java usa nomes por empresa e dd.MM com substituição do destino; o Python limpa previamente todos os arquivos da pasta de saída.
 - **Impacto:** resultados anteriores podem ser perdidos; a gravação temporária do Java não é backup ou histórico de versões.
 - **Mitigação:** preservar cópias, identificar execuções, definir política de substituição e revisar futuramente a limpeza do script.
-- **Classes relacionadas:** ProcessadorPlanilhas, PlanilhasIO; no Python, funções executar e limpar_pasta_saida.
+- **Métodos relacionados:** `ProcessadorPlanilhas#limparPastaSaida` e `PlanilhasIO#salvar`.
 
 ### Risco 5 — Conciliação com esquema complementar incompleto
 
@@ -421,25 +411,18 @@ As mitigações abaixo orientam a evolução dos serviços atuais.
 - **Problema:** TabelaDados.selecionarColunas preenche campos ausentes com null; filtros podem deixar de excluir registros e alguns avisos só aparecem no console.
 - **Impacto:** relatório de contratos divergentes pode parecer completo sem respeitar o escopo empresarial.
 - **Mitigação:** validar cabeçalhos obrigatórios por aba, interromper ou sinalizar lote incompleto e propagar avisos ao resultado.
-- **Classes relacionadas:** ComplementadorClaro, TabelaDados, CruzadorContratos, ResultadoProcessamento.
+- **Métodos relacionados:** `ComplementadorClaro#adicionar`, `TabelaDados#selecionarColunas` e `CruzadorContratos#cruzar`.
 
-## Regras de telecomunicações pendentes
+## Regras identificadas com implementação pendente
 
-| Regra | Situação atual e entrega pendente |
+| Regra | Pendência |
 |---|---|
-| RN01 — Revisão de contratos | O cruzamento de planilhas identifica diferenças. Falta registrar divergências e aplicar aprovação/recusa por campo pelo Apoio/ADM, preservando o valor recusado. Confirmar se o número do contrato é único por empresa. |
-| RN02 — Perfis | Login e gestão administrativa de usuários no terminal já funcionam. `ServicoAutorizacao` confere a conta persistida; Vendedor consulta as próprias vendas e Apoio/ADM consultam a equipe. Faltam integrar a validação de escopo à criação de solicitações, executar revisão/cancelamento/reativação, integrar relatórios gerais com autorização e definir/aplicar as permissões do tratamento de planilhas. |
-| RN03 — Contratos e itens | A venda pode ter vários itens e vínculo com contrato. Falta completar o modelo de telecomunicações com quantidade, estado e comissão por item e contagens distintas de contratos e itens. |
-| RN04 — Estados | O fluxo ativo confirma vendas em rascunho. Falta integrar por item o ciclo CADASTRADA → AGENDADA → INSTALADA, o cancelamento nos três estados e o retorno autorizado para CADASTRADA. |
-| RN05 — Produto principal | Falta aplicar VIRTUA > TV > CHIP > FONE e derivar o estado geral do contrato. Confirmar empates e contratos só com adicionais. |
-| RN06 — Comissões | Falta calcular por plano, combo, quantidade ou operação, guardar separadamente preço, comissão informada e calculada e encaminhar divergências para revisão. A tabela completa de planos, vigências e combos ainda precisa de confirmação. |
-| RN07 — Conflitos | Falta pedir confirmação explícita ao Apoio quando houver exceção comercial permitida, respeitar as validações obrigatórias e registrar a decisão. |
-| RN08 — Histórico | Falta persistir responsável, perfil, data/hora, campo, antes/depois, motivo e autorizações para alterações, cancelamentos e reativações. |
-| RN09 — Mudança de Tecnologia | Falta registrar a operação separadamente, aplicar R$ 5,00 por operação e apresentá-la fora da contagem de vendas comerciais. |
-| RN10 — Elegibilidade | Falta apurar elegibilidade de venda instalada e de Mudança de Tecnologia cadastrada, cuja elegibilidade termina no cancelamento. Preservar apurações e confirmar critérios para itens secundários e pagamentos já realizados. |
-| RN11 — Cascata | Falta cancelar os itens ativos conforme a origem (VIRTUA atinge todos, TV exclui VIRTUA, demais cancelam apenas o próprio item) e permitir que Apoio/ADM reative pela raiz apenas os itens afetados pelo grupo original, preservando cancelamentos anteriores e mudanças posteriores. |
-
-Consulte o [checklist](docs/planejamento/CHECKLIST.md) para dependências, valores comerciais e critérios de conclusão.
+| RN01 e RN06 | Confirmar chave por empresa e vínculos externos insuficientes. Revisão de comissões disponível para valores identificados por item. |
+| RN04 e RN05 | Definir fonte confiável de estados para os analíticos sem estado explícito, ciclo das vendas avulsas e critério para empates ou contratos só com adicionais. |
+| RN06 e RN10 | Confirmar tabela e vigência, combos, elegibilidade de secundários e tratamento de valores pagos. A fotografia fechada já pode ser persistida. A operação de fechamento depende de critérios comerciais. |
+| RN07 | Definir exceções comerciais permitidas e quem pode autorizá-las. O fluxo atual exige aprovação explícita por campo e bloqueia violações de invariantes. |
+| RN08 | A trilha inclui cadastros importados e fotografias fechadas. Faltam fluxo de fechamento e registros anteriores à implantação. |
+| Recomendação por idade | Confirmar faixas etárias e fonte autorizada de idade. Cliente atualmente não tem data de nascimento. |
 
 ## Desenvolvimento colaborativo
 

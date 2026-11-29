@@ -1,10 +1,12 @@
-flowchart TD
-    A["ServicoCancelamento.cancelar"] --> B["Pendente: UnsupportedOperationException"]
-    C["ServicoCancelamento.reativar"] --> B
-    B -.-> D["Fluxo de negocio especificado, ainda nao implementado"]
-    D -.-> E["Selecionar itens conforme produto e estado atual"]
-    E -.-> F["GrupoCancelamento"]
-    F -.-> G["ItemCancelado"]
-    G -.-> H["Exigir autorizacao para reativar"]
-    H -.-> I["RegistroHistorico"]
-    I -.-> J["Recalcular estado e elegibilidade"]
+sequenceDiagram
+    actor Operador as Apoio ou ADM
+    participant S as ServicoCancelamento
+    participant A as ServicoAutorizacao
+    participant R as RepositorioVendasExcel
+    Operador->>S: Alterar estado com motivo
+    S->>A: Validar conta e perfil
+    S->>R: Ler vendas confirmadas e últimas transições
+    Note over S: Cancelamento inclui somente itens ativos
+    Note over S: Reativação em cascata exige origem e grupo atual
+    S->>R: Gravar eventos juntos em HISTORICO_ITENS
+    R-->>Operador: Estado disponível após gravação

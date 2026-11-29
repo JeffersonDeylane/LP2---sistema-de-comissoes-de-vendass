@@ -1,52 +1,19 @@
 # Status atual e diagnóstico técnico
 
-Revisão documental de 29/11/2026, baseada no código da integração c3fc544 e nas telas Swing já incorporadas à `main`. O projeto segue as [regras de telecomunicações RN01–RN11](regras/REGRAS_DE_NEGOCIO.md). Os [diagramas 01–09](diagramas/README.md) reúnem estruturas implementadas e pendentes; os diagramas 08 e 09 refletem os serviços atuais de usuários e autorização, e a revisão dos demais continua na P3-04. O [modelo consolidado](diagramas/DIAGRAMAS_COMPLETOS.md) descreve os fluxos planejados.
+Auditoria de 29/11/2026. Compilação e empacotamento com Java 21, 163 testes aprovados e menu verificado em base temporária. [Matriz de evidências](AUDITORIA_FINAL.md)
 
-Não foram executados testes nem demonstrações nesta revisão documental. Os resultados de execução citados abaixo são registros históricos das respectivas entregas.
-
-## Fluxos ativos
-
-| Área | Evidência | Limite atual |
+| Fluxo | Evidência atual | Limite |
 |---|---|---|
-| Usuários e acesso | Hierarquia de `Usuario`, `ServicoAutenticacao`, `ServicoUsuarios`, `ServicoAutorizacao` e `Main` | Login, logout e cadastro administrativo, listagem, edição de nome/login e ativação/desativação pelo terminal. A conta persistida é revalidada nas operações integradas e o último administrador ativo é protegido. Formulários administrativos em Swing pendentes. |
-| Venda | `Cliente`, `Produto`, `Contrato`, `ItemVenda`, `Venda`, `EstadoVenda`, `ServicoVendas` e `ServicoAutorizacao` | Rascunho e confirmação, contrato opcional validado pelo cliente, múltiplos itens e fotografia de preço, com total em `BigDecimal`. Vendedor consulta as próprias vendas; Apoio e ADM consultam a equipe. Apoio não registra nem confirma vendas. |
-| Interface gráfica | `TelaLogin` e `TelaPrincipal` | Login com senha oculta e autenticação em segundo plano, identificação da conta, navegação por perfil e logout para um novo login limpo. As áreas comerciais e administrativas ainda são espaços de navegação, sem consulta ou alteração dos dados. |
-| Persistência | `RepositorioUsuariosExcel`, `RepositorioVendasExcel` e `PlanilhasIO` | Carga a partir de `BASE_GERAL.xlsx` com abas de usuários e comerciais, backup e troca atômica. A serialização na JVM ainda requer uso por um processo escritor de cada vez. |
-| Planilhas externas | `ProcessadorPlanilhas`, `ComplementadorClaro`, `CruzadorContratos`, `GeradorRelatorios` e `ConsolidadorVendas` | Processamento RDT/VNA, cruzamento quando a base Claro está disponível, relatórios e consolidação. A aprovação por campo e a gravação de decisões na base central estão pendentes. |
+| Login e perfis | `ServicoAutenticacao`, `ServicoAutorizacao`, `ServicoUsuarios` | Swing oferece login, gestão administrativa validada e demonstração GUI-05. |
+| Venda comercial | `ServicoVendas`, `Venda#confirmar`, opções 6–11 | Contrato continua opcional. A consulta por contrato detalha itens e produtos repetidos. |
+| Estado, cascata e histórico | `ServicoCancelamento`, `RegistroHistorico`, opções 15–16 e 20 | Carga inicial explícita separada das transições. Origem de cadastros importados disponível na opção 15. |
+| Revisão de contratos | `ServicoImportacao`, `TratadorAnalitico`, opções 20–23 | Contratos e analíticos RDT/VNA com conciliação local. Cliente, atividade, estados explícitos e comissão seguem revisão por campo. Conflitos de empresa e vínculos ambíguos aparecem como pendências. |
+| Comissão | `CalculadoraComissao`, `ApuradorComissoes`, `ComissaoImportada`, opções 15 e 20–23 | Comissão aprovada separada do cálculo e da elegibilidade. Tabelas e precedência comercial pendentes. |
+| Apuração | `ApuracaoFechada` e `RepositorioVendasExcel` | Persistência imutável de fotografias. Fechamento operacional e pagamento dependem de decisão. |
+| Mudança de Tecnologia | `ServicoMudancaTecnologia`, opções 17–19 | Relatório separado e cancelamento sem elegibilidade. |
+| Persistência | `RepositorioVendasExcel`, `RepositorioUsuariosExcel`, `PlanilhasIO#salvarComBackup` | Um processo escritor de cada vez. |
 
-O [esquema de dados](planejamento/ESTRUTURA_DADOS.md) detalha as abas em uso. `ServicoImportacao` e `ServicoCancelamento` já chamam verificações de autorização, mas suas operações comerciais continuam pendentes e lançam `UnsupportedOperationException`. A abstração de persistência de contratos e as políticas de comissão e elegibilidade também precisam ser ligadas aos fluxos ativos.
-
-## Regras e lacunas
-
-| Regra | Situação atual e entrega pendente |
-|---|---|
-| RN01 — Revisão de contratos | O cruzamento de planilhas identifica diferenças. Falta registrar divergências e aplicar aprovação/recusa por campo pelo Apoio/ADM, preservando o valor recusado. Confirmar se o número do contrato é único por empresa. |
-| RN02 — Perfis | Login e gestão administrativa de usuários no terminal já funcionam. `ServicoAutorizacao` confere a conta persistida; Vendedor consulta as próprias vendas e Apoio/ADM consultam a equipe. Faltam integrar a validação de escopo à criação de solicitações, executar revisão/cancelamento/reativação, integrar relatórios gerais com autorização e definir/aplicar as permissões do tratamento de planilhas. |
-| RN03 — Contratos e itens | A venda pode ter vários itens e vínculo com contrato. Falta completar o modelo de telecomunicações com quantidade, estado e comissão por item e contagens distintas de contratos e itens. |
-| RN04 — Estados | O fluxo ativo confirma vendas em rascunho. Falta integrar por item o ciclo CADASTRADA → AGENDADA → INSTALADA, o cancelamento nos três estados e o retorno autorizado para CADASTRADA. |
-| RN05 — Produto principal | Falta aplicar VIRTUA > TV > CHIP > FONE e derivar o estado geral do contrato. Confirmar empates e contratos só com adicionais. |
-| RN06 — Comissões | Falta calcular por plano, combo, quantidade ou operação, guardar separadamente preço, comissão informada e calculada e encaminhar divergências para revisão. A tabela completa de planos, vigências e combos ainda precisa de confirmação. |
-| RN07 — Conflitos | Falta pedir confirmação explícita ao Apoio quando houver exceção comercial permitida, respeitar as validações obrigatórias e registrar a decisão. |
-| RN08 — Histórico | Falta persistir responsável, perfil, data/hora, campo, antes/depois, motivo e autorizações para alterações, cancelamentos e reativações. |
-| RN09 — Mudança de Tecnologia | Falta registrar a operação separadamente, aplicar R$ 5,00 por operação e apresentá-la fora da contagem de vendas comerciais. |
-| RN10 — Elegibilidade | Falta apurar elegibilidade de venda instalada e de Mudança de Tecnologia cadastrada, cuja elegibilidade termina no cancelamento. Preservar apurações e confirmar critérios para itens secundários e pagamentos já realizados. |
-| RN11 — Cascata | Falta cancelar os itens ativos conforme a origem (VIRTUA atinge todos, TV exclui VIRTUA, demais cancelam apenas o próprio item) e permitir que Apoio/ADM reative pela raiz apenas os itens afetados pelo grupo original, preservando cancelamentos anteriores e mudanças posteriores. |
-
-## Orientação a objetos e critérios acadêmicos
-
-- Usuários compartilham a abstração `Usuario` e especializam capacidades por perfil. A integração de planilhas usa `RegraProduto` com estratégias de presença de produto e detecção de DCC.
-- As políticas de comissão e elegibilidade são casos de polimorfismo previstos para o núcleo comercial. A demonstração exige políticas em uso com resultados observáveis.
-- `Cliente`, `Contrato`, `Produto`, `Venda`, `ItemVenda` e a hierarquia de usuários são candidatos à matriz de classes de domínio. Conferir o mínimo de dez pela [matriz da Unidade 03](requisitos/REQUISITOS_ATIVIDADE_UNIDADE_03.md), considerando responsabilidade e uso efetivo.
-- A integração já classifica arquivos por empresa, aplica filtros por parceiro/código, exclui status específicos em abas complementares e calcula o indicador DCC. Registrar essas políticas com sua evidência para a avaliação acadêmica, evitando duplicar os casos Java/Python.
-
-## Pontos de validação
-
-- Usar dados fictícios em pasta isolada ao testar a consolidação. A execução limpa arquivos regulares da pasta de saída.
-- Validar cabeçalhos e formato de valores de origem. `TabelaDados.numero` pode converter um valor inválido em zero, e o cruzamento pode operar com dados complementares incompletos.
-- Testar gravação e reabertura da base em caso de erro, arquivo bloqueado ou conteúdo inválido. Ao integrar o histórico, salvar o evento junto com a mudança comercial.
-- Acompanhar a ordem de implementação e os cenários de aceitação no [checklist da equipe](planejamento/CHECKLIST.md).
-- A opção 3 do terminal verifica apenas se há uma conta conectada. A revalidação da conta persistida e a definição/aplicação de perfil e escopo nesse processamento continuam na P0-06.
-- O login Swing já trata campos inválidos e falhas de leitura em segundo plano. Essas garantias ainda precisam ser aplicadas aos formulários administrativos da GUI-03, incluindo confirmação somente após salvar (GUI-04 parcial).
+[Esquema de dados](planejamento/ESTRUTURA_DADOS.md) · [Checklist](planejamento/CHECKLIST.md) · [UML atual](diagramas/DIAGRAMAS_COMPLETOS.md) · [Decisões comerciais pendentes](DECISOES_COMERCIAIS_PENDENTES.md)
 
 ## Registro histórico da integração c3fc544 — 28/11/2026
 

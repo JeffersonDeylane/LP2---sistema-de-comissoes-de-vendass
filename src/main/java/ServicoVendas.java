@@ -5,7 +5,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -58,19 +57,21 @@ public final class ServicoVendas {
     }
 
     public Contrato cadastrarContrato(Usuario solicitante, int clienteId, String numero) {
+        return cadastrarContrato(solicitante, clienteId, "", numero);
+    }
+
+    public Contrato cadastrarContrato(Usuario solicitante, int clienteId, String empresaId, String numero) {
         exigirRegistrador(solicitante);
         synchronized (RepositorioUsuariosExcel.BLOQUEIO_ESCRITA) {
             Cliente cliente = vendas.listarClientes().stream()
                 .filter(c -> c.getId() == clienteId && c.isAtivo())
                 .findFirst().orElseThrow(() -> new IllegalArgumentException(
                     "Cliente inexistente ou inativo."));
-            String numeroValidado = Validador.textoObrigatorio(numero, "Número do contrato");
-            if (vendas.listarContratos().stream().anyMatch(contrato ->
-                    contrato.getNumero().equalsIgnoreCase(numeroValidado))) {
-                throw new IllegalArgumentException("O número do contrato já está cadastrado.");
+            Contrato contrato = Contrato.restaurar(vendas.proximoIdContrato(), empresaId == null ? "" : empresaId.trim(),
+                numero, cliente.getId(), true);
+            if (vendas.listarContratos().stream().anyMatch(c -> c.chave().equals(contrato.chave()))) {
+                throw new IllegalArgumentException("O número do contrato já está cadastrado nesta empresa.");
             }
-            Contrato contrato = new Contrato(vendas.proximoIdContrato(),
-                numeroValidado, cliente.getId(), true);
             vendas.salvar(contrato);
             return contrato;
         }
@@ -78,17 +79,29 @@ public final class ServicoVendas {
 
     public Venda criarRascunho(Usuario solicitante, int clienteId, String numeroContrato,
                                List<ItemSolicitado> itensSolicitados) {
-        return criarRascunho(solicitante, clienteId, numeroContrato, itensSolicitados, null);
+        return criarRascunho(solicitante, clienteId, null, numeroContrato, itensSolicitados, null);
     }
 
     public Venda criarRascunho(Usuario solicitante, int clienteId, String numeroContrato,
                                List<ItemSolicitado> itensSolicitados, String empresa,
                                boolean nova) {
-        return criarRascunho(solicitante, clienteId, numeroContrato, itensSolicitados,
+        return criarRascunho(solicitante, clienteId, null, numeroContrato, itensSolicitados,
             DadosVendaExportacao.criar(empresa, nova));
     }
 
-    private Venda criarRascunho(Usuario solicitante, int clienteId, String numeroContrato,
+    public Venda criarRascunho(Usuario solicitante, int clienteId, String empresaId,
+                               String numeroContrato, List<ItemSolicitado> itensSolicitados) {
+        return criarRascunho(solicitante, clienteId, empresaId, numeroContrato, itensSolicitados, null);
+    }
+
+    public Venda criarRascunho(Usuario solicitante, int clienteId, String empresaId,
+                               String numeroContrato, List<ItemSolicitado> itensSolicitados,
+                               String empresaExportacao, boolean nova) {
+        return criarRascunho(solicitante, clienteId, empresaId, numeroContrato, itensSolicitados,
+            DadosVendaExportacao.criar(empresaExportacao, nova));
+    }
+
+    private Venda criarRascunho(Usuario solicitante, int clienteId, String empresaId, String numeroContrato,
                                 List<ItemSolicitado> itensSolicitados,
                                 DadosVendaExportacao metadados) {
         Usuario autorizado = exigirRegistrador(solicitante);
@@ -97,7 +110,7 @@ public final class ServicoVendas {
                 .filter(c -> c.getId() == clienteId && c.isAtivo())
                 .findFirst().orElseThrow(() -> new IllegalArgumentException(
                     "Cliente inexistente ou inativo."));
-            Integer contratoId = resolverContrato(numeroContrato, cliente.getId());
+            Integer contratoId = resolverContrato(empresaId, numeroContrato, cliente.getId());
             if (itensSolicitados == null || itensSolicitados.isEmpty()) {
                 throw new IllegalArgumentException("A venda deve conter ao menos um item.");
             }
@@ -230,13 +243,60 @@ public final class ServicoVendas {
         return existentes.stream().filter(venda -> venda.getVendedorId() == autorizado.getId()).toList();
     }
 
-    private Integer resolverContrato(String numero, int clienteId) {
+    Map<Integer, Integer> contarItensPorContrato(List<? extends VendaComercial> vendasVisiveis) {
+        Map<Integer, Integer> itensPorContrato = new LinkedHashMap<>();
+        for (VendaComercial venda : vendasVisiveis) {
+            if (venda.getContratoId() != null) {
+                itensPorContrato.merge(venda.getContratoId(), venda.getItens().size(), Integer::sum);
+            }
+        }
+        return itensPorContrato;
+    }
+
+    List<ResumoProduto> resumirProdutosRepetidos(List<Venda> vendasVisiveis) {
+        Map<ProdutoNoContrato, List<ItemVenda>> grupos = new LinkedHashMap<>();
+        for (Venda venda : vendasVisiveis) {
+            if (venda.getContratoId() == null) continue;
+            for (ItemVenda item : venda.getItens()) {
+                var chave = new ProdutoNoContrato(venda.getContratoId(), item.getProdutoId());
+                grupos.computeIfAbsent(chave, ignorado -> new ArrayList<>()).add(item);
+            }
+        }
+
+        Map<Integer, String> codigos = new LinkedHashMap<>();
+        for (Produto produto : vendas.listarProdutos()) {
+            codigos.put(produto.getId(), produto.getCodigo());
+        }
+
+        List<ResumoProduto> resumos = new ArrayList<>();
+        for (var grupo : grupos.entrySet()) {
+            List<ItemVenda> itens = grupo.getValue();
+            if (itens.size() < 2) continue;
+            ProdutoNoContrato chave = grupo.getKey();
+            BigDecimal quantidade = itens.stream().map(ItemVenda::getQuantidade)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+            String codigo = codigos.getOrDefault(chave.produtoId(), "Produto " + chave.produtoId());
+            resumos.add(new ResumoProduto(chave.contratoId(), codigo, itens.size(), quantidade));
+        }
+        return resumos;
+    }
+
+    private record ProdutoNoContrato(int contratoId, int produtoId) {}
+
+    record ResumoProduto(int contratoId, String codigoProduto, int itens, BigDecimal quantidade) {}
+
+    private Integer resolverContrato(String empresaId, String numero, int clienteId) {
         if (numero == null || numero.isBlank()) return null;
-        String procurado = numero.trim().toLowerCase(Locale.ROOT);
-        Contrato contrato = vendas.listarContratos().stream()
-            .filter(c -> c.getNumero().toLowerCase(Locale.ROOT).equals(procurado))
-            .findFirst().orElseThrow(() -> new IllegalArgumentException(
-                "Contrato não cadastrado. Deixe em branco para venda sem contrato."));
+        var chave = new Contrato.Chave(empresaId == null ? "" : empresaId, numero);
+        List<Contrato> encontrados = vendas.listarContratos().stream()
+            .filter(c -> empresaId == null ? c.chave().numero().equals(chave.numero())
+                : c.chave().equals(chave))
+            .toList();
+        if (encontrados.isEmpty()) throw new IllegalArgumentException("Contrato não cadastrado. Deixe em branco para venda sem contrato.");
+        if (encontrados.size() > 1) {
+            throw new IllegalArgumentException("Informe a empresa para identificar o contrato.");
+        }
+        Contrato contrato = encontrados.get(0);
         if (!contrato.isAtivo()) throw new IllegalArgumentException("Contrato inativo.");
         if (contrato.getClienteId() != clienteId) {
             throw new IllegalArgumentException("O contrato pertence a outro cliente.");

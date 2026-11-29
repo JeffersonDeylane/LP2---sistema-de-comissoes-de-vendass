@@ -1,30 +1,37 @@
-flowchart TD
-    subgraph Aplicacao["Aplicacao Java"]
-        A["Main"]
-        B["ServicoAutenticacao"]
-        C["ServicoVendas"]
-        D["RepositorioUsuariosExcel"]
-        E["RepositorioVendasExcel"]
-        F["PlanilhasIO: grava base com backup"]
-        G["ProcessadorPlanilhas"]
-        L["PlanilhasIO: le e grava relatorios"]
-        A --> B --> D
-        A --> C
-        C --> E
-        C --> D
-        D -->|"grava aba USUARIOS"| F
-        E -->|"grava abas comerciais"| F
-        G --> L
-    end
-
-    subgraph Arquivos["Arquivos Excel e CSV"]
-        H[("BASE_GERAL.xlsx")]
-        I["dados/importacao"]
-        J["dados/exportacao/arquivos_para_processar/saida"]
-        K["dados/exportacao/vendas.xlsx"]
-    end
-
-    F --> H
-    I --> G
-    L --> J
-    L --> K
+classDiagram
+    Main ..> ServicoAutenticacao
+    Main ..> ServicoUsuarios
+    Main ..> ServicoVendas
+    Main ..> ServicoImportacao
+    Main ..> ServicoCancelamento
+    Main ..> ServicoMudancaTecnologia
+    Main ..> ProcessadorPlanilhas
+    TelaLogin --> ServicoAutenticacao
+    TelaLogin ..> TelaPrincipal
+    TelaPrincipal --> Usuario
+    ServicoAutenticacao --> RepositorioUsuariosExcel
+    ServicoUsuarios --> RepositorioUsuariosExcel
+    ServicoVendas --> RepositorioVendasExcel
+    ServicoImportacao --> RepositorioVendasExcel
+    ServicoCancelamento --> RepositorioVendasExcel
+    ServicoMudancaTecnologia --> RepositorioVendasExcel
+    ServicoAutorizacao --> RepositorioUsuariosExcel
+    ServicoAutenticacao --> ServicoAutorizacao
+    ServicoUsuarios --> ServicoAutorizacao
+    ServicoVendas --> ServicoAutorizacao
+    ServicoImportacao --> ServicoAutorizacao
+    ServicoCancelamento --> ServicoAutorizacao
+    ServicoMudancaTecnologia --> ServicoAutorizacao
+    RepositorioVendasExcel ..> PlanilhasIO
+    RepositorioUsuariosExcel ..> PlanilhasIO
+    ServicoVendas --> ExportadorVenda
+    ExportadorVenda ..> PlanilhasIO
+    ProcessadorPlanilhas ..> PlanilhasIO
+    ProcessadorPlanilhas ..> ConsolidadorVendas
+    ProcessadorPlanilhas ..> ComplementadorClaro
+    ProcessadorPlanilhas ..> CruzadorContratos
+    ProcessadorPlanilhas ..> GeradorRelatorios
+    ProcessadorPlanilhas ..> TratadorAnalitico
+    TratadorAnalitico --> RegraProduto
+    RegraProduto <|.. RegraDcc
+    RegraProduto <|.. RegraPresencaProduto

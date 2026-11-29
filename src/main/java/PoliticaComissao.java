@@ -1,6 +1,7 @@
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
 
-/** Contrato polimórfico que permite trocar o cálculo de comissão conforme a regra comercial. */
-public interface PoliticaComissao {
-    BigDecimal calcular(OperacaoComercial operacao);
+interface PoliticaComissao {
+    Optional<BigDecimal> calcular(ItemVenda item, List<ItemVenda> itens);
 }

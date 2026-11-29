@@ -1,14 +1,18 @@
 stateDiagram-v2
-    [*] --> RASCUNHO
-    RASCUNHO --> CONFIRMADA: Confirmar venda
-    note right of RASCUNHO
-        EstadoVenda e o ciclo ativo.
-        A confirmacao exige itens e grava
-        os valores comerciais dos produtos.
-    end note
-    note right of CONFIRMADA
-        StatusVenda tambem existe com
-        CADASTRADA, AGENDADA, INSTALADA e
-        CANCELADA, mas ainda nao esta ligado
-        ao fluxo persistido de vendas.
-    end note
+    state "Venda" as Venda {
+        [*] --> RASCUNHO
+        RASCUNHO --> CONFIRMADA
+    }
+    state "Item de venda vinculada a contrato" as Item {
+        [*] --> CADASTRADA
+        CADASTRADA --> AGENDADA
+        AGENDADA --> INSTALADA
+        CADASTRADA --> CANCELADA
+        AGENDADA --> CANCELADA
+        INSTALADA --> CANCELADA
+        CANCELADA --> CADASTRADA
+    }
+    state "Mudança de Tecnologia" as Mudanca {
+        [*] --> Registrada
+        Registrada --> Cancelada
+    }

@@ -21,10 +21,15 @@ public final class PlanilhasIO {
     private PlanilhasIO() {}
 
     public static TabelaDados ler(Path caminho, String abaPreferida) throws IOException {
+        return ler(caminho, abaPreferida, null);
+    }
+
+    public static TabelaDados ler(Path caminho, String abaPreferida, String abaAlternativa) throws IOException {
         String nome = caminho.getFileName().toString().toLowerCase(Locale.ROOT);
         if (nome.endsWith(".csv")) return lerCsv(caminho);
         try (InputStream in = Files.newInputStream(caminho); Workbook wb = WorkbookFactory.create(in)) {
             Sheet sheet = abaPreferida == null ? null : wb.getSheet(abaPreferida);
+            if (sheet == null && abaAlternativa != null) sheet = wb.getSheet(abaAlternativa);
             if (sheet == null) sheet = wb.getSheetAt(0);
             return lerAba(sheet);
         }
@@ -52,8 +57,13 @@ public final class PlanilhasIO {
             boolean naoVazia = false;
             for (int i = 0; i < colunas.size(); i++) {
                 Cell cell = row.getCell(i);
-                Object valor = valorCelula(cell, formatador);
-                valores.put(colunas.get(i), valor);
+                String coluna = colunas.get(i);
+                Object valor = switch (coluna.toUpperCase(Locale.ROOT)) {
+                    case "CONTRATO", "NR_CONTRATO", "CONTRATO_NET" ->
+                        NormalizadorContrato.normalizarCelula(cell, formatador);
+                    default -> valorCelula(cell, formatador);
+                };
+                valores.put(coluna, valor);
                 if (valor != null && !TabelaDados.texto(valor).isEmpty()) naoVazia = true;
             }
             if (naoVazia) tabela.adicionarLinha(valores);

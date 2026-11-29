@@ -6,12 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public final class Venda {
-    private final int id;
+public final class Venda extends VendaComercial {
     private final int clienteId;
-    private final int vendedorId;
-    private final Integer contratoId;
-    private final LocalDateTime criadaEm;
     private final LocalDateTime confirmadaEm;
     private final EstadoVenda estado;
     private final List<ItemVenda> itens;
@@ -20,17 +16,11 @@ public final class Venda {
     private Venda(int id, int clienteId, int vendedorId, Integer contratoId,
                   LocalDateTime criadaEm, LocalDateTime confirmadaEm, EstadoVenda estado,
                   List<ItemVenda> itens, BigDecimal total) {
-        this.id = Validador.inteiroPositivo(id, "ID da venda");
+        super(id, vendedorId, contratoId, criadaEm);
         this.clienteId = Validador.inteiroPositivo(clienteId, "ID do cliente");
-        this.vendedorId = Validador.inteiroPositivo(vendedorId, "ID do vendedor");
-        if (contratoId != null) {
-            Validador.inteiroPositivo(contratoId, "ID do contrato");
-        }
-        if (criadaEm == null || estado == null || itens == null || total == null) {
+        if (estado == null || itens == null || total == null) {
             throw new IllegalArgumentException("Dados incompletos da venda.");
         }
-        this.contratoId = contratoId;
-        this.criadaEm = criadaEm;
         this.confirmadaEm = confirmadaEm;
         this.estado = estado;
         this.itens = List.copyOf(itens);
@@ -86,28 +76,12 @@ public final class Venda {
             itensConfirmados.add(confirmado);
             totalCalculado = totalCalculado.add(confirmado.getSubtotal());
         }
-        return new Venda(id, clienteId, vendedorId, contratoId, criadaEm, momento,
+        return new Venda(getId(), clienteId, getVendedorId(), getContratoId(), getCriadaEm(), momento,
             EstadoVenda.CONFIRMADA, itensConfirmados, totalCalculado);
-    }
-
-    public int getId() {
-        return id;
     }
 
     public int getClienteId() {
         return clienteId;
-    }
-
-    public int getVendedorId() {
-        return vendedorId;
-    }
-
-    public Integer getContratoId() {
-        return contratoId;
-    }
-
-    public LocalDateTime getCriadaEm() {
-        return criadaEm;
     }
 
     public LocalDateTime getConfirmadaEm() {
@@ -118,6 +92,7 @@ public final class Venda {
         return estado;
     }
 
+    @Override
     public List<ItemVenda> getItens() {
         return itens;
     }

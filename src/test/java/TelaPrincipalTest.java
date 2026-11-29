@@ -4,6 +4,8 @@ import java.awt.GraphicsEnvironment;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JTextArea;
@@ -11,16 +13,21 @@ import javax.swing.SwingUtilities;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.junit.Rule;
+import org.junit.rules.TemporaryFolder;
 
 import static org.junit.Assert.*;
 import static org.junit.Assume.assumeFalse;
 
 public class TelaPrincipalTest {
+    @Rule public TemporaryFolder pasta = new TemporaryFolder();
     private TelaPrincipal tela;
+    private RepositorioUsuariosExcel repositorio;
     private final AtomicInteger saidas = new AtomicInteger();
 
     @Before public void verificarAmbienteGrafico() {
         assumeFalse(GraphicsEnvironment.isHeadless());
+        repositorio = new RepositorioUsuariosExcel(pasta.getRoot().toPath().resolve("base.xlsx"));
     }
 
     @After public void fecharTela() throws Exception {
@@ -29,8 +36,8 @@ public class TelaPrincipalTest {
 
     @Test public void vendedorVeIdentificacaoESeuMenu() throws Exception {
         Usuario vendedor = new Vendedor(1, "Vendedor teste", "vendedor", "hash teste", true, "V01");
+        criarTela(vendedor);
         SwingUtilities.invokeAndWait(() -> {
-            tela = new TelaPrincipal(vendedor, saidas::incrementAndGet);
             assertTrue(mostraRotulo("Nome: Vendedor teste"));
             assertTrue(mostraRotulo("Perfil: Vendedor"));
             assertNotNull(botao("Minhas vendas"));
@@ -46,9 +53,8 @@ public class TelaPrincipalTest {
     }
 
     @Test public void apoioVeRevisaoSemGestaoAdministrativa() throws Exception {
+        criarTela(new Apoio(2, "Apoio teste", "apoio", "hash", true));
         SwingUtilities.invokeAndWait(() -> {
-            tela = new TelaPrincipal(new Apoio(2, "Apoio teste", "apoio", "hash", true),
-                saidas::incrementAndGet);
             assertTrue(mostraRotulo("Perfil: Apoio"));
             assertNotNull(botao("Revisão"));
             assertNull(botao("Minhas vendas"));
@@ -61,16 +67,25 @@ public class TelaPrincipalTest {
     }
 
     @Test public void administradorNavegaEntreAsAreasAutorizadas() throws Exception {
+        criarTela(new Administrador(3, "Admin teste", "admin", "hash", true));
+        CountDownLatch carregado = new CountDownLatch(1);
         SwingUtilities.invokeAndWait(() -> {
-            tela = new TelaPrincipal(new Administrador(3, "Admin teste", "admin", "hash", true),
-                saidas::incrementAndGet);
+            botao("Atualizar").addPropertyChangeListener("enabled", evento -> {
+                if (Boolean.TRUE.equals(evento.getNewValue())) SwingUtilities.invokeLater(carregado::countDown);
+            });
+            botao("Usuários").doClick();
+        });
+        assertTrue(carregado.await(15, TimeUnit.SECONDS));
+        SwingUtilities.invokeAndWait(() -> {
             assertTrue(mostraRotulo("Perfil: Administrador"));
-            for (String nome : List.of("Vendas", "Usuários", "Revisão", "Relatórios", "Minha conta", "Início")) {
+            assertTrue(mostraRotulo("Usuários"));
+            assertNotNull(botao("Salvar"));
+            for (String nome : List.of("Vendas", "Revisão", "Relatórios", "Minha conta", "Início")) {
                 assertNotNull(botao(nome));
                 botao(nome).doClick();
                 assertTrue(paginaAtual().startsWith(nome + "\n"));
                 assertEquals(1, componentes(tela.getContentPane()).stream()
-                    .filter(componente -> componente instanceof JTextArea && componente.isVisible()).count());
+                    .filter(componente -> componente instanceof JTextArea && visivel(componente)).count());
             }
             assertNull(botao("Minhas vendas"));
         });
@@ -79,13 +94,12 @@ public class TelaPrincipalTest {
     @Test public void usuarioInativoNaoAbreJanelaPrincipal() throws Exception {
         SwingUtilities.invokeAndWait(() -> assertThrows(IllegalArgumentException.class,
             () -> new TelaPrincipal(new Administrador(1, "Admin", "admin", "hash", false),
-                saidas::incrementAndGet)));
+                new ServicoUsuarios(repositorio), new ServicoAutenticacao(repositorio), saidas::incrementAndGet)));
     }
 
     @Test public void logoutEncerraSessaoEExecutaRetornoUmaVez() throws Exception {
+        criarTela(new Administrador(1, "Admin", "admin", "hash", true));
         SwingUtilities.invokeAndWait(() -> {
-            tela = new TelaPrincipal(new Administrador(1, "Admin", "admin", "hash", true),
-                saidas::incrementAndGet);
             JButton sair = botao("Sair da conta");
             sair.doClick();
             sair.doClick();
@@ -96,8 +110,8 @@ public class TelaPrincipalTest {
 
     @Test public void navegacaoDeContaDesativadaRetornaAoLogin() throws Exception {
         Usuario apoio = new Apoio(1, "Apoio", "apoio", "hash", true);
+        criarTela(apoio);
         SwingUtilities.invokeAndWait(() -> {
-            tela = new TelaPrincipal(apoio, saidas::incrementAndGet);
             apoio.desativar();
             botao("Revisão").doClick();
             assertFalse(tela.isDisplayable());
@@ -113,6 +127,19 @@ public class TelaPrincipalTest {
             .findFirst().orElse(null);
     }
 
+    private void criarTela(Usuario usuario) throws Exception {
+        repositorio.salvar(usuario);
+        SwingUtilities.invokeAndWait(() -> tela = new TelaPrincipal(usuario,
+            new ServicoUsuarios(repositorio), new ServicoAutenticacao(repositorio), saidas::incrementAndGet));
+    }
+
+    private boolean visivel(Component componente) {
+        for (Component atual = componente; atual != tela.getContentPane(); atual = atual.getParent()) {
+            if (!atual.isVisible()) return false;
+        }
+        return true;
+    }
+
     private boolean mostraRotulo(String texto) {
         return componentes(tela.getContentPane()).stream()
             .anyMatch(componente -> componente instanceof JLabel rotulo && rotulo.getText().equals(texto));
@@ -120,7 +147,7 @@ public class TelaPrincipalTest {
 
     private String paginaAtual() {
         return componentes(tela.getContentPane()).stream()
-            .filter(componente -> componente instanceof JTextArea && componente.isVisible())
+            .filter(componente -> componente instanceof JTextArea && visivel(componente))
             .map(componente -> ((JTextArea) componente).getText())
             .findFirst().orElse("");
     }

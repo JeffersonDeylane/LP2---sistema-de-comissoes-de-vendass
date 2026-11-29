@@ -26,6 +26,20 @@ public class ProcessamentoPlanilhasTest {
     public final TemporaryFolder pastaTemporaria = new TemporaryFolder();
 
     @Test
+    public void leContratoNumericoComZerosDoFormatoExcel() throws IOException {
+        try (XSSFWorkbook wb = new XSSFWorkbook()) {
+            var aba = wb.createSheet();
+            aba.createRow(0).createCell(0).setCellValue("Contrato");
+            var contrato = aba.createRow(1).createCell(0);
+            contrato.setCellValue(123);
+            var estilo = wb.createCellStyle();
+            estilo.setDataFormat(wb.createDataFormat().getFormat("000000"));
+            contrato.setCellStyle(estilo);
+            assertEquals("000123", PlanilhasIO.lerAba(aba).linhas().get(0).get("Contrato"));
+        }
+    }
+
+    @Test
     public void resumoOrdenaVendedoresDentroDoSupervisorEGeraSoPlanilha1() throws Exception {
         TabelaDados dados = new TabelaDados(List.of(
                 "Supervisor", "Vendedor", "VIRTUA", "CHIP", "PORT", "TV", "SOMA", "Valor"));
@@ -193,7 +207,7 @@ public class ProcessamentoPlanilhasTest {
     }
 
     @Test
-    public void contratoNumericoIgnoraZerosDeFormatacaoDoExcel() throws Exception {
+    public void cruzamentoPreservaZerosDeFormatacaoDoExcel() throws Exception {
         try (XSSFWorkbook wb = new XSSFWorkbook()) {
             var sheet = wb.createSheet("virtua");
             sheet.createRow(0).createCell(0).setCellValue("NR_CONTRATO");
@@ -205,11 +219,13 @@ public class ProcessamentoPlanilhasTest {
 
             TabelaDados analitico = new TabelaDados(List.of("VIRTUA", "Contrato"));
             analitico.adicionarLinha(Map.of("VIRTUA", 1, "Contrato", "123"));
+            analitico.adicionarLinha(Map.of("VIRTUA", 1, "Contrato", "000123"));
             new CruzadorContratos().cruzar(
                     wb, analitico, "virtua", "VIRTUA", "NR_CONTRATO", "virtua_analitico");
 
-            assertEquals("123", sheet.getRow(1).getCell(1).getStringCellValue());
-            assertEquals(1, sheet.getLastRowNum());
+            assertEquals("000123", sheet.getRow(1).getCell(1).getStringCellValue());
+            assertEquals("123", sheet.getRow(2).getCell(1).getStringCellValue());
+            assertEquals(2, sheet.getLastRowNum());
         }
     }
 

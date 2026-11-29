@@ -44,7 +44,7 @@ public final class ProcessadorPlanilhas {
                 try {
                     String nome = entrada.getFileName().toString();
                     TabelaDados tabela = tratador.tratar(PlanilhasIO.ler(entrada,"Analítico"), nome);
-                    String empresa = nome.toUpperCase(Locale.ROOT).contains("VNA") ? "VNA" : "RDT";
+                    String empresa = TratadorAnalitico.empresaOrigem(nome);
                     String nomeSaida = empresa + " - ANALITICO " + hoje + ".xlsx";
                     Path saida = config.saida().resolve(nomeSaida);
                     try (Workbook wb = new XSSFWorkbook()) {

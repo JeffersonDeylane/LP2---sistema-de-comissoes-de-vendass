@@ -1,62 +1,13 @@
 erDiagram
-    %% Abas de solicitacao, decisao, historico e comissao ainda nao sao persistidas.
-    USUARIOS {
-        int ID PK
-        string NOME
-        string LOGIN
-        string SENHA_HASH
-        string PERFIL
-        boolean ATIVO
-        string MATRICULA
-    }
-    CLIENTES {
-        int ID PK
-        string IDENTIFICACAO
-        string NOME
-        boolean ATIVO
-    }
-    PRODUTOS {
-        int ID PK
-        string CODIGO
-        string NOME
-        string CATEGORIA
-        decimal PRECO
-        string UNIDADE
-        boolean PERMITE_FRACAO
-        boolean ATIVO
-    }
-    CONTRATOS {
-        int ID PK
-        string NUMERO
-        int CLIENTE_ID FK
-        boolean ATIVO
-    }
-    VENDAS {
-        int ID PK
-        int CLIENTE_ID FK
-        int VENDEDOR_ID FK
-        int CONTRATO_ID FK
-        datetime CRIADA_EM
-        datetime CONFIRMADA_EM
-        string ESTADO
-        decimal TOTAL
-    }
-    ITENS_VENDA {
-        int ID PK
-        int VENDA_ID FK
-        int PRODUTO_ID FK
-        decimal QUANTIDADE
-        string CODIGO_PRODUTO
-        string NOME_PRODUTO
-        string CATEGORIA
-        string UNIDADE
-        decimal PRECO_UNITARIO
-        decimal SUBTOTAL
-    }
-
     CLIENTES ||--o{ CONTRATOS : titular
-    CLIENTES ||--o{ VENDAS : compra
-    USUARIOS ||--o{ VENDAS : registra
-    CONTRATOS o|--o{ VENDAS : opcional
+    CLIENTES ||--o{ VENDAS : comprador
+    USUARIOS ||--o{ VENDAS : vendedor
+    CONTRATOS o|--o{ VENDAS : vinculo
     VENDAS ||--|{ ITENS_VENDA : contem
-    PRODUTOS ||--o{ ITENS_VENDA : fotografado
+    PRODUTOS ||--o{ ITENS_VENDA : produto
+    VENDAS ||--o| METADADOS_EXPORTACAO : metadados
+    ITENS_VENDA ||--o{ HISTORICO_ITENS : alvo
+    CONTRATOS ||--o| CADASTROS_IMPORTADOS : origem
+    CONTRATOS ||--o{ REVISOES_CONTRATOS : alvo
+    USUARIOS ||--o{ REVISOES_CONTRATOS : autor
+    USUARIOS ||--o{ MUDANCAS_TECNOLOGIA : vendedor

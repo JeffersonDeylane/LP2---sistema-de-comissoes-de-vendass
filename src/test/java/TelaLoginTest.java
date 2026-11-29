@@ -35,7 +35,7 @@ public class TelaLoginTest {
         arquivo = pasta.getRoot().toPath().resolve("base.xlsx");
         repositorio = new RepositorioUsuariosExcel(arquivo);
         SwingUtilities.invokeAndWait(() -> {
-            tela = new TelaLogin(new ServicoAutenticacao(repositorio));
+            tela = new TelaLogin(new ServicoAutenticacao(repositorio), new ServicoUsuarios(repositorio));
             campoLogin = encontrar(tela.getContentPane(), JTextField.class);
             campoSenha = encontrar(tela.getContentPane(), JPasswordField.class);
             botaoEntrar = encontrar(tela.getContentPane(), JButton.class);

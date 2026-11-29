@@ -1,8 +1,5 @@
-/** Documenta quem revisou a solicitação, o resultado e seu motivo. */
-public class DecisaoAlteracao {
-    private String id;
-    private SolicitacaoAlteracao solicitacao;
-    private Usuario responsavel;
-    private StatusSolicitacao resultado;
-    private String motivo;
+import java.time.LocalDateTime;
+
+public record DecisaoAlteracao(int solicitacaoId, int responsavelId, String perfil,
+                              LocalDateTime decididaEm, StatusSolicitacao resultado, String motivo) {
 }

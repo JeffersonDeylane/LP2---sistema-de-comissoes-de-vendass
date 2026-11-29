@@ -1,8 +1,16 @@
 import java.time.LocalDateTime;
+import java.util.List;
 
-/** Identifica o arquivo recebido e o momento da importação. */
-public class LoteImportacao {
-    private String id;
-    private String nomeArquivo;
-    private LocalDateTime dataImportacao;
+public record LoteImportacao(String nomeArquivo, LocalDateTime dataImportacao,
+                            List<RegistroCadastroImportado> cadastros, int estadosIniciais,
+                            List<SolicitacaoAlteracao> solicitacoes, List<String> pendencias) {
+    public LoteImportacao {
+        cadastros = List.copyOf(cadastros);
+        solicitacoes = List.copyOf(solicitacoes);
+        pendencias = List.copyOf(pendencias);
+    }
+
+    public int contratosCadastrados() {
+        return cadastros.size();
+    }
 }
