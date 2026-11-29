@@ -4,22 +4,30 @@ import lp2.processamento.ProcessamentoException;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
         Path arquivoBase = args.length == 0 ? Path.of("dados", "BASE_GERAL.xlsx") : Path.of(args[0]);
+        Path arquivoExportacao = args.length < 2
+            ? Path.of("dados", "exportacao", "vendas.xlsx") : Path.of(args[1]);
         RepositorioUsuariosExcel repositorio = new RepositorioUsuariosExcel(arquivoBase);
         ServicoUsuarios servicoUsuarios = new ServicoUsuarios(repositorio);
         ServicoAutenticacao autenticacao = new ServicoAutenticacao(repositorio);
         ServicoVendas servicoVendas = new ServicoVendas(
-            new RepositorioVendasExcel(arquivoBase), repositorio);
+            new RepositorioVendasExcel(arquivoBase), repositorio, arquivoExportacao);
         try {
             System.out.println("Usuários persistidos carregados: " + repositorio.listar().size());
         } catch (PersistenciaUsuariosException e) {
             System.err.println("Falha ao carregar usuários: " + e.getMessage());
             return;
+        }
+        try {
+            servicoVendas.sincronizarVendasExportacao();
+        } catch (PersistenciaVendasException e) {
+            System.err.println("Falha ao sincronizar vendas confirmadas: " + e.getMessage());
         }
         Usuario usuarioAutenticado = null;
         Scanner scanner = new Scanner(System.in);
@@ -69,7 +77,7 @@ public class Main {
                             break;
                         }
                         String login = lerCampo(scanner, "Login: ");
-                        String senha = lerCampo(scanner, "Senha: ");
+                        String senha = lerSenha(scanner, "Senha: ");
                         usuarioAutenticado = autenticacao.autenticar(login, senha);
                         System.out.println("Bem-vindo, " + usuarioAutenticado.getNome() + "!");
                         break;
@@ -110,7 +118,7 @@ public class Main {
                         };
                         String nome = lerCampo(scanner, "Nome: ");
                         String novoLogin = lerCampo(scanner, "Login: ");
-                        String novaSenha = lerCampo(scanner, "Senha: ");
+                        String novaSenha = lerSenha(scanner, "Senha: ");
                         String matricula = perfil.equals("VENDEDOR")
                             ? lerCampo(scanner, "Matrícula: ") : "";
                         autenticacao.cadastrar(usuarioAutenticado, perfil,
@@ -223,6 +231,20 @@ public class Main {
         return scanner.nextLine();
     }
 
+    private static String lerSenha(Scanner scanner, String mensagem) {
+        java.io.Console console = System.console();
+        if (console != null) {
+            char[] senha = console.readPassword(mensagem);
+            if (senha == null) return "";
+            try {
+                return new String(senha);
+            } finally {
+                Arrays.fill(senha, '\0');
+            }
+        }
+        return lerCampo(scanner, mensagem);
+    }
+
     private static void registrarVenda(Scanner scanner, ServicoVendas servico, Usuario usuario) {
         List<Cliente> clientes = servico.listarClientesAtivos(usuario);
         if (clientes.isEmpty()) {
@@ -232,6 +254,9 @@ public class Main {
         if (produtos.isEmpty()) {
             throw new IllegalArgumentException("Não há produtos ativos cadastrados.");
         }
+        String empresa = lerCampo(scanner, "Empresa da venda (VNA/RDT): ")
+            .trim().toUpperCase(java.util.Locale.ROOT);
+        boolean nova = lerSimNao(scanner, "A venda é nova? (s/n): ");
         listarClientes(clientes);
         int clienteId = lerInteiro(scanner, "ID do cliente: ");
         String numeroContrato = lerCampo(scanner, "Número do contrato (vazio para venda avulsa): ");
@@ -248,8 +273,9 @@ public class Main {
             itens.add(new ServicoVendas.ItemSolicitado(produtoId,
                 lerDecimal(scanner, "Quantidade: ")));
         }
-        Venda venda = servico.criarRascunho(usuario, clienteId, numeroContrato, itens);
-        System.out.println("Venda " + venda.getId() + " salva em rascunho. Confirme pela opção 10.");
+        Venda venda = servico.criarRascunho(usuario, clienteId, numeroContrato, itens, empresa, nova);
+        System.out.println("Venda " + venda.getId()
+            + " salva em rascunho. Será exportada para vendas.xlsx ao confirmar pela opção 10.");
     }
 
     private static void listarClientes(List<Cliente> clientes) {

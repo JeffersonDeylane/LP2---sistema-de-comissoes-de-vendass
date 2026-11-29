@@ -33,6 +33,7 @@ public final class RepositorioVendasExcel {
     private static final String CONTRATOS = "CONTRATOS";
     private static final String VENDAS = "VENDAS";
     private static final String ITENS = "ITENS_VENDA";
+    private static final String METADADOS_EXPORTACAO = "METADADOS_EXPORTACAO";
     private static final List<String> COLUNAS_CLIENTES =
         List.of("ID", "IDENTIFICACAO", "NOME", "ATIVO");
     private static final List<String> COLUNAS_PRODUTOS =
@@ -42,6 +43,8 @@ public final class RepositorioVendasExcel {
     private static final List<String> COLUNAS_VENDAS =
         List.of("ID", "CLIENTE_ID", "VENDEDOR_ID", "CONTRATO_ID", "CRIADA_EM",
             "CONFIRMADA_EM", "ESTADO", "TOTAL");
+    private static final List<String> COLUNAS_METADADOS_EXPORTACAO =
+        List.of("VENDA_ID", "EMPRESA", "TIPO_VENDA");
     private static final List<String> COLUNAS_ITENS =
         List.of("ID", "VENDA_ID", "PRODUTO_ID", "QUANTIDADE", "CODIGO_PRODUTO",
             "NOME_PRODUTO", "CATEGORIA", "UNIDADE", "PRECO_UNITARIO", "SUBTOTAL");
@@ -168,61 +171,85 @@ public final class RepositorioVendasExcel {
 
     public void salvar(Venda venda) {
         if (venda == null) throw new IllegalArgumentException("A venda é obrigatória.");
-        alterar("salvar venda", workbook -> {
-            List<Cliente> clientes = lerClientes(workbook);
-            Cliente cliente = localizar(clientes, venda.getClienteId(), Cliente::getId);
-            if (cliente == null) {
-                throw new IllegalArgumentException("O cliente da venda não está cadastrado.");
-            }
-            List<Contrato> contratos = lerContratos(workbook);
-            if (venda.getContratoId() != null) {
-                Contrato contrato = localizar(contratos, venda.getContratoId(), Contrato::getId);
-                if (contrato == null) throw new IllegalArgumentException("O contrato da venda não está cadastrado.");
-                if (contrato.getClienteId() != cliente.getId()) {
-                    throw new IllegalArgumentException("O contrato pertence a outro cliente.");
-                }
-            }
-            Map<Integer, Produto> produtos = new LinkedHashMap<>();
-            for (Produto produto : lerProdutos(workbook)) produtos.put(produto.getId(), produto);
-            for (ItemVenda item : venda.getItens()) {
-                if (!produtos.containsKey(item.getProdutoId())) {
-                    throw new IllegalArgumentException("Produto do item não está cadastrado: "
-                        + item.getProdutoId());
-                }
-            }
-            Venda anterior = localizar(lerVendas(workbook), venda.getId(), Venda::getId);
-            if (anterior != null) {
-                if (anterior.getEstado() == EstadoVenda.CONFIRMADA) {
-                    throw new IllegalArgumentException("Venda confirmada não pode ser sobrescrita.");
-                }
-                if (anterior.getClienteId() != venda.getClienteId()
-                        || anterior.getVendedorId() != venda.getVendedorId()
-                        || !Objects.equals(anterior.getContratoId(), venda.getContratoId())
-                        || !anterior.getCriadaEm().equals(venda.getCriadaEm())) {
-                    throw new IllegalArgumentException("A identidade do rascunho não pode ser alterada.");
-                }
-            }
-            Sheet vendas = obterAba(workbook, VENDAS, COLUNAS_VENDAS);
-            escreverRegistro(vendas, venda.getId(), new Object[] {
-                venda.getId(), venda.getClienteId(), venda.getVendedorId(),
-                venda.getContratoId() == null ? "" : venda.getContratoId(),
-                venda.getCriadaEm().toString(),
-                venda.getConfirmadaEm() == null ? "" : venda.getConfirmadaEm().toString(),
-                venda.getEstado().name(), venda.getTotal().toPlainString()
-            });
+        alterar("salvar venda", workbook -> salvarVenda(workbook, venda));
+    }
 
-            Sheet itens = obterAba(workbook, ITENS, COLUNAS_ITENS);
-            removerItensDaVenda(itens, venda.getId());
-            for (ItemVenda item : venda.getItens()) {
-                escreverRegistro(itens, item.getId(), new Object[] {
-                    item.getId(), venda.getId(), item.getProdutoId(),
-                    item.getQuantidade().toPlainString(), textoOuVazio(item.getCodigoProduto()),
-                    textoOuVazio(item.getNomeProduto()), textoOuVazio(item.getCategoria()),
-                    textoOuVazio(item.getUnidade()), decimalOuVazio(item.getPrecoUnitario()),
-                    decimalOuVazio(item.getSubtotal())
-                });
-            }
+    public void salvar(Venda venda, DadosVendaExportacao metadados) {
+        if (venda == null) throw new IllegalArgumentException("A venda é obrigatória.");
+        if (metadados == null) throw new IllegalArgumentException("Os dados de exportação são obrigatórios.");
+        if (venda.getEstado() != EstadoVenda.RASCUNHO) {
+            throw new IllegalArgumentException("Os dados de exportação devem ser definidos no rascunho.");
+        }
+        alterar("salvar venda", workbook -> {
+            salvarVenda(workbook, venda);
+            Sheet sheet = obterAba(workbook, METADADOS_EXPORTACAO, COLUNAS_METADADOS_EXPORTACAO);
+            escreverRegistro(sheet, venda.getId(), new Object[] {
+                venda.getId(), metadados.empresa(), metadados.tipoVenda()
+            });
         });
+    }
+
+    public Map<Integer, DadosVendaExportacao> listarMetadadosExportacao() {
+        return ler("metadados de exportação", workbook -> {
+            validarAbasComerciais(workbook);
+            return lerMetadadosExportacao(workbook);
+        });
+    }
+
+    private void salvarVenda(Workbook workbook, Venda venda) {
+        List<Cliente> clientes = lerClientes(workbook);
+        Cliente cliente = localizar(clientes, venda.getClienteId(), Cliente::getId);
+        if (cliente == null) {
+            throw new IllegalArgumentException("O cliente da venda não está cadastrado.");
+        }
+        List<Contrato> contratos = lerContratos(workbook);
+        if (venda.getContratoId() != null) {
+            Contrato contrato = localizar(contratos, venda.getContratoId(), Contrato::getId);
+            if (contrato == null) throw new IllegalArgumentException("O contrato da venda não está cadastrado.");
+            if (contrato.getClienteId() != cliente.getId()) {
+                throw new IllegalArgumentException("O contrato pertence a outro cliente.");
+            }
+        }
+        Map<Integer, Produto> produtos = new LinkedHashMap<>();
+        for (Produto produto : lerProdutos(workbook)) produtos.put(produto.getId(), produto);
+        for (ItemVenda item : venda.getItens()) {
+            if (!produtos.containsKey(item.getProdutoId())) {
+                throw new IllegalArgumentException("Produto do item não está cadastrado: "
+                    + item.getProdutoId());
+            }
+        }
+        Venda anterior = localizar(lerVendas(workbook), venda.getId(), Venda::getId);
+        if (anterior != null) {
+            if (anterior.getEstado() == EstadoVenda.CONFIRMADA) {
+                throw new IllegalArgumentException("Venda confirmada não pode ser sobrescrita.");
+            }
+            if (anterior.getClienteId() != venda.getClienteId()
+                    || anterior.getVendedorId() != venda.getVendedorId()
+                    || !Objects.equals(anterior.getContratoId(), venda.getContratoId())
+                    || !anterior.getCriadaEm().equals(venda.getCriadaEm())) {
+                throw new IllegalArgumentException("A identidade do rascunho não pode ser alterada.");
+            }
+        }
+        Sheet vendas = obterAba(workbook, VENDAS, COLUNAS_VENDAS);
+        escreverRegistro(vendas, venda.getId(), new Object[] {
+            venda.getId(), venda.getClienteId(), venda.getVendedorId(),
+            venda.getContratoId() == null ? "" : venda.getContratoId(),
+            venda.getCriadaEm().toString(),
+            venda.getConfirmadaEm() == null ? "" : venda.getConfirmadaEm().toString(),
+            venda.getEstado().name(), venda.getTotal().toPlainString()
+        });
+
+        Sheet itens = obterAba(workbook, ITENS, COLUNAS_ITENS);
+        removerItensDaVenda(itens, venda.getId());
+        for (ItemVenda item : venda.getItens()) {
+            escreverRegistro(itens, item.getId(), new Object[] {
+                item.getId(), venda.getId(), item.getProdutoId(),
+                item.getQuantidade().toPlainString(), textoOuVazio(item.getCodigoProduto()),
+                textoOuVazio(item.getNomeProduto()), textoOuVazio(item.getCategoria()),
+                textoOuVazio(item.getUnidade()), decimalOuVazio(item.getPrecoUnitario()),
+                decimalOuVazio(item.getSubtotal())
+            });
+        }
     }
 
     private List<Cliente> lerClientes(Workbook workbook) {
@@ -328,6 +355,26 @@ public final class RepositorioVendasExcel {
         return resultado;
     }
 
+    private Map<Integer, DadosVendaExportacao> lerMetadadosExportacao(Workbook workbook) {
+        Sheet sheet = workbook.getSheet(METADADOS_EXPORTACAO);
+        if (sheet == null) return Map.of();
+        validarCabecalho(sheet, COLUNAS_METADADOS_EXPORTACAO);
+        Map<Integer, DadosVendaExportacao> resultado = new LinkedHashMap<>();
+        for (Row row : registros(sheet)) {
+            int vendaId = lerInteiro(row, 0, "VENDA_ID");
+            try {
+                DadosVendaExportacao metadados = new DadosVendaExportacao(
+                    lerTexto(row, 1, "EMPRESA"), lerTexto(row, 2, "TIPO_VENDA"));
+                if (resultado.putIfAbsent(vendaId, metadados) != null) {
+                    throw registroInvalido(sheet, row, "VENDA_ID duplicado");
+                }
+            } catch (IllegalArgumentException e) {
+                throw registroInvalido(sheet, row, "empresa ou tipo de venda inválido", e);
+            }
+        }
+        return resultado;
+    }
+
     private Map<Integer, List<ItemVenda>> lerItens(Workbook workbook) {
         Sheet sheet = workbook.getSheet(ITENS);
         if (sheet == null) return new LinkedHashMap<>();
@@ -396,6 +443,7 @@ public final class RepositorioVendasExcel {
             }
             contratos.put(contrato.getId(), contrato);
         }
+        Map<Integer, Venda> vendas = new LinkedHashMap<>();
         for (Venda venda : lerVendas(workbook)) {
             if (!clientes.containsKey(venda.getClienteId())) {
                 throw new PersistenciaVendasException("Venda " + venda.getId()
@@ -413,6 +461,13 @@ public final class RepositorioVendasExcel {
                     throw new PersistenciaVendasException("Item " + item.getId()
                         + " referencia produto inexistente.");
                 }
+            }
+            vendas.put(venda.getId(), venda);
+        }
+        for (Integer vendaId : lerMetadadosExportacao(workbook).keySet()) {
+            if (!vendas.containsKey(vendaId)) {
+                throw new PersistenciaVendasException("Metadados de exportação referenciam venda inexistente: "
+                    + vendaId + ".");
             }
         }
     }

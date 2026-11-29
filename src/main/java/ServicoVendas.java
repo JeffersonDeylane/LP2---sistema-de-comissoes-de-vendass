@@ -1,4 +1,6 @@
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -9,11 +11,20 @@ import java.util.Objects;
 
 public final class ServicoVendas {
     private final RepositorioVendasExcel vendas;
+    private final RepositorioUsuariosExcel usuarios;
     private final ServicoAutorizacao autorizacao;
+    private final ExportadorVenda exportador;
 
     public ServicoVendas(RepositorioVendasExcel vendas, RepositorioUsuariosExcel usuarios) {
+        this(vendas, usuarios, null);
+    }
+
+    public ServicoVendas(RepositorioVendasExcel vendas, RepositorioUsuariosExcel usuarios,
+                         Path arquivoExportacao) {
         this.vendas = Objects.requireNonNull(vendas);
+        this.usuarios = Objects.requireNonNull(usuarios);
         this.autorizacao = new ServicoAutorizacao(usuarios);
+        this.exportador = arquivoExportacao == null ? null : new ExportadorVenda(arquivoExportacao);
     }
 
     public Cliente cadastrarCliente(Usuario solicitante, String identificacao, String nome) {
@@ -67,6 +78,19 @@ public final class ServicoVendas {
 
     public Venda criarRascunho(Usuario solicitante, int clienteId, String numeroContrato,
                                List<ItemSolicitado> itensSolicitados) {
+        return criarRascunho(solicitante, clienteId, numeroContrato, itensSolicitados, null);
+    }
+
+    public Venda criarRascunho(Usuario solicitante, int clienteId, String numeroContrato,
+                               List<ItemSolicitado> itensSolicitados, String empresa,
+                               boolean nova) {
+        return criarRascunho(solicitante, clienteId, numeroContrato, itensSolicitados,
+            DadosVendaExportacao.criar(empresa, nova));
+    }
+
+    private Venda criarRascunho(Usuario solicitante, int clienteId, String numeroContrato,
+                                List<ItemSolicitado> itensSolicitados,
+                                DadosVendaExportacao metadados) {
         Usuario autorizado = exigirRegistrador(solicitante);
         synchronized (RepositorioUsuariosExcel.BLOQUEIO_ESCRITA) {
             Cliente cliente = vendas.listarClientes().stream()
@@ -95,7 +119,8 @@ public final class ServicoVendas {
 
             Venda venda = Venda.rascunho(vendas.proximoIdVenda(), cliente.getId(),
                 autorizado.getId(), contratoId, LocalDateTime.now(), itens);
-            vendas.salvar(venda);
+            if (metadados == null) vendas.salvar(venda);
+            else vendas.salvar(venda, metadados);
             return venda;
         }
     }
@@ -116,7 +141,75 @@ public final class ServicoVendas {
             }
             Venda confirmada = rascunho.confirmar(produtosAtivos, LocalDateTime.now());
             vendas.salvar(confirmada);
+            exportar(confirmada);
             return confirmada;
+        }
+    }
+
+    public void sincronizarVendasExportacao() {
+        if (exportador == null) return;
+        Map<Integer, DadosVendaExportacao> metadados = vendas.listarMetadadosExportacao();
+        if (metadados.isEmpty()) return;
+
+        Map<Integer, Cliente> clientes = new LinkedHashMap<>();
+        for (Cliente cliente : vendas.listarClientes()) clientes.put(cliente.getId(), cliente);
+        Map<Integer, Contrato> contratos = new LinkedHashMap<>();
+        for (Contrato contrato : vendas.listarContratos()) contratos.put(contrato.getId(), contrato);
+        Map<Integer, Usuario> usuariosPorId = new LinkedHashMap<>();
+        try {
+            for (Usuario usuario : usuarios.listar()) usuariosPorId.put(usuario.getId(), usuario);
+        } catch (PersistenciaUsuariosException e) {
+            throw new PersistenciaVendasException(
+                "Não foi possível carregar os vendedores para sincronizar as vendas.", e);
+        }
+        for (Venda venda : vendas.listarVendas()) {
+            if (venda.getEstado() == EstadoVenda.CONFIRMADA
+                    && metadados.containsKey(venda.getId())) {
+                exportar(venda, clientes, contratos, usuariosPorId, metadados.get(venda.getId()));
+            }
+        }
+    }
+
+    private void exportar(Venda venda) {
+        if (exportador == null) return;
+        Map<Integer, DadosVendaExportacao> metadados = vendas.listarMetadadosExportacao();
+        DadosVendaExportacao dados = metadados.get(venda.getId());
+        if (dados == null) return;
+
+        Map<Integer, Cliente> clientes = new LinkedHashMap<>();
+        for (Cliente cliente : vendas.listarClientes()) clientes.put(cliente.getId(), cliente);
+        Map<Integer, Contrato> contratos = new LinkedHashMap<>();
+        for (Contrato contrato : vendas.listarContratos()) contratos.put(contrato.getId(), contrato);
+        Map<Integer, Usuario> usuariosPorId = new LinkedHashMap<>();
+        try {
+            for (Usuario usuario : usuarios.listar()) usuariosPorId.put(usuario.getId(), usuario);
+        } catch (PersistenciaUsuariosException e) {
+            throw new PersistenciaVendasException("Venda " + venda.getId()
+                + " confirmada na base geral, mas não foi possível carregar o vendedor para exportação.", e);
+        }
+        exportar(venda, clientes, contratos, usuariosPorId, dados);
+    }
+
+    private void exportar(Venda venda, Map<Integer, Cliente> clientes,
+                          Map<Integer, Contrato> contratos, Map<Integer, Usuario> usuariosPorId,
+                          DadosVendaExportacao metadados) {
+        Cliente cliente = clientes.get(venda.getClienteId());
+        Usuario vendedor = usuariosPorId.get(venda.getVendedorId());
+        String numeroContrato = venda.getContratoId() == null
+            ? "" : contratos.get(venda.getContratoId()).getNumero();
+        if (cliente == null || vendedor == null) {
+            throw new PersistenciaVendasException("Venda " + venda.getId()
+                + " confirmada, mas faltam dados do cliente ou vendedor para exportação.");
+        }
+        try {
+            exportador.registrar(venda, cliente, numeroContrato, vendedor.getNome(), metadados);
+        } catch (IOException e) {
+            throw new PersistenciaVendasException("Venda " + venda.getId()
+                + " foi confirmada na base geral, mas não foi sincronizada em vendas.xlsx.", e);
+        } catch (IllegalArgumentException e) {
+            throw new PersistenciaVendasException("Venda " + venda.getId()
+                + " foi confirmada na base geral, mas não foi sincronizada em vendas.xlsx: "
+                + e.getMessage(), e);
         }
     }
 
@@ -142,7 +235,8 @@ public final class ServicoVendas {
         String procurado = numero.trim().toLowerCase(Locale.ROOT);
         Contrato contrato = vendas.listarContratos().stream()
             .filter(c -> c.getNumero().toLowerCase(Locale.ROOT).equals(procurado))
-            .findFirst().orElseThrow(() -> new IllegalArgumentException("Contrato não cadastrado."));
+            .findFirst().orElseThrow(() -> new IllegalArgumentException(
+                "Contrato não cadastrado. Deixe em branco para venda sem contrato."));
         if (!contrato.isAtivo()) throw new IllegalArgumentException("Contrato inativo.");
         if (contrato.getClienteId() != clienteId) {
             throw new IllegalArgumentException("O contrato pertence a outro cliente.");

@@ -148,6 +148,8 @@ Para executar com o Maven da raiz:
 mvn compile exec:java "-Dexec.mainClass=Main"
 # Caminho alternativo da base, passado como primeiro argumento:
 mvn exec:java "-Dexec.mainClass=Main" "-Dexec.args=dados/BASE_GERAL.xlsx"
+# Também é possível informar o caminho de vendas.xlsx como segundo argumento:
+mvn exec:java "-Dexec.mainClass=Main" "-Dexec.args=dados/BASE_GERAL.xlsx dados/exportacao/vendas.xlsx"
 mvn test
 ```
 
@@ -330,6 +332,13 @@ O comando não foi executado na revisão. O módulo win32com estava ausente e n�
 | Abas Planilha1 e Planilha2 | Resumos no Java; tabelas dinâmicas nativas no Python |
 
 O cadastro da aplicação fica em `dados/BASE_GERAL.xlsx`. As saídas acima são geradas pelo processamento RDT/VNA.
+Ao registrar uma venda pelo menu, informe a empresa (`VNA` ou `RDT`) e se ela é
+nova. A venda confirmada é exportada para a aba `Analítico` de `vendas.xlsx`,
+com uma linha por item; `DataInstalacao` recebe a data em que o rascunho foi
+cadastrado. O sistema usa `TratadorAnalitico` para classificar os produtos e
+mantém os registros do sistema numa aba auxiliar oculta, preservando-os nas
+consolidações seguintes. Como o cadastro comercial ainda não solicita forma de
+pagamento nem supervisor, esses campos ficam vazios na exportação.
 
 ### 8. Testes
 

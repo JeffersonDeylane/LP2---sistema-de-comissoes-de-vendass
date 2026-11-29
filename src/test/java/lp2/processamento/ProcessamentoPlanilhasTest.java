@@ -10,7 +10,10 @@ import org.junit.rules.TemporaryFolder;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
@@ -115,6 +118,45 @@ public class ProcessamentoPlanilhasTest {
     }
 
     @Test
+    public void consolidacaoPreservaVendasDoSistemaSemDuplicar() throws Exception {
+        Path raiz = pastaTemporaria.newFolder().toPath();
+        Path destino = raiz.resolve("vendas.xlsx");
+        Path entrada = raiz.resolve("entrada.xlsx");
+        List<String> colunas = List.of("Contrato", "Cliente", "Vendedor", "Valor", "TipoVenda",
+            "DataInstalacao", "FormaPagamento", "Produtos", "Supervisor", "Empresa",
+            "VIRTUA", "CHIP", "PORT", "TV", "FONE", "DCC", "SOMA");
+
+        TabelaDados vendaSistema = new TabelaDados(colunas);
+        vendaSistema.adicionarLinha(linhaRelatorio("Sistema", "RDT"));
+        TabelaDados registrosSistema = new TabelaDados(concatenar(
+            List.of("ID_VENDA", "ID_ITEM"), colunas));
+        Map<String, Object> registro = new LinkedHashMap<>();
+        registro.put("ID_VENDA", 7);
+        registro.put("ID_ITEM", 9);
+        registro.putAll(linhaRelatorio("Sistema", "RDT"));
+        registrosSistema.adicionarLinha(registro);
+        PlanilhasIO.salvarAnalitico(vendaSistema, destino, registrosSistema);
+
+        TabelaDados entradaProcessamento = new TabelaDados(colunas);
+        entradaProcessamento.adicionarLinha(linhaRelatorio("Importada", "VNA"));
+        PlanilhasIO.salvarAnalitico(entradaProcessamento, entrada);
+
+        ConsolidadorVendas consolidador = new ConsolidadorVendas();
+        consolidador.consolidar(List.of(entrada), destino);
+        consolidador.consolidar(List.of(entrada), destino);
+
+        TabelaDados finalVendas = PlanilhasIO.ler(destino, "Analítico");
+        assertEquals(2, finalVendas.linhas().size());
+        assertEquals("Importada", finalVendas.linhas().get(0).get("Cliente"));
+        assertEquals("Sistema", finalVendas.linhas().get(1).get("Cliente"));
+        try (var workbook = org.apache.poi.ss.usermodel.WorkbookFactory.create(destino.toFile())) {
+            int abaSistema = workbook.getSheetIndex("CADASTROS_SISTEMA");
+            assertTrue(abaSistema >= 0);
+            assertTrue(workbook.isSheetHidden(abaSistema));
+        }
+    }
+
+    @Test
     public void cruzamentoMantemFormatacaoExistenteNasDivergencias() throws Exception {
         try (XSSFWorkbook wb = new XSSFWorkbook()) {
             var sheet = wb.createSheet("virtua");
@@ -169,6 +211,34 @@ public class ProcessamentoPlanilhasTest {
             assertEquals("123", sheet.getRow(1).getCell(1).getStringCellValue());
             assertEquals(1, sheet.getLastRowNum());
         }
+    }
+
+    private static Map<String, Object> linhaRelatorio(String cliente, String empresa) {
+        Map<String, Object> linha = new LinkedHashMap<>();
+        linha.put("Contrato", "C-01");
+        linha.put("Cliente", cliente);
+        linha.put("Vendedor", "Vendedor");
+        linha.put("Valor", 10.0);
+        linha.put("TipoVenda", "NOVA");
+        linha.put("DataInstalacao", LocalDate.of(2026, 11, 29));
+        linha.put("FormaPagamento", "");
+        linha.put("Produtos", "VIRTUA 600MB");
+        linha.put("Supervisor", "");
+        linha.put("Empresa", empresa);
+        linha.put("VIRTUA", 1);
+        linha.put("CHIP", 0);
+        linha.put("PORT", 0);
+        linha.put("TV", 0);
+        linha.put("FONE", 0);
+        linha.put("DCC", 0);
+        linha.put("SOMA", 1);
+        return linha;
+    }
+
+    private static List<String> concatenar(List<String> inicio, List<String> fim) {
+        List<String> resultado = new ArrayList<>(inicio);
+        resultado.addAll(fim);
+        return resultado;
     }
 
     private static void criarEntrada(Path arquivo, String vendedor) throws IOException {

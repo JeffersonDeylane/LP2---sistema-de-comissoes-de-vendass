@@ -4,8 +4,12 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import lp2.processamento.PlanilhasIO;
+import lp2.processamento.TabelaDados;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -103,6 +107,11 @@ public class ServicoVendasTest {
         assertThrows(IllegalArgumentException.class, () -> fixture.servico.criarRascunho(
             fixture.vendedor, cliente.getId(), contrato.getNumero(),
             List.of(new ServicoVendas.ItemSolicitado(produto.getId(), BigDecimal.ONE))));
+        IllegalArgumentException semContrato = assertThrows(IllegalArgumentException.class,
+            () -> fixture.servico.criarRascunho(fixture.vendedor, cliente.getId(), "123456",
+                List.of(new ServicoVendas.ItemSolicitado(produto.getId(), BigDecimal.ONE))));
+        assertEquals("Contrato não cadastrado. Deixe em branco para venda sem contrato.",
+            semContrato.getMessage());
         Venda rascunho = fixture.servico.criarRascunho(fixture.vendedor, cliente.getId(),
             null, List.of(new ServicoVendas.ItemSolicitado(produto.getId(), BigDecimal.ONE)));
 
@@ -193,6 +202,7 @@ public class ServicoVendasTest {
     @Test
     public void menuPermiteAdministradorPrepararCatalogoEVendedorConfirmarVenda() throws Exception {
         Path arquivo = pasta.newFolder().toPath().resolve("base-menu.xlsx");
+        Path arquivoExportacao = pasta.newFolder().toPath().resolve("vendas.xlsx");
         RepositorioUsuariosExcel repositorioUsuarios = new RepositorioUsuariosExcel(arquivo);
         repositorioUsuarios.salvar(new Administrador(1, "Admin", "admin",
             Senhas.gerarHash("senha-admin"), true));
@@ -207,11 +217,11 @@ public class ServicoVendasTest {
         ByteArrayOutputStream captura = new ByteArrayOutputStream();
         String entradas = "1\nadmin\nsenha-admin\n7\nP-01\nProduto\nCategoria\n10,00\n\nn\n"
             + "5\n1\nvendedor\nsenha-vendedor\n6\nCLI-01\nCliente\n"
-            + "9\n1\n\n1\n1\n0\n10\n1\n11\n5\n1\napoio\nsenha-apoio\n11\n0\n";
+            + "9\nRDT\ns\n1\n\n1\n1\n0\n10\n1\n11\n5\n1\napoio\nsenha-apoio\n11\n0\n";
         try (PrintStream saida = new PrintStream(captura, true, StandardCharsets.UTF_8)) {
             System.setIn(new ByteArrayInputStream(entradas.getBytes(StandardCharsets.UTF_8)));
             System.setOut(saida);
-            Main.main(new String[] {arquivo.toString()});
+            Main.main(new String[] {arquivo.toString(), arquivoExportacao.toString()});
         } finally {
             System.setIn(entradaAnterior);
             System.setOut(saidaAnterior);
@@ -227,8 +237,24 @@ public class ServicoVendasTest {
         assertTrue(sessaoApoio.contains("Venda 1 - CONFIRMADA"));
         assertFalse(sessaoApoio.contains("9 - Registrar venda"));
         assertFalse(sessaoApoio.contains("10 - Confirmar venda"));
-        assertEquals(EstadoVenda.CONFIRMADA,
-            new RepositorioVendasExcel(arquivo).listarVendas().get(0).getEstado());
+        Venda venda = new RepositorioVendasExcel(arquivo).listarVendas().get(0);
+        assertEquals(EstadoVenda.CONFIRMADA, venda.getEstado());
+        assertEquals(new DadosVendaExportacao("RDT", "NOVA"),
+            new RepositorioVendasExcel(arquivo).listarMetadadosExportacao().get(venda.getId()));
+
+        TabelaDados exportada = PlanilhasIO.ler(arquivoExportacao, "Analítico");
+        assertEquals(1, exportada.linhas().size());
+        Map<String, Object> linhaExportada = exportada.linhas().get(0);
+        assertEquals("RDT", linhaExportada.get("Empresa"));
+        assertEquals("NOVA", linhaExportada.get("TipoVenda"));
+        assertEquals("Cliente", linhaExportada.get("Cliente"));
+        assertEquals("Produto", linhaExportada.get("Produtos"));
+        assertEquals(10.0, TabelaDados.numero(linhaExportada.get("Valor")), 0.001);
+        assertEquals(venda.getCriadaEm().toLocalDate(),
+            ((LocalDateTime) linhaExportada.get("DataInstalacao")).toLocalDate());
+        new ServicoVendas(new RepositorioVendasExcel(arquivo), repositorioUsuarios,
+            arquivoExportacao).sincronizarVendasExportacao();
+        assertEquals(1, PlanilhasIO.ler(arquivoExportacao, "Analítico").linhas().size());
     }
 
     private static final class Fixture {

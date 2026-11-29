@@ -249,8 +249,18 @@ public final class PlanilhasIO {
     }
 
     public static void salvarAnalitico(TabelaDados dados, Path destino) throws IOException {
+        salvarAnalitico(dados, destino, null);
+    }
+
+    public static void salvarAnalitico(TabelaDados dados, Path destino,
+                                       TabelaDados registrosSistema) throws IOException {
         try (Workbook wb = new XSSFWorkbook()) {
             escreverTabela(wb, "Analítico", dados, true);
+            if (registrosSistema != null) {
+                String nomeAbaSistema = "CADASTROS_SISTEMA";
+                escreverTabela(wb, nomeAbaSistema, registrosSistema, false);
+                wb.setSheetHidden(wb.getSheetIndex(nomeAbaSistema), true);
+            }
             salvar(wb, destino);
         }
     }

@@ -1,5 +1,6 @@
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -7,6 +8,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
@@ -16,6 +21,8 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 /** Lê o catálogo Excel; nunca modifica nem salva a planilha. */
 public final class CatalogoProdutos {
     private static final Path ARQUIVO = Path.of("dados", "catalogo_produtos.xlsx");
+    private static final Pattern PRECO_RS =
+        Pattern.compile("R\\$\\s*(\\d{1,3}(?:\\.\\d{3})*,\\d{2}|\\d+(?:\\.\\d{2})?)");
 
     private CatalogoProdutos() { }
 
@@ -85,6 +92,67 @@ public final class CatalogoProdutos {
             System.out.println("Selecionado: " + selecionado);
         }
         return escolhas;
+    }
+
+    public static int importarParaBase(Path arquivoBase) throws IOException {
+        RepositorioVendasExcel repositorio = new RepositorioVendasExcel(arquivoBase);
+        Map<String, List<String>> catalogo = listarProdutos();
+        List<Produto> existentes = repositorio.listarProdutos();
+        Set<String> nomesExistentes = new HashSet<>();
+        Set<String> codigosExistentes = new HashSet<>();
+        for (Produto produto : existentes) {
+            nomesExistentes.add(produto.getNome().trim().toUpperCase());
+            codigosExistentes.add(produto.getCodigo().trim().toUpperCase());
+        }
+
+        List<Produto> novos = new ArrayList<>();
+        int proximoId = repositorio.proximoIdProduto();
+        int indiceCodigo = 1;
+        for (Map.Entry<String, List<String>> tipoProdutos : catalogo.entrySet()) {
+            String categoria = tipoProdutos.getKey();
+            for (String descricao : tipoProdutos.getValue()) {
+                if (nomesExistentes.contains(descricao.trim().toUpperCase())) continue;
+                BigDecimal preco = primeiroPreco(descricao);
+                String codigo;
+                do {
+                    codigo = "CAT-" + String.format("%03d", indiceCodigo++);
+                } while (codigosExistentes.contains(codigo));
+
+                Produto produto = new Produto(
+                    proximoId++, codigo, descricao.trim(), categoria,
+                    preco, null, false, true);
+                novos.add(produto);
+                nomesExistentes.add(descricao.trim().toUpperCase());
+                codigosExistentes.add(codigo);
+            }
+        }
+
+        for (Produto produto : novos) {
+            repositorio.salvar(produto);
+        }
+        return novos.size();
+    }
+
+    private static BigDecimal primeiroPreco(String descricao) {
+        Matcher matcher = PRECO_RS.matcher(descricao);
+        if (!matcher.find()) {
+            throw new IllegalArgumentException(
+                "Não foi possível encontrar o preço em R$ no produto: " + descricao);
+        }
+        String valor = matcher.group(1).replace(".", "").replace(",", ".");
+        return new BigDecimal(valor);
+    }
+
+    public static void main(String[] args) {
+        Path base = args.length == 0
+            ? Path.of("dados", "BASE_GERAL.xlsx")
+            : Path.of(args[0]);
+        try {
+            int quantidade = importarParaBase(base);
+            System.out.println("Produtos importados: " + quantidade);
+        } catch (IOException | IllegalArgumentException e) {
+            System.err.println("Não foi possível importar o catálogo: " + e.getMessage());
+        }
     }
 
     private static int lerNumero(Scanner scanner) {
