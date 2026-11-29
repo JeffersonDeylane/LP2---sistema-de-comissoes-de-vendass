@@ -8,9 +8,9 @@ Os resultados de testes estão registrados por entrega. A verificação da opç�
 
 | Área | Evidência | Limite atual |
 |---|---|---|
-| Usuários e acesso | Hierarquia de `Usuario`, `ServicoAutenticacao`, `ServicoUsuarios`, `ServicoAutorizacao` e `Main` | Login, logout e cadastro administrativo, listagem, edição de nome/login e ativação/desativação pelo terminal. A conta persistida é revalidada nas operações integradas e o último administrador ativo é protegido. Formulários administrativos em Swing pendentes. |
+| Usuários e acesso | Hierarquia de `Usuario`, `ServicoAutenticacao`, `ServicoUsuarios`, `ServicoAutorizacao` e `Main` | Login, logout e cadastro administrativo, listagem, edição de nome/login e ativação/desativação pelo terminal e pelo Swing. A conta persistida é revalidada nas operações integradas e o último administrador ativo é protegido. |
 | Venda | `Cliente`, `Produto`, `Contrato`, `ItemVenda`, `Venda`, `EstadoVenda`, `ServicoVendas` e `ServicoAutorizacao` | Rascunho e confirmação, contrato opcional validado pelo cliente, múltiplos itens e fotografia de preço, com total em `BigDecimal`. Vendedor consulta as próprias vendas; Apoio e ADM consultam a equipe. Apoio não registra nem confirma vendas. |
-| Interface gráfica | `TelaLogin` e `TelaPrincipal` | Login com senha oculta e autenticação em segundo plano, identificação da conta, navegação por perfil e logout para um novo login limpo. As áreas comerciais e administrativas ainda são espaços de navegação, sem consulta ou alteração dos dados. |
+| Interface gráfica | `TelaLogin`, `TelaPrincipal` e `TelaUsuarios` | Login com senha oculta, navegação por perfil, logout e gestão administrativa com validações, tratamento de erros e operações em segundo plano. As áreas de vendas, revisão e relatórios ainda são espaços de navegação, sem consulta ou alteração dos dados. |
 | Persistência | `RepositorioUsuariosExcel`, `RepositorioVendasExcel` e `PlanilhasIO` | Carga a partir de `BASE_GERAL.xlsx` com abas de usuários e comerciais, backup e troca atômica. A serialização na JVM ainda requer uso por um processo escritor de cada vez. |
 | Planilhas externas | `ProcessadorPlanilhas`, `ComplementadorClaro`, `CruzadorContratos`, `GeradorRelatorios` e `ConsolidadorVendas` | Processamento RDT/VNA, cruzamento quando a base Claro está disponível, relatórios e consolidação. A aprovação por campo e a gravação de decisões na base central estão pendentes. |
 
@@ -46,7 +46,7 @@ O [esquema de dados](planejamento/ESTRUTURA_DADOS.md) detalha as abas em uso. `S
 - Testar gravação e reabertura da base em caso de erro, arquivo bloqueado ou conteúdo inválido. Ao integrar o histórico, salvar o evento junto com a mudança comercial.
 - Acompanhar a ordem de implementação e os cenários de aceitação no [checklist da equipe](planejamento/CHECKLIST.md).
 - A opção 3 do terminal revalida a conta persistida antes de executar o processamento e alterar as saídas. Os três perfis ativos continuam aceitos; a definição/aplicação de permissões de perfil e escopo permanece na P0-06.
-- O login Swing já trata campos inválidos e falhas de leitura em segundo plano. Essas garantias ainda precisam ser aplicadas aos formulários administrativos da GUI-03, incluindo confirmação somente após salvar (GUI-04 parcial).
+- O login e a gestão administrativa Swing tratam campos inválidos e falhas de persistência, com operações em segundo plano e confirmação somente após salvar. A entrega GUI-03/GUI-04 passou com 138 testes, incluindo 12 de `TelaUsuariosTest` com bases temporárias.
 
 ## Autorização do processamento — 29/11/2026
 

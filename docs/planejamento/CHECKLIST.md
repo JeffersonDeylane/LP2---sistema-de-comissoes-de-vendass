@@ -63,8 +63,8 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 |---|:---:|---|---|
 | GUI-01 | [x] Marcone | Tela básica de login em Swing com senha oculta e `ServicoAutenticacao`. [Uso](../../README.md#tela-de-login--gui-01) · [Testes](../../src/test/java/TelaLoginTest.java). | P0-02 |
 | GUI-02 | [x] Marcone | Janela principal com nome, perfil, páginas de navegação por permissão e logout com retorno ao login limpo. As operações das áreas ainda dependem das próximas telas. [Uso](../../README.md#janela-principal--gui-02) · [Testes](../../src/test/java/TelaPrincipalTest.java). | GUI-01 |
-| GUI-03 | [ ] | Integrar listagem, cadastro, edição e ativação/desativação à gestão administrativa. Exibir matrícula para vendedor e gravar por meio dos serviços. | GUI-02, P0-07 |
-| GUI-04 | [~] | O login já valida campos obrigatórios, trata credenciais inválidas e falhas de leitura e autentica com `SwingWorker`, fora da thread de eventos. Faltam aplicar essas validações e o tratamento de erros às telas administrativas da GUI-03, executar suas leituras/gravações em segundo plano e confirmar sucesso somente após salvar. | GUI-03 |
+| GUI-03 | [x] Marcone | Gestão administrativa em `TelaUsuarios`: listagem, cadastro, edição de nome/login e ativação/desativação por meio dos serviços, com matrícula para vendedor. [Testes](../../src/test/java/TelaUsuariosTest.java). | GUI-02, P0-07 |
+| GUI-04 | [x] Marcone | Login e gestão administrativa validam campos obrigatórios e tratam erros na tela. Leituras/gravações com `SwingWorker`, controles desabilitados durante a operação e confirmação somente após salvar. [Testes](../../src/test/java/TelaUsuariosTest.java). | GUI-03 |
 | GUI-05 | [ ] | Demonstrar login dos três perfis, bloqueio de gestão para os demais perfis, cadastro e recuperação após reabertura na interface Swing. | GUI-04 |
 
 ## P3 — Validação e entrega da Unidade 03
@@ -74,7 +74,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 | P3-01 | [x] | Registro histórico da integração c3fc544: suíte Maven executada com Java 21.0.10, com 119 testes, 0 falhas, 0 erros e 0 ignorados. Menu verificado em diretório isolado com conta e planilha fictícias. Essa execução não foi repetida na revisão documental de 29/11/2026. | P0-05 |
 | P3-02 | [ ] | Validar cenários das RN01–RN11, incluindo perfis, decisão por campo, reimportação, estados inválidos, produto principal, combos, elegibilidade e reativação pela raiz com mudança posterior. Demonstrar polimorfismo em execução. | P2-08 |
 | P3-03 | [ ] | Encerrar e reabrir a aplicação, conferir usuários, contratos, itens, lotes, solicitações, decisões, histórico, grupos de cancelamento, comissões e vínculos. Testar arquivo bloqueado, corrompido, com cabeçalhos ausentes ou dados inválidos e verificar a integridade da base após falha. | P1-05, P2-08 |
-| P3-04 | [~] | README, diagnóstico e diagramas 08 e 09 refletem a gestão de usuários no terminal e o `ServicoAutorizacao`; README e checklist também descrevem as GUI-01/GUI-02 e seus limites. Faltam revisar os demais diagramas, representar as telas Swing na UML e consolidar esquema, decisões e evidências dos fluxos P1/P2 conforme forem implementados e validados. Os resultados de testes registrados são históricos. | P3-02, P3-03 |
+| P3-04 | [~] | README, diagnóstico e diagramas 08 e 09 refletem a gestão de usuários no terminal e o `ServicoAutorizacao`; README e checklist também descrevem as GUI-01 a GUI-04 e seus limites. Faltam revisar os demais diagramas, representar as telas Swing na UML e consolidar esquema, decisões e evidências dos fluxos P1/P2 conforme forem implementados e validados. Os resultados de testes registrados são históricos. | P3-02, P3-03 |
 | P3-05 | [ ] | Montar matriz requisito → operação → classe/regra → evidência. Conferir 10 classes contabilizáveis, 2 casos de polimorfismo em uso, 10 regras implementadas, 15 funcionalidades e 7 além de CRUD. Aplicar os critérios de contagem da Unidade 03. | P3-04 |
 | P3-06 | [ ] | Dividir falas e ensaiar na máquina da apresentação com dados fictícios. Demonstrar operações, UML, regras, dois casos de polimorfismo e cinco situações de risco. Incluir a interface gráfica se a equipe a adotar na entrega. | P3-05 |
 | P3-07 | [ ] | Conferir nomes, matrículas, link do repositório e contribuições. Gerar ZIP sem dados reais ou segredos, testar a execução a partir do pacote e designar um integrante para o envio no SIGAA. Registrar envio e apresentação. | P3-06 |
@@ -98,7 +98,8 @@ atribuição permanecem com responsável a escolher; revisores e prazos seguem a
 | Comissões, cancelamento e relatórios | P2-03 a P2-08 | A escolher | A escolher | A definir |
 | Tela de login | GUI-01 | Marcone | A escolher | A definir |
 | Janela principal | GUI-02 | Marcone | A escolher | A definir |
-| Gestão e validação na interface gráfica | GUI-03 a GUI-05 | A escolher | A escolher | A definir |
+| Gestão e validação na interface gráfica | GUI-03 e GUI-04 | Marcone | A escolher | A definir |
+| Demonstração da interface gráfica | GUI-05 | A escolher | A escolher | A definir |
 | Validação e entrega | P3-01 a P3-07 | A escolher | A escolher | A definir |
 
 

@@ -25,7 +25,7 @@ gerais com autorização e definir/aplicar as permissões de perfil e escopo no
 tratamento de planilhas. A opção 3 já usa `ServicoAutorizacao.exigirContaAtiva()`
 antes de executar o processamento. Contas desativadas e sessões incompatíveis
 são recusadas antes de alterar as saídas. Os três perfis ativos continuam podendo
-processar planilhas. Os formulários de gestão em Swing continuam na GUI-03.
+processar planilhas. A gestão de usuários também está disponível em Swing para o administrador.
 
 ## Tela de login — GUI-01
 
@@ -61,9 +61,10 @@ usuário conectado. O menu abre uma página por vez:
 | Administrador | Início, Minha conta, Vendas, Usuários, Revisão e Relatórios. |
 
 Minha conta mostra os dados da própria sessão, incluindo matrícula para vendedor.
-As páginas comerciais, de revisão, de relatórios e de usuários apenas reservam o
-espaço de navegação; ainda não consultam nem alteram dados. Os formulários de
-gestão de usuários pertencem à GUI-03. Essa navegação não substitui a autorização
+As páginas comerciais, de revisão e de relatórios apenas reservam o
+espaço de navegação; ainda não consultam nem alteram dados. A página Usuários
+permite listar, cadastrar, editar nome/login e ativar/desativar contas, mostrando
+a matrícula do vendedor. Essa navegação não substitui a autorização
 dos serviços que executarão as operações.
 
 Sair da conta descarta o usuário da janela, fecha a tela principal e abre um novo
@@ -79,10 +80,13 @@ entrega GUI-02 informa **108 testes** sem falhas, erros ou ignorados. O registro
 posterior da integração c3fc544 informa 119 testes e está descrito na seção
 [Testes](#8-testes). Nenhuma dessas execuções foi repetida nesta revisão documental.
 
-A GUI-04 está parcial: o login já trata campos obrigatórios, credenciais
-inválidas e falhas de leitura, com autenticação fora da thread de eventos.
-Faltam aplicar essas garantias às telas administrativas da GUI-03, incluindo
-leituras/gravações em segundo plano e confirmação somente após salvar.
+As GUI-03 e GUI-04 integram `TelaUsuarios` aos serviços existentes. O formulário
+valida os campos obrigatórios e apresenta erros de cadastro, autorização e
+persistência na própria tela. As leituras e gravações usam `SwingWorker`, com
+controles desabilitados durante a operação e confirmação somente após salvar.
+Alterar a própria conta atualiza a sessão; desativá-la retorna ao login.
+Os 12 testes de `TelaUsuariosTest` usam bases temporárias. Nesta entrega, a suíte
+completa passou com **138 testes**, sem falhas, erros ou ignorados.
 
 ## Atualização P1 — Cadastro de vendas — 22/11/2026
 
@@ -368,8 +372,8 @@ para os dados comerciais. Os repositórios compartilham a base central e a
 serialização de gravações na JVM, com backup e troca atômica por `PlanilhasIO`.
 
 Na interface, `TelaLogin` autentica e abre `TelaPrincipal`, que organiza a
-navegação por perfil. A integração dos formulários administrativos ainda está
-pendente. `ServicoImportacao` e `ServicoCancelamento` possuem verificações
+navegação por perfil. `TelaUsuarios` integra a gestão administrativa a
+`ServicoUsuarios` e `ServicoAutenticacao`. `ServicoImportacao` e `ServicoCancelamento` possuem verificações
 iniciais de autorização, mas ainda não executam seus fluxos comerciais.
 
 O processamento de relatórios lê entradas e grava saídas por `PlanilhasIO`.

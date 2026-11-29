@@ -17,14 +17,16 @@ import javax.swing.SwingWorker;
 
 public final class TelaLogin extends JFrame {
     private final ServicoAutenticacao autenticacao;
+    private final ServicoUsuarios usuarios;
     private final JTextField campoLogin = new JTextField(25);
     private final JPasswordField campoSenha = new JPasswordField(25);
     private final JButton botaoEntrar = new JButton("Entrar");
     private final JTextArea mensagem = new JTextArea(3, 25);
 
-    public TelaLogin(ServicoAutenticacao autenticacao) {
+    public TelaLogin(ServicoAutenticacao autenticacao, ServicoUsuarios usuarios) {
         super("Login - Sistema de vendas");
         this.autenticacao = Objects.requireNonNull(autenticacao);
+        this.usuarios = Objects.requireNonNull(usuarios);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setResizable(false);
 
@@ -93,8 +95,8 @@ public final class TelaLogin extends JFrame {
                 habilitarCampos(true);
                 try {
                     Usuario usuario = get();
-                    TelaPrincipal principal = new TelaPrincipal(usuario,
-                        () -> new TelaLogin(autenticacao).setVisible(true));
+                    TelaPrincipal principal = new TelaPrincipal(usuario, usuarios, autenticacao,
+                        () -> new TelaLogin(autenticacao, usuarios).setVisible(true));
                     principal.setVisible(true);
                     dispose();
                     return;
@@ -123,7 +125,9 @@ public final class TelaLogin extends JFrame {
 
     public static void main(String[] args) {
         Path arquivoBase = args.length == 0 ? Path.of("dados", "BASE_GERAL.xlsx") : Path.of(args[0]);
-        ServicoAutenticacao autenticacao = new ServicoAutenticacao(new RepositorioUsuariosExcel(arquivoBase));
-        SwingUtilities.invokeLater(() -> new TelaLogin(autenticacao).setVisible(true));
+        RepositorioUsuariosExcel repositorio = new RepositorioUsuariosExcel(arquivoBase);
+        ServicoAutenticacao autenticacao = new ServicoAutenticacao(repositorio);
+        ServicoUsuarios usuarios = new ServicoUsuarios(repositorio);
+        SwingUtilities.invokeLater(() -> new TelaLogin(autenticacao, usuarios).setVisible(true));
     }
 }
