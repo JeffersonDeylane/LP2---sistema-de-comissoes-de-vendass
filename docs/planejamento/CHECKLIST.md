@@ -1,7 +1,7 @@
 # Sistema de vendas · Checklist da equipe
 
 **Jefferson · Marcone · Faby**
-**Atualizado em 24/11/2026** · Prazo e responsáveis a definir
+**Atualizado em 28/11/2026** · Prazo e responsáveis a definir
 
 Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tarefa, registre o commit, teste ou demonstração correspondente.
 
@@ -20,7 +20,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 | P0-04 | [x] faby | Registrar clientes, produtos, contratos e vendas pelo terminal. O fluxo atual aceita contrato opcional, grava múltiplos itens, exige itens para confirmar e guarda preços e totais da venda. A consulta do vendedor retorna apenas suas vendas. | 01, 03, 06, 07 |
 | P0-05 | [x] jefferson | Processar RDT/VNA em Excel/CSV, cruzar com a base Claro quando disponível e gerar analíticos e o consolidado `dados/exportacao/vendas.xlsx`. | 05, 06 |
 | P0-06 | [~] | Completar a autorização nos serviços. Vendedor consulta o próprio escopo, sugere correções e solicita reativação. Apoio revisa solicitações e pode reativar. ADM tem acesso completo, gerencia usuários e gera relatórios gerais. Validar perfil, conta ativa e escopo em cada operação aplicável. | RN02 · 09 |
-| P0-07 | [~] | Completar a gestão de usuários no `ServicoUsuarios` e no terminal. O cadastro está ativo. Faltam edição, ativação e desativação persistidas com autorização administrativa. | RN02 · 09 |
+| P0-07 | [~] Marcone | Completar a gestão de usuários no `ServicoUsuarios` e no terminal. O cadastro está ativo. Faltam edição, ativação e desativação persistidas com autorização administrativa. | RN02 · 09 |
 
 ## P1 — Contratos, itens, estados e persistência
 
@@ -61,11 +61,11 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 
 | ID | Estado | Entrega e critério de conclusão | Depende de |
 |---|:---:|---|---|
-| GUI-01 | [ ] | Criar tela de login com senha oculta usando `ServicoAutenticacao`. | P0-02 |
-| GUI-02 | [ ] | Criar janela principal com nome, perfil, navegação autorizada e logout com retorno ao login. | GUI-01 |
+| GUI-01 | [x] Marcone | Tela básica de login em Swing com senha oculta e `ServicoAutenticacao`. [Uso](../../README.md#tela-de-login--gui-01) · [Testes](../../src/test/java/TelaLoginTest.java). | P0-02 |
+| GUI-02 | [x] Marcone | Janela principal com nome, perfil, páginas de navegação por permissão e logout com retorno ao login limpo. As operações das áreas ainda dependem das próximas telas. [Uso](../../README.md#janela-principal--gui-02) · [Testes](../../src/test/java/TelaPrincipalTest.java). | GUI-01 |
 | GUI-03 | [ ] | Integrar listagem, cadastro, edição e ativação/desativação à gestão administrativa. Exibir matrícula para vendedor e gravar por meio dos serviços. | GUI-02, P0-07 |
 | GUI-04 | [ ] | Tratar campos inválidos e erros de arquivo em tela. Executar leitura/gravação fora da thread de eventos e confirmar sucesso após salvar. | GUI-03 |
-| GUI-05 | [ ] | Demonstrar login dos três perfis, bloqueio de gestão para os demais perfis, cadastro e recuperação após reabertura. Swing segue como opção a confirmar. | GUI-04 |
+| GUI-05 | [ ] | Demonstrar login dos três perfis, bloqueio de gestão para os demais perfis, cadastro e recuperação após reabertura na interface Swing. | GUI-04 |
 
 ## P3 — Validação e entrega da Unidade 03
 

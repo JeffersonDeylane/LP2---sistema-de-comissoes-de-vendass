@@ -1,0 +1,136 @@
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.GraphicsEnvironment;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JTextArea;
+import javax.swing.SwingUtilities;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import static org.junit.Assert.*;
+import static org.junit.Assume.assumeFalse;
+
+public class TelaPrincipalTest {
+    private TelaPrincipal tela;
+    private final AtomicInteger saidas = new AtomicInteger();
+
+    @Before public void verificarAmbienteGrafico() {
+        assumeFalse(GraphicsEnvironment.isHeadless());
+    }
+
+    @After public void fecharTela() throws Exception {
+        if (tela != null) SwingUtilities.invokeAndWait(() -> tela.dispose());
+    }
+
+    @Test public void vendedorVeIdentificacaoESeuMenu() throws Exception {
+        Usuario vendedor = new Vendedor(1, "Vendedor teste", "vendedor", "hash teste", true, "V01");
+        SwingUtilities.invokeAndWait(() -> {
+            tela = new TelaPrincipal(vendedor, saidas::incrementAndGet);
+            assertTrue(mostraRotulo("Nome: Vendedor teste"));
+            assertTrue(mostraRotulo("Perfil: Vendedor"));
+            assertNotNull(botao("Minhas vendas"));
+            assertNull(botao("Vendas"));
+            assertNull(botao("Usuários"));
+            assertNull(botao("Revisão"));
+            assertNull(botao("Relatórios"));
+            botao("Minha conta").doClick();
+            assertTrue(paginaAtual().contains("Login: vendedor"));
+            assertTrue(paginaAtual().contains("Matrícula: V01"));
+            assertFalse(paginaAtual().contains("hash teste"));
+        });
+    }
+
+    @Test public void apoioVeRevisaoSemGestaoAdministrativa() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            tela = new TelaPrincipal(new Apoio(2, "Apoio teste", "apoio", "hash", true),
+                saidas::incrementAndGet);
+            assertTrue(mostraRotulo("Perfil: Apoio"));
+            assertNotNull(botao("Revisão"));
+            assertNull(botao("Minhas vendas"));
+            assertNull(botao("Vendas"));
+            assertNull(botao("Usuários"));
+            assertNull(botao("Relatórios"));
+            botao("Revisão").doClick();
+            assertTrue(paginaAtual().startsWith("Revisão\n"));
+        });
+    }
+
+    @Test public void administradorNavegaEntreAsAreasAutorizadas() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            tela = new TelaPrincipal(new Administrador(3, "Admin teste", "admin", "hash", true),
+                saidas::incrementAndGet);
+            assertTrue(mostraRotulo("Perfil: Administrador"));
+            for (String nome : List.of("Vendas", "Usuários", "Revisão", "Relatórios", "Minha conta", "Início")) {
+                assertNotNull(botao(nome));
+                botao(nome).doClick();
+                assertTrue(paginaAtual().startsWith(nome + "\n"));
+                assertEquals(1, componentes(tela.getContentPane()).stream()
+                    .filter(componente -> componente instanceof JTextArea && componente.isVisible()).count());
+            }
+            assertNull(botao("Minhas vendas"));
+        });
+    }
+
+    @Test public void usuarioInativoNaoAbreJanelaPrincipal() throws Exception {
+        SwingUtilities.invokeAndWait(() -> assertThrows(IllegalArgumentException.class,
+            () -> new TelaPrincipal(new Administrador(1, "Admin", "admin", "hash", false),
+                saidas::incrementAndGet)));
+    }
+
+    @Test public void logoutEncerraSessaoEExecutaRetornoUmaVez() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            tela = new TelaPrincipal(new Administrador(1, "Admin", "admin", "hash", true),
+                saidas::incrementAndGet);
+            JButton sair = botao("Sair da conta");
+            sair.doClick();
+            sair.doClick();
+            assertFalse(tela.isDisplayable());
+            assertEquals(1, saidas.get());
+        });
+    }
+
+    @Test public void navegacaoDeContaDesativadaRetornaAoLogin() throws Exception {
+        Usuario apoio = new Apoio(1, "Apoio", "apoio", "hash", true);
+        SwingUtilities.invokeAndWait(() -> {
+            tela = new TelaPrincipal(apoio, saidas::incrementAndGet);
+            apoio.desativar();
+            botao("Revisão").doClick();
+            assertFalse(tela.isDisplayable());
+            assertEquals(1, saidas.get());
+        });
+    }
+
+    private JButton botao(String texto) {
+        return componentes(tela.getContentPane()).stream()
+            .filter(componente -> componente instanceof JButton)
+            .map(componente -> (JButton) componente)
+            .filter(botao -> botao.getText().equals(texto))
+            .findFirst().orElse(null);
+    }
+
+    private boolean mostraRotulo(String texto) {
+        return componentes(tela.getContentPane()).stream()
+            .anyMatch(componente -> componente instanceof JLabel rotulo && rotulo.getText().equals(texto));
+    }
+
+    private String paginaAtual() {
+        return componentes(tela.getContentPane()).stream()
+            .filter(componente -> componente instanceof JTextArea && componente.isVisible())
+            .map(componente -> ((JTextArea) componente).getText())
+            .findFirst().orElse("");
+    }
+
+    private List<Component> componentes(Container painel) {
+        List<Component> resultado = new ArrayList<>();
+        for (Component componente : painel.getComponents()) {
+            resultado.add(componente);
+            if (componente instanceof Container interno) resultado.addAll(componentes(interno));
+        }
+        return resultado;
+    }
+}
