@@ -19,7 +19,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 | P0-03 | [x] Marcone e Jefferson | Persistir usuários com IDs, perfis e hash de senha na aba `USUARIOS` de `BASE_GERAL.xlsx`. Carga inicial, preservação de outras abas, backup e troca atômica disponíveis. [Evidência](P0-03_PERSISTENCIA_USUARIOS.md) | 06–09 |
 | P0-04 | [x] faby | Registrar clientes, produtos, contratos e vendas pelo terminal. O fluxo atual aceita contrato opcional, grava múltiplos itens, exige itens para confirmar e guarda preços e totais da venda. A consulta do vendedor retorna apenas suas vendas. | 01, 03, 06, 07 |
 | P0-05 | [x] jefferson | Processar RDT/VNA em Excel/CSV, cruzar com a base Claro quando disponível e gerar analíticos e o consolidado `dados/exportacao/vendas.xlsx`. | 05, 06 |
-| P0-06 | [~] | Completar a autorização nos serviços. Vendedor consulta o próprio escopo, sugere correções e solicita reativação. Apoio revisa solicitações e pode reativar. ADM tem acesso completo, gerencia usuários e gera relatórios gerais. A branch de autorização valida conta ativa, perfil e escopo nos serviços cobertos. A integração aos fluxos de solicitação, revisão e reativação segue pendente. | RN02 · 09 |
+| P0-06 | [~] | Completar a autorização nos serviços. Vendedor consulta o próprio escopo, sugere correções e solicita reativação. Apoio revisa solicitações e pode reativar. ADM tem acesso completo, gerencia usuários e gera relatórios gerais. A autorização integrada no merge c3fc544 valida conta ativa, perfil e escopo nas operações cobertas. A integração aos fluxos de solicitação, revisão e reativação segue pendente. | RN02 · 09 |
 | P0-07 | [x] Marcone e Fael | Cadastro, listagem, edição de nome e login e alteração de situação pelo terminal, com autorização administrativa e persistência em Excel. O último administrador ativo é protegido. [Demonstração](P0-07_DEMONSTRACAO.md) | RN02 · 09 |
 
 ## P1 — Contratos, itens, estados e persistência
@@ -71,7 +71,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 
 | ID | Estado | Entrega e critério de conclusão | Depende de |
 |---|:---:|---|---|
-| P3-01 | [ ] | Executar `mvn test` com Java 21, registrar testes executados, falhas e ignorados. Testar o menu com dados fictícios em diretório isolado, pois o processamento limpa arquivos regulares da pasta de saída. | P0-05 |
+| P3-01 | [x] | Suíte Maven executada com Java 21.0.10 no merge c3fc544. Foram 119 testes, 0 falhas, 0 erros e 0 ignorados. Menu verificado em diretório isolado com conta e planilha fictícias. | P0-05 |
 | P3-02 | [ ] | Validar cenários das RN01–RN11, incluindo perfis, decisão por campo, reimportação, estados inválidos, produto principal, combos, elegibilidade e reativação pela raiz com mudança posterior. Demonstrar polimorfismo em execução. | P2-08 |
 | P3-03 | [ ] | Encerrar e reabrir a aplicação, conferir usuários, contratos, itens, lotes, solicitações, decisões, histórico, grupos de cancelamento, comissões e vínculos. Testar arquivo bloqueado, corrompido, com cabeçalhos ausentes ou dados inválidos e verificar a integridade da base após falha. | P1-05, P2-08 |
 | P3-04 | [~] | Atualizar UML, esquema das abas, README e diagnóstico com a implementação entregue, as decisões da equipe e as evidências. Os nove diagramas atuais já registram o fluxo em uso e as estruturas pendentes. | P3-02, P3-03 |
