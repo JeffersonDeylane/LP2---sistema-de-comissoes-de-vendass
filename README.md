@@ -2,6 +2,56 @@
 
 Projeto de Linguagem de Programação II em Java para registrar vendas e contratos de telecomunicações, acompanhar a instalação dos produtos, revisar divergências de planilhas de parceiros e apurar comissões por vendedor. A estratégia segue as [regras RN01–RN11](docs/regras/REGRAS_DE_NEGOCIO.md) e o [modelo-alvo](docs/diagramas/DIAGRAMAS_COMPLETOS.md).
 
+## Tela de login — GUI-01
+
+`TelaLogin` apresenta uma interface Swing básica, com login, senha oculta e botão
+Entrar. A tecla Enter também envia o formulário. As mensagens aparecem na própria
+janela, sem ícones ou cores personalizados.
+
+Com JDK 21 ou superior configurado, execute na raiz do projeto:
+
+```powershell
+& ".\FERRAMENTAS\apache-maven-3.10.0\bin\mvn.cmd" compile exec:java "-Dexec.mainClass=TelaLogin"
+```
+
+A base padrão continua sendo `dados/BASE_GERAL.xlsx`. Para escolher outro arquivo,
+acrescente `"-Dexec.args=caminho/BASE_GERAL.xlsx"`. Use uma conta ativa já cadastrada;
+a tela não cria usuários nem modifica a planilha.
+
+A autenticação usa `ServicoAutenticacao` em segundo plano, com os campos
+desabilitados durante a tentativa. Senha incorreta, conta inativa e erro de leitura
+recebem mensagens na tela. Se a tentativa falhar, os campos voltam a ficar
+disponíveis. O sucesso abre `TelaPrincipal` e fecha o login. O terminal continua
+disponível pelo `Main`.
+
+## Janela principal — GUI-02
+
+`TelaPrincipal` mantém o visual básico do login e mostra o nome e o perfil do
+usuário conectado. O menu abre uma página por vez:
+
+| Perfil | Páginas disponíveis |
+|---|---|
+| Vendedor | Início, Minha conta e Minhas vendas. |
+| Apoio | Início, Minha conta e Revisão. |
+| Administrador | Início, Minha conta, Vendas, Usuários, Revisão e Relatórios. |
+
+Minha conta mostra os dados da própria sessão, incluindo matrícula para vendedor.
+As páginas comerciais, de revisão, de relatórios e de usuários apenas reservam o
+espaço de navegação; ainda não consultam nem alteram dados. Os formulários de
+gestão de usuários pertencem à GUI-03. Essa navegação não substitui a autorização
+dos serviços que executarão as operações.
+
+Sair da conta descarta o usuário da janela, fecha a tela principal e abre um novo
+login sem campos preenchidos. A nova tela reutiliza o serviço de autenticação e
+o mesmo caminho da base, inclusive quando configurado por argumento. Fechar a
+janela pelo X encerra a interface.
+
+Os sete testes de `TelaLoginTest` e os seis de `TelaPrincipalTest` verificam
+autenticação, erros, menus dos três perfis, navegação, logout e troca de conta sem
+herdar opções administrativas. Os testes usam dados fictícios e precisam de
+ambiente gráfico; em modo headless, são ignorados. Na validação desta entrega,
+os **108 testes** da suíte foram executados sem falhas, erros ou ignorados.
+
 ## Atualização P1 — Cadastro de vendas — 22/11/2026
 
 O perfil `Vendedor` já existente agora pode cadastrar clientes e registrar suas
