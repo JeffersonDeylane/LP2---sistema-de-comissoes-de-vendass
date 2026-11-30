@@ -168,8 +168,8 @@ public final class RepositorioVendasExcel {
     private void salvarContrato(Workbook workbook, Contrato contrato) {
         for (Contrato existente : lerContratos(workbook)) {
             if (existente.getId() != contrato.getId()
-                    && existente.chave().equals(contrato.chave())) {
-                throw new IllegalArgumentException("O número do contrato já está cadastrado nesta empresa.");
+                    && existente.chaveGlobal().equals(contrato.chaveGlobal())) {
+                throw new IllegalArgumentException("O número do contrato já existe. Encaminhe o conflito para revisão.");
             }
         }
         Sheet anterior = workbook.getSheet(CONTRATOS);
@@ -233,7 +233,15 @@ public final class RepositorioVendasExcel {
                     + item.getProdutoId());
             }
         }
-        Venda anterior = localizar(lerVendas(workbook), venda.getId(), Venda::getId);
+        List<Venda> vendasExistentes = lerVendas(workbook);
+        Set<Integer> idsDaVenda = new HashSet<>();
+        venda.getItens().forEach(item -> idsDaVenda.add(item.getId()));
+        boolean itemDeOutraVenda = vendasExistentes.stream().filter(v -> v.getId() != venda.getId())
+            .flatMap(v -> v.getItens().stream()).anyMatch(item -> idsDaVenda.contains(item.getId()));
+        if (itemDeOutraVenda) {
+            throw new IllegalArgumentException("O ID do item pertence a outra venda.");
+        }
+        Venda anterior = localizar(vendasExistentes, venda.getId(), Venda::getId);
         if (anterior != null) {
             if (anterior.getEstado() == EstadoVenda.CONFIRMADA) {
                 throw new IllegalArgumentException("Venda confirmada não pode ser sobrescrita.");
@@ -318,9 +326,13 @@ public final class RepositorioVendasExcel {
         List<Contrato> resultado = new ArrayList<>();
         Set<Integer> ids = new HashSet<>();
         Set<Contrato.Chave> chaves = new HashSet<>();
+        var formatador = new org.apache.poi.ss.usermodel.DataFormatter(Locale.ROOT);
         for (Row row : registros(sheet)) {
             int id = lerInteiro(row, 0, "ID do contrato");
-            String numero = lerTexto(row, 1, "NUMERO");
+            Cell celula = row.getCell(1);
+            String numero = celula != null && celula.getCellType() == CellType.NUMERIC
+                ? lp2.processamento.NormalizadorContrato.normalizarCelula(celula, formatador)
+                : lerTexto(row, 1, "NUMERO");
             String empresaId = antigo ? "" : lerTexto(row, 2, "EMPRESA_ID");
             int colunaCliente = antigo ? 2 : 3;
             Contrato contrato = Contrato.restaurar(id, empresaId, numero,

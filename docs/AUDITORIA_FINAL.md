@@ -46,6 +46,16 @@ A integração local combina GUI-03 a GUI-05 da main remota (`7d2c264`) e P1-01/
 
 `mvn -o -B package` em cópia temporária: 163 aprovados, 0 falhos e 0 ignorados. A mensagem da equipe sobre P1-05 indica atribuição, sem entrega correspondente nas atualizações consultadas.
 
+## P1-01 — Identificação de contratos e itens
+
+**PARCIAL · RN01 e RN03.** O número normalizado é a chave global confirmada. Um número identifica um único contrato em toda a base, inclusive entre empresas diferentes. Empresa e cliente são conferidos antes do vínculo. Números de Excel formatados com zeros são tratados como texto e novos registros persistem o número como texto. A importação informa conflitos sem fundir cadastros. Contratos legados homônimos permanecem legíveis e não recebem novos vínculos por número ambíguo.
+
+`RepositorioVendasExcel#salvarVenda` impede reutilizar um ID de item pertencente a outra venda. Itens do mesmo produto mantêm IDs distintos e quantidade individual. `ServicoVendasTest` cobre vínculo global, reabertura, homônimos legados, colisão de ID e alteração individual. `ImportacaoParceirosTest` cobre zeros produzidos pelo formato do Excel, reimportação e conflitos de cliente e empresa. A conciliação de item externo exige identificação inequívoca.
+
+**Validação:** 22 testes direcionados e 166 na suíte completa, todos aprovados. `mvn -o -B package` executado em cópia temporária com planilhas fictícias.
+
+**Decisão pendente:** definir quais identificadores externos distinguem itens independentes do mesmo produto.
+
 ## Requisitos acadêmicos
 
 | ID | Status | Evidência classe#método | Teste | Pendência |

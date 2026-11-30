@@ -1,4 +1,5 @@
 import java.util.Locale;
+import lp2.processamento.NormalizadorContrato;
 
 public final class Contrato {
     private final int id;
@@ -40,6 +41,15 @@ public final class Contrato {
         return numero;
     }
 
+    String chaveGlobal() {
+        return chaveGlobal(numero);
+    }
+
+    static String chaveGlobal(String numero) {
+        return NormalizadorContrato.normalizar(numero).toUpperCase(Locale.ROOT);
+    }
+
+    // A chave antiga permite ler homônimos legados sem alterar seus vínculos por ID.
     Chave chave() {
         return new Chave(empresaId, numero);
     }

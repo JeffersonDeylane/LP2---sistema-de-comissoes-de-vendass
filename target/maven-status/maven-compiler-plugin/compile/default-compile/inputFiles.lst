@@ -1,9 +1,11 @@
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\Administrador.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\Apoio.java
+C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\ApuracaoFechada.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\ApuradorComissoes.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\CalculadoraComissao.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\CatalogoProdutos.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\Cliente.java
+C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\ComissaoImportada.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\ComissaoPorCombo.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\ComissaoPorOperacao.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\ComissaoPorPlano.java
@@ -45,6 +47,7 @@ C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\Per
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\PoliticaComissao.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\PoliticaElegibilidade.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\Produto.java
+C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\RegistroCadastroImportado.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\RegistroHistorico.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\RepositorioContrato.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\RepositorioContratoExcel.java
@@ -57,6 +60,7 @@ C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\Ser
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\ServicoCancelamento.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\ServicoContrato.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\ServicoImportacao.java
+C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\ServicoMudancaTecnologia.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\ServicoUsuarios.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\ServicoVendas.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\SolicitacaoAlteracao.java
@@ -64,6 +68,7 @@ C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\Sta
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\StatusVenda.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\TelaLogin.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\TelaPrincipal.java
+C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\TelaUsuarios.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\TipoProduto.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\Usuario.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\Validador.java

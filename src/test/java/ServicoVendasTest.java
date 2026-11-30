@@ -28,22 +28,25 @@ public class ServicoVendasTest {
     public final TemporaryFolder pasta = new TemporaryFolder();
 
     @Test
-    public void identificaContratoPorEmpresaENumero() throws Exception {
+    public void impedeDuplicarNumeroGlobalEConfereEmpresaAoVincularVenda() throws Exception {
         Fixture fixture = new Fixture(pasta.newFolder().toPath().resolve("base.xlsx"));
         Cliente cliente = fixture.servico.cadastrarCliente(fixture.vendedor, "CLI-01", "Cliente");
         Produto produto = fixture.servico.cadastrarProduto(fixture.admin, "P-01", "Produto",
             "Categoria", BigDecimal.TEN, null, false);
         Contrato primeiro = fixture.servico.cadastrarContrato(fixture.vendedor, cliente.getId(), "001", "000123");
-        Contrato segundo = fixture.servico.cadastrarContrato(fixture.vendedor, cliente.getId(), "002", "000123");
+        Cliente outro = fixture.servico.cadastrarCliente(fixture.vendedor, "CLI-02", "Outro cliente");
         assertThrows(IllegalArgumentException.class, () ->
-            fixture.servico.cadastrarContrato(fixture.vendedor, cliente.getId(), "001", "000123"));
+            fixture.servico.cadastrarContrato(fixture.vendedor, cliente.getId(), "002", "000123"));
+        assertThrows(IllegalArgumentException.class, () ->
+            fixture.servico.cadastrarContrato(fixture.vendedor, outro.getId(), "001", "000123.0"));
         var itens = List.of(new ServicoVendas.ItemSolicitado(produto.getId(), BigDecimal.ONE));
-        assertThrows(IllegalArgumentException.class, () ->
-            fixture.servico.criarRascunho(fixture.vendedor, cliente.getId(), "000123", itens));
+        assertEquals(primeiro.getId(), fixture.servico.criarRascunho(
+            fixture.vendedor, cliente.getId(), "000123.0", itens).getContratoId().intValue());
         assertEquals(primeiro.getId(), fixture.servico.criarRascunho(
             fixture.vendedor, cliente.getId(), "001", "000123", itens).getContratoId().intValue());
-        assertEquals(segundo.getId(), fixture.servico.criarRascunho(
-            fixture.vendedor, cliente.getId(), "002", "000123", itens).getContratoId().intValue());
+        assertThrows(IllegalArgumentException.class, () ->
+            fixture.servico.criarRascunho(fixture.vendedor, cliente.getId(), "002", "000123", itens));
+        assertEquals("000123", new RepositorioVendasExcel(fixture.arquivo).listarContratos().getFirst().getNumero());
     }
 
     @Test
@@ -57,7 +60,11 @@ public class ServicoVendasTest {
             for (int i = 0; i < colunas.size(); i++) header.createCell(i).setCellValue(colunas.get(i));
             var row = sheet.createRow(1);
             row.createCell(0).setCellValue(1);
-            row.createCell(1).setCellValue("000123");
+            var numero = row.createCell(1);
+            var formato = workbook.createCellStyle();
+            formato.setDataFormat(workbook.createDataFormat().getFormat("000000"));
+            numero.setCellStyle(formato);
+            numero.setCellValue(123);
             row.createCell(2).setCellValue(cliente.getId());
             row.createCell(3).setCellValue(true);
             try (var saida = Files.newOutputStream(fixture.arquivo)) {
@@ -73,6 +80,37 @@ public class ServicoVendasTest {
         assertEquals("000123", contratos.get(0).getNumero());
         assertEquals(cliente.getId(), contratos.get(0).getClienteId());
         assertEquals("001", contratos.get(1).getEmpresaId());
+    }
+
+    @Test
+    public void preservaContratosLegadosHomonimosEImpedeNovoVinculoAmbiguo() throws Exception {
+        Fixture f = new Fixture(pasta.newFolder().toPath().resolve("base-legada.xlsx"));
+        Cliente cliente = f.servico.cadastrarCliente(f.vendedor, "CLI", "Cliente fictício");
+        Produto produto = f.servico.cadastrarProduto(f.admin, "TV", "TV", "TV", BigDecimal.TEN, null, false);
+        f.servico.cadastrarContrato(f.vendedor, cliente.getId(), "001", "000123");
+        try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(Files.readAllBytes(f.arquivo)))) {
+            var linha = workbook.getSheet("CONTRATOS").createRow(2);
+            linha.createCell(0).setCellValue(2);
+            linha.createCell(1).setCellValue("000123");
+            linha.createCell(2).setCellValue("002");
+            linha.createCell(3).setCellValue(cliente.getId());
+            linha.createCell(4).setCellValue(true);
+            try (var saida = Files.newOutputStream(f.arquivo)) {
+                workbook.write(saida);
+            }
+        }
+
+        var itens = List.of(new ServicoVendas.ItemSolicitado(produto.getId(), BigDecimal.ONE));
+        assertEquals(List.of("001", "002"), f.repositorioVendas.listarContratos().stream()
+            .map(Contrato::getEmpresaId).toList());
+        assertThrows(IllegalArgumentException.class, () ->
+            f.servico.criarRascunho(f.vendedor, cliente.getId(), "001", "000123", itens));
+        var arquivo = Files.writeString(f.arquivo.resolveSibling("entrada.csv"),
+            "NUMERO;CLIENTE_ID;ATIVO\n000123;1;false\n");
+        var lote = new ServicoImportacao(f.repositorioUsuarios).importar(arquivo, f.admin);
+        assertTrue(lote.pendencias().getFirst().contains("número ambíguo"));
+        assertTrue(lote.solicitacoes().isEmpty());
+        assertTrue(f.repositorioVendas.listarContratos().stream().allMatch(Contrato::isAtivo));
     }
 
     @Test
@@ -461,6 +499,37 @@ public class ServicoVendasTest {
         assertEquals(List.of(virtua, tv, chip), geral.itens());
         assertTrue(recarregado.consultar(id, apoio).values().stream()
             .allMatch(estado -> estado == StatusVenda.CANCELADA));
+    }
+
+    @Test
+    public void itensDoMesmoProdutoMantemIdsQuantidadesEAlteracoesIndividuais() throws Exception {
+        Fixture f = new Fixture(pasta.newFolder().toPath().resolve("base.xlsx"));
+        Cliente cliente = f.servico.cadastrarCliente(f.vendedor, "CLI", "Cliente fictício");
+        Contrato contrato = f.servico.cadastrarContrato(f.vendedor, cliente.getId(), "0002");
+        Produto produto = f.servico.cadastrarProduto(f.admin, "CHIP", "Chip", "CHIP",
+            BigDecimal.TEN, "unidade", false);
+        Venda rascunho = f.servico.criarRascunho(f.vendedor, cliente.getId(), contrato.getNumero(), List.of(
+            new ServicoVendas.ItemSolicitado(produto.getId(), BigDecimal.ONE),
+            new ServicoVendas.ItemSolicitado(produto.getId(), new BigDecimal("3"))));
+        List<ItemVenda> itens = rascunho.getItens();
+        int primeiro = itens.get(0).getId();
+        int segundo = itens.get(1).getId();
+        assertTrue(primeiro != segundo);
+
+        Venda tentativa = Venda.rascunho(rascunho.getId() + 1, cliente.getId(), f.vendedor.getId(),
+            contrato.getId(), rascunho.getCriadaEm(), List.of(itens.getFirst()));
+        assertThrows(PersistenciaVendasException.class, () -> f.repositorioVendas.salvar(tentativa));
+        assertEquals(2, f.repositorioVendas.listarVendas().getFirst().getItens().size());
+        f.servico.confirmar(f.vendedor, rascunho.getId());
+
+        var ciclo = new ServicoCancelamento(f.repositorioUsuarios);
+        ciclo.transicionar(contrato.getId(), primeiro, StatusVenda.AGENDADA, f.admin, "Somente o primeiro");
+        var reaberto = new ServicoCancelamento(new RepositorioUsuariosExcel(f.arquivo));
+        assertEquals(Map.of(primeiro, StatusVenda.AGENDADA, segundo, StatusVenda.CADASTRADA),
+            reaberto.consultar(contrato.getId(), f.admin));
+        var persistidos = new RepositorioVendasExcel(f.arquivo).listarVendas().getFirst().getItens();
+        assertEquals(List.of(BigDecimal.ONE, new BigDecimal("3")),
+            persistidos.stream().map(ItemVenda::getQuantidade).toList());
     }
 
     private static final class Fixture {
