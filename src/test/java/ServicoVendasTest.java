@@ -47,6 +47,26 @@ public class ServicoVendasTest {
     }
 
     @Test
+    public void identificaItensRepetidosPorIdEmVezDeProduto() throws Exception {
+        Fixture fixture = new Fixture(pasta.newFolder().toPath().resolve("base-itens.xlsx"));
+        Cliente cliente = fixture.servico.cadastrarCliente(fixture.vendedor, "CLI-02", "Cliente");
+        Produto produto = fixture.servico.cadastrarProduto(fixture.admin, "P-02", "Produto",
+            "Categoria", BigDecimal.TEN, "un", false);
+        Contrato contrato = fixture.servico.cadastrarContrato(
+            fixture.vendedor, cliente.getId(), "001", "000123");
+        Venda venda = fixture.servico.criarRascunho(fixture.vendedor, cliente.getId(),
+            "001", "000123", List.of(
+                new ServicoVendas.ItemSolicitado(produto.getId(), BigDecimal.ONE),
+                new ServicoVendas.ItemSolicitado(produto.getId(), BigDecimal.valueOf(2))));
+
+        assertEquals(2, venda.getItens().size());
+        assertTrue(venda.getItens().get(0).getId() != venda.getItens().get(1).getId());
+        assertEquals(produto.getId(), venda.getItens().get(0).getProdutoId());
+        assertEquals(produto.getId(), venda.getItens().get(1).getProdutoId());
+        assertEquals(contrato.getId(), venda.getContratoId().intValue());
+    }
+
+    @Test
     public void preservaEmpresaVaziaNaPlanilhaAntigaAoCadastrarContrato() throws Exception {
         Fixture fixture = new Fixture(pasta.newFolder().toPath().resolve("base-antiga.xlsx"));
         Cliente cliente = fixture.servico.cadastrarCliente(fixture.vendedor, "CLI-01", "Cliente");
@@ -57,7 +77,9 @@ public class ServicoVendasTest {
             for (int i = 0; i < colunas.size(); i++) header.createCell(i).setCellValue(colunas.get(i));
             var row = sheet.createRow(1);
             row.createCell(0).setCellValue(1);
-            row.createCell(1).setCellValue("000123");
+            row.createCell(1).setCellValue(123);
+            row.getCell(1).setCellStyle(workbook.createCellStyle());
+            row.getCell(1).getCellStyle().setDataFormat(workbook.createDataFormat().getFormat("000000"));
             row.createCell(2).setCellValue(cliente.getId());
             row.createCell(3).setCellValue(true);
             try (var saida = Files.newOutputStream(fixture.arquivo)) {

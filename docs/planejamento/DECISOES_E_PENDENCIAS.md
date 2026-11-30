@@ -57,8 +57,8 @@ revisão, do cancelamento e da reativação está prevista na P2-02 e na P2-03.
 - Venda comercial: comissão elegível se instalada.
 
 ## Pontos a decidir antes da implementação
-- [ ] Número de contrato é único globalmente ou por empresa?
-- [ ] Identificação de itens repetidos do mesmo produto em um contrato.
+- [x] Número de contrato é único pela combinação `EMPRESA_ID + NUMERO`; bases antigas sem empresa usam chave vazia.
+- [x] Itens repetidos do mesmo produto são separados por `ItemVenda.id`; o `produtoId` identifica a natureza e a quantidade não cria nova combinação de contrato.
 - [ ] Contratos com somente Wi-Fi Mesh (sem VIRTUA/TV/CHIP/FONE): qual principal?
 - [ ] Comissões de TV + FONE sem VIRTUA e combos sem VIRTUA com três ou mais produtos.
 - [ ] Tabela oficial de todos os planos VIRTUA/CHIP e sua vigência.

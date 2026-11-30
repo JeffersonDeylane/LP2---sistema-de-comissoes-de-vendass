@@ -320,7 +320,7 @@ public final class RepositorioVendasExcel {
         Set<Contrato.Chave> chaves = new HashSet<>();
         for (Row row : registros(sheet)) {
             int id = lerInteiro(row, 0, "ID do contrato");
-            String numero = lerTexto(row, 1, "NUMERO");
+            String numero = lerTextoContrato(row, 1, "NUMERO");
             String empresaId = antigo ? "" : lerTexto(row, 2, "EMPRESA_ID");
             int colunaCliente = antigo ? 2 : 3;
             Contrato contrato = Contrato.restaurar(id, empresaId, numero,
@@ -1029,6 +1029,35 @@ public final class RepositorioVendasExcel {
             throw registroInvalido(row.getSheet(), row, campo + " contém espaços externos");
         }
         return valor;
+    }
+
+    private static String lerTextoContrato(Row row, int coluna, String campo) {
+        Cell cell = row.getCell(coluna);
+        if (cell == null || cell.getCellType() == CellType.BLANK) {
+            throw registroInvalido(row.getSheet(), row, campo + " é obrigatório");
+        }
+        if (cell.getCellType() == CellType.STRING) {
+            return lerTexto(row, coluna, campo);
+        }
+        if (cell.getCellType() == CellType.NUMERIC) {
+            org.apache.poi.ss.usermodel.DataFormatter formatter =
+                new org.apache.poi.ss.usermodel.DataFormatter();
+            String valor = formatter.formatRawCellContents(
+                cell.getNumericCellValue(),
+                cell.getCellStyle().getDataFormat(),
+                cell.getCellStyle().getDataFormatString());
+            if (valor == null || valor.isBlank()) {
+                throw registroInvalido(row.getSheet(), row, campo + " é obrigatório");
+            }
+            valor = valor.trim().replaceFirst("^(\\d+)\\.0+$", "$1");
+            if (!valor.matches("[0-9]+")) {
+                throw registroInvalido(row.getSheet(), row,
+                    campo + " deve conter apenas dígitos");
+            }
+            return valor;
+        }
+        throw registroInvalido(row.getSheet(), row,
+            campo + " deve ser texto ou número");
     }
 
     private static boolean lerBooleano(Row row, int coluna, String campo) {

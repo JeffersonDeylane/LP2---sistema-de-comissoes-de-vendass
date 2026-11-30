@@ -28,7 +28,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 
 | ID | Estado | Entrega e critério de conclusão | Depende de |
 |---|:---:|---|---|
-| P1-01 | [ ] | Definir se o número identifica o contrato globalmente ou por empresa e como identificar itens repetidos no mesmo contrato. Preservar zeros à esquerda na leitura e gravação. **RN01, RN03 · 05, 07, 08** | — |
+| P1-01 | [x] | Número identificado pela combinação empresa/número; itens repetidos do mesmo produto usam IDs próprios de item. Zeros à esquerda são preservados no Excel e nas importações. **RN01, RN03 · 05, 07, 08** | — |
 | P1-02 | [x] | Venda e contrato preservam vínculos, itens e quantidades. Opção 11 separa as contagens e resume produtos repetidos por contrato. Opção 15 consulta estado e comissão por item. | RN03 |
 | P1-03 | [~] | Carga inicial explícita separada das transições e persistida para itens vinculados. Analíticos sem estado explícito e ciclo de avulsas pendentes. | RN04 |
 | P1-04 | [~] | Prioridade e estado geral implementados em SeletorProdutoPrincipal. Empates e somente adicionais dependem de decisão. | RN05 |
