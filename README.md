@@ -55,114 +55,36 @@ login sem campos preenchidos. A nova tela reutiliza o serviço de autenticação
 o mesmo caminho da base, inclusive quando configurado por argumento. Fechar a
 janela pelo X encerra a interface.
 
-Os sete testes de `TelaLoginTest` e os seis de `TelaPrincipalTest` verificam
-autenticação, erros, menus dos três perfis, navegação, logout e troca de conta sem
-herdar opções administrativas. Os testes usam dados fictícios e precisam de
-ambiente gráfico; em modo headless, são ignorados. O registro histórico da
-entrega GUI-02 informa **108 testes** sem falhas, erros ou ignorados. O registro
-posterior da integração c3fc544 informa 119 testes e está descrito na seção
-[Testes](#8-testes). Nenhuma dessas execuções foi repetida nesta revisão documental.
+`TelaLoginTest`, `TelaPrincipalTest` e `TelaUsuariosTest` verificam autenticação,
+erros, permissões, navegação e gestão administrativa. Usam dados fictícios e
+precisam de ambiente gráfico; em modo headless, são ignorados.
 
 O login e a gestão administrativa validam campos e tratam falhas na tela. As leituras e gravações são feitas em segundo plano, com confirmação após salvar.
 
-## Atualização P1 — Cadastro de vendas — 22/11/2026
+## Terminal
 
-O perfil `Vendedor` já existente agora pode cadastrar clientes e registrar suas
-próprias vendas. Um administrador cadastra produtos; vendedor ou administrador
-pode cadastrar contratos vinculados a um cliente. A venda aceita vários itens,
-com contrato opcional, é salva como rascunho e só passa a confirmada após ação
-explícita. O serviço revalida o usuário ativo persistido, o vínculo do contrato e
-o escopo do vendedor; o menu não é a única barreira de autorização.
-
-Para usar o fluxo, entre com uma conta existente e ativa:
-
-1. Como administrador, use **7** para cadastrar ao menos um produto.
-2. Como vendedor ou administrador, use **6** para cadastrar o cliente e, se
-   necessário, **8** para associar um contrato ao cliente.
-3. Use **9** para montar uma venda com um ou mais itens. Deixe o contrato em
-   branco para uma venda avulsa.
-4. Use **10** para confirmar a venda e **11** para consultar as vendas visíveis
-   ao perfil.
-
-As abas `CLIENTES`, `PRODUTOS`, `CONTRATOS`, `VENDAS` e `ITENS_VENDA` são
-persistidas no mesmo `dados/BASE_GERAL.xlsx` da aba `USUARIOS`, com backup e
-gravação atômica. Consulte o [esquema e as limitações](docs/planejamento/ESTRUTURA_DADOS.md).
-
-**Limites desta entrega:** categoria e unidade são descrições de texto, sem
-cadastro próprio; não há edição/inativação pela interface, cancelamento,
-conclusão, auditoria completa, comissões ou solicitações de alteração. A
-fotografia ao confirmar preserva código/nome/categoria/unidade, quantidade,
-preço e subtotal, mas ainda não a permissão de fração ou uma política de
-comissão. Subtotais são arredondados por item com `HALF_UP` para duas casas.
-No código atual, Apoio consulta as vendas da equipe; registro e confirmação
-continuam restritos a vendedor e administrador.
-
-## Login local simples — 16/11/2026
-
-Execute na raiz pelo PowerShell:
+Com JDK 21 ou superior configurado, execute na raiz do projeto:
 
 ```powershell
-& ".\FERRAMENTAS\apache-maven-3.10.0\bin\mvn.cmd" compile exec:java "-Dexec.mainClass=Main"
+& '.\FERRAMENTAS\apache-maven-3.10.0\bin\mvn.cmd' compile exec:java '-Dexec.mainClass=Main'
 ```
 
-Use **4** para cadastrar um vendedor (nome, login, senha e matrícula), **1**
-para entrar, **5** para sair da conta e **0** para encerrar. A opção **3** exige
-login. As contas são recuperadas da aba `USUARIOS` de `dados/BASE_GERAL.xlsx`.
+Entre com uma conta ativa. As opções disponíveis dependem do perfil; os serviços
+também verificam a conta persistida e o escopo antes de executar cada operação.
+O primeiro argumento de `Main` permite escolher outra base; o segundo configura
+o arquivo de exportação de vendas.
 
-Registro histórico desse upgrade: compilação com Temurin 25.0.5.1 para Java 25
-e **84 testes aprovados** com Maven. Os artefatos da execução ficam em `target/`.
+Para demonstrações, use os [scripts e o roteiro de apresentação](docs/apresentacao/README.md),
+que preparam uma cópia isolada com contas e dados fictícios.
 
-Veja [EXPLICACAO_LOGIN.txt](EXPLICACAO_LOGIN.txt) para detalhes das mudanças,
-do código reaproveitado do Marcone e dos limites.
-
-
-
-## Atualização P0-03 — 14/11/2026
-
-`RepositorioUsuariosExcel` salva e atualiza os três perfis na aba `USUARIOS` de
-`dados/BASE_GERAL.xlsx`, preservando IDs, demais usuários e outras abas. A base é
-lida na inicialização. Arquivo ausente não cria contas; base inválida interrompe
-a inicialização com uma mensagem de erro e não é sobrescrita.
-
-Para executar com o Maven da raiz:
-
-```powershell
-mvn compile exec:java "-Dexec.mainClass=Main"
-# Caminho alternativo da base, passado como primeiro argumento:
-mvn exec:java "-Dexec.mainClass=Main" "-Dexec.args=dados/BASE_GERAL.xlsx"
-# Também é possível informar o caminho de vendas.xlsx como segundo argumento:
-mvn exec:java "-Dexec.mainClass=Main" "-Dexec.args=dados/BASE_GERAL.xlsx dados/exportacao/vendas.xlsx"
-mvn test
-```
-
-Cada atualização prepara e verifica um temporário, guarda a versão anterior em
-`BASE_GERAL.xlsx.bak` e exige substituição atômica. A base, o backup e seus
-temporários padrão estão no `.gitignore`. Não são gerados usuários administrativos
-nem persistidos os exemplos da demonstração. Login e cadastro administrativo chegaram na entrega de 16/11/2026.
-
-Na validação registrada da P0-03, foram executados **54 testes, sem falhas,
-erros ou ignorados**. Veja o
-[esquema implementado](docs/planejamento/ESTRUTURA_DADOS.md) e o
-[relatório da P0-03](docs/planejamento/P0-03_PERSISTENCIA_USUARIOS.md), incluindo
-API, comandos reais de validação e limitações de concorrência.
-
-## Atualização P0-01 — 14/11/2026
-
-Na entrega da P0-01, `Usuario` recebeu as especializações `Vendedor`, `Apoio`
-e `Administrador`. O `Main` de demonstração exercitava suas capacidades por
-referências `Usuario`, incluindo o bloqueio de autoaprovação por ID.
-Os serviços de autenticação e autorização foram integrados posteriormente;
-o estado atual está descrito na seção de usuários e autorização acima.
-
-O registro dessa entrega informa **19 testes, sem falhas ou erros**
-(14 de usuários e 5 de processamento), além da demonstração
-do menu com as opções 2 e 0. Consulte as [decisões, comandos e limites da entrega](docs/planejamento/P0-01_USUARIOS.md).
 ## Documentação do projeto
 
 | Documento | Finalidade |
 |---|---|
 | [Regras de negócio](docs/regras/REGRAS_DE_NEGOCIO.md) | Especificação RN01–RN11 de telecomunicações |
 | [Checklist](docs/planejamento/CHECKLIST.md) | Entregas, dependências e critérios de conclusão |
+| [Decisões técnicas](docs/planejamento/DECISOES_E_PENDENCIAS.md) | Persistência, autenticação e autorização |
+| [Apresentação](docs/apresentacao/README.md) | Roteiro, requisitos e scripts de demonstração |
 | [Diagramas 01–09](docs/diagramas/README.md) | Estruturas do código atual e seus estados de implementação |
 | [Modelo-alvo](docs/diagramas/DIAGRAMAS_COMPLETOS.md) | Contratos, estados, comissões, revisão e cascata |
 | [Diagnóstico técnico](docs/STATUS_DO_PROJETO.md) | Fluxos ativos e lacunas |
@@ -172,7 +94,7 @@ do menu com as opções 2 e 0. Consulte as [decisões, comandos e limites da ent
 
 - **Operação atual.** O terminal oferece login, cadastro/listagem/edição/ativação/desativação de usuários e cadastro inicial de clientes, produtos, contratos e vendas. A gestão de usuários exige administrador ativo. A persistência usa `dados/BASE_GERAL.xlsx`.
 - **Integração atual.** O menu executa o processamento RDT/VNA, cruza dados com a base Claro quando disponível e gera analíticos e consolidados.
-- **Próxima etapa.** Estruturar contrato com múltiplos produtos e estado por item, integrar a revisão por campo e o histórico e implementar comissão, elegibilidade e cancelamento/reativação em cascata. A Mudança de Tecnologia terá classificação própria nos relatórios.
+- **Evolução.** O estado das entregas está no checklist. Tabelas, exceções e critérios comerciais ainda abertos estão nas [decisões pendentes](docs/DECISOES_COMERCIAIS_PENDENTES.md).
 
 ## Tecnologias e pré-requisitos
 
@@ -343,6 +265,16 @@ A janela de administração lista, cadastra, edita, ativa e desativa usuários v
 
 ## Fluxo comercial no terminal
 
+1. Como administrador, use **7** para cadastrar os produtos.
+2. Como vendedor ou administrador, use **6** para cadastrar o cliente e **8**
+   para cadastrar um contrato, quando houver vínculo.
+3. Use **9** para montar a venda com um ou mais itens. Deixe o contrato vazio
+   para uma venda avulsa.
+4. Use **10** para confirmar e **11** para consultar as vendas do seu escopo.
+
+Os dados comerciais compartilham a base Excel com os usuários, com backup e
+gravação atômica. Consulte o [esquema de dados](docs/planejamento/ESTRUTURA_DADOS.md).
+
 | Opção | Operação |
 |---|---|
 | 11 | Consulta vendas, contratos e itens. Exibe contagem por contrato e agrupa produtos repetidos por quantidade, preservando os itens individuais. |
@@ -426,13 +358,13 @@ As mitigações abaixo orientam a evolução dos serviços atuais.
 
 ## Desenvolvimento colaborativo
 
-O repositório possui histórico Git, mas não comprova uma convenção histórica de branches/commits nem a participação de todos os integrantes. Para os próximos trabalhos, adotam-se como diretrizes documentais, sem alterar configuração:
+Diretrizes para organizar as contribuições da equipe:
 
 - Branches por tarefa: docs/descricao, feat/descricao ou fix/descricao.
 - Commits com objetivo claro e mudanças de escopo limitado; não misturar implementação e documentação sem necessidade.
-- Tarefas com responsável, critério de aceitação e evidência; Issues ou quadro da equipe são possibilidades, não ferramentas já implantadas.
+- Tarefas com responsável, critério de aceitação e evidência no checklist.
 - Revisar impactos nas RN, atualizar status/UML quando pertinente e executar testes disponíveis antes de integrar.
-- Identificar corretamente autoria e contribuição de cada integrante; não usar variantes de nome como prova de pessoas diferentes.
+- Identificar corretamente autoria e contribuição de cada integrante.
 - Preservar português nos identificadores do domínio, convenções Java e nomes próprios de APIs externas.
 - Não versionar credenciais, dados comerciais reais ou ambientes locais. Conferir o conteúdo antes de adicionar arquivos.
 

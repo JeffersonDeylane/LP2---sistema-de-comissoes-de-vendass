@@ -2,6 +2,22 @@
 
 29/11/2026 · Java 21 · Maven · Excel/Apache POI · JUnit
 
+## Registros de entregas anteriores
+
+Resultados preservados das entregas correspondentes. Esta revisão documental
+não representa uma nova execução dos testes.
+
+| Data ou entrega | Verificação registrada |
+|---|---|
+| 14/11/2026 — Perfis de usuários | 19 testes, sem falhas, erros ou ignorados: 14 de usuários e 5 de processamento. |
+| 14/11/2026 — Persistência de usuários | 54 testes, sem falhas, erros ou ignorados: 14 de usuários, 35 de persistência e 5 de processamento. |
+| 16/11/2026 — Login e cadastro | 84 testes aprovados. |
+| 22/11/2026 — Cadastro de vendas | 92 testes, sem falhas ou erros; 2 ignorados por plataforma. |
+| 24/11/2026 — Gestão de usuários no terminal | Três perfis autenticados; edição recusada a Vendedor/Apoio e permitida ao administrador. Nome e login editados foram recuperados após reiniciar com a mesma base fictícia. |
+| GUI-02 | 108 testes, sem falhas, erros ou ignorados. |
+| 28/11/2026 — Integração c3fc544 | 119 testes, sem falhas, erros ou ignorados, com Java 21.0.10 e menu verificado em diretório isolado. |
+| 29/11/2026 — GUI-05 | 3 testes direcionados aprovados. A suíte completa registrou 139 testes antes e 142 depois, com a mesma falha anterior em AutorizacaoProcessamentoTest nas duas execuções. |
+
 ## Execução
 
 | Verificação | Resultado |
@@ -10,7 +26,7 @@
 | Ciclos específicos | Ciclo de estados e autorização com 13 aprovados. Revisão, comissão e Mudança de Tecnologia incluídas no ciclo seguinte, com 16 aprovados. Última rodada de regressão comercial com 14 aprovados, incluindo Excel e cascata de VIRTUA. |
 | Suíte final | `mvn -o -B package` em cópia temporária de pom.xml e src. 125 aprovados, 0 falhos e 0 ignorados. Compilação Java 21 e JAR concluídos. |
 | Inicialização | `exec:java` abriu o menu com caminhos temporários e encerrou pela opção 0. `ServicoVendasTest#menuPermiteAdministradorPrepararCatalogoEVendedorConfirmarVenda` demonstrou login, cadastros, venda, agendamento, consulta e Mudança de Tecnologia com dados fictícios. |
-| Alcance | Arquivos reais de clientes não foram usados como destino de escrita. Sem commit ou push. A máquina da apresentação e os layouts reais de parceiros não foram verificados. |
+| Alcance | Arquivos reais de clientes não foram usados como destino de escrita. A máquina da apresentação e os layouts reais de parceiros não foram verificados. |
 
 ## Continuação técnica — RN01, RN04 e RN08
 
@@ -91,6 +107,16 @@ o fluxo desta branch; os cenários afetados por novas integrações devem ser re
 
 Após integrar a `main` (`9df7ed1`), em 30/11/2026, a suíte completa foi repetida
 em cópia isolada: **179 testes, 0 falhas, 0 erros e 0 ignorados**.
+
+## P3-06 — Preparação da apresentação
+
+Em 30/11/2026, foram preparados [roteiro, matriz dos requisitos, riscos e checklist
+de ensaio](apresentacao/README.md), com divisão sugerida de falas. Os scripts de
+`scripts/apresentacao/` criam bases fictícias separadas para GUI e terminal em
+`apresentacao-local/`, ignorada pelo Git. O roteiro técnico foi executado com
+venda, revisão, estados, comissão, importação e reabertura; os 20 testes direcionados
+passaram, sem falhas, erros ou ignorados. O ensaio falado com a equipe e a execução
+na máquina da apresentação continuam pendentes, mantendo a P3-06 parcial.
 
 ## Requisitos acadêmicos
 

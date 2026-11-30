@@ -1,69 +1,62 @@
-# Decisões e pendências
+# Decisões técnicas
 
-## Persistência dos usuários — P0-03, 14/11/2026
+## Persistência em Excel
 
-- Implementada em `RepositorioUsuariosExcel`, com esquema explícito documentado em
-  [ESTRUTURA_DADOS.md](ESTRUTURA_DADOS.md), IDs preservados e reconstrução dos três perfis.
-- Reutilizada a infraestrutura POI de `PlanilhasIO`; adicionada gravação com backup
-  e troca exclusivamente atômica. A gravação anterior dos relatórios não foi alterada.
-- Leitura estrita na base de usuários: a rotina genérica de importação pode usar
-  outra aba e converter dados, comportamentos inadequados a identidades e perfis.
-- Atualização por ID, validação completa antes de gravar e preservação das outras
-  abas. Não existe recuperação automática a partir de arquivo inválido ou backup.
-- Escritas serializadas dentro da JVM; uso por um processo escritor de cada vez.
-  Coordenação entre processos e reserva concorrente de IDs permanecem pendentes.
-- Cadastro autorizado, geração de hashes, login e sessão continuam nas próximas
-  tarefas. Esta entrega não conclui RN08, RN09 ou histórico comercial.
+A aplicação usa uma base central, `dados/BASE_GERAL.xlsx`, com abas de usuários
+e dados comerciais. Os repositórios preservam os IDs e as outras abas ao atualizar
+um registro. O [esquema de dados](ESTRUTURA_DADOS.md) define cabeçalhos, tipos e vínculos.
 
-As decisões comerciais abaixo são históricas; em caso de conflito, prevalece a
-especificação vigente de regras de negócio.
+`PlanilhasIO.salvarComBackup` prepara e reabre um temporário, guarda os bytes
+anteriores em `<nome>.bak` e substitui a base por movimento atômico. A falha do
+backup impede a alteração da base. Se a troca final falhar, a versão anterior
+permanece disponível; base e backup podem conter a mesma versão válida.
+Não há substituição não atômica nem recuperação automática de uma base inválida.
 
-## Autorização da primeira entrega
+A leitura de usuários é estrita: não reutiliza a conversão genérica das planilhas
+de importação para reconstruir identidades. Cabeçalhos, tipos, perfis e duplicidades
+são validados antes de carregar ou gravar.
 
-A autenticação exige conta ativa. O serviço de autorização relê o cadastro
-para conferir ID, login, perfil e situação antes das operações protegidas.
+`RepositorioUsuariosExcel.listar()` reconstrói os três perfis com seus IDs.
+`salvar(Usuario)` insere ou atualiza pelo ID e não apaga as demais contas.
+`proximoId()` considera também contas inativas, mas não reserva o ID.
+
+As escritas dos repositórios são serializadas dentro da JVM. Deve haver um único
+processo escritor por base; a aplicação não coordena outra JVM nem edição externa
+no Excel. Restauração de backup e alterações de esquema exigem verificação manual.
+
+## Usuários e autorização
+
+`Senhas` usa PBKDF2WithHmacSHA256, com 600.000 iterações, salt aleatório de
+16 bytes e hash de 256 bits. A aba `USUARIOS` armazena o hash com o salt, sem
+senha em texto puro. Cadastro e autenticação passam por `ServicoAutenticacao`.
+
+`Usuario` concentra identidade e situação da conta. `Vendedor` acrescenta
+matrícula; `Apoio` e `Administrador` possuem capacidades específicas de revisão
+e administração. A capacidade do perfil não substitui a autorização no serviço.
+
+`ServicoAutorizacao` relê o cadastro para conferir ID, login, perfil e situação
+antes das operações protegidas.
 
 | Operação | Vendedor | Apoio | Administrador |
 |---|---|---|---|
 | Consultar vendas | Próprias | Toda a equipe | Toda a equipe |
 | Registrar e confirmar vendas | Próprias | Sem permissão | Permitido |
 | Cadastrar produtos e gerenciar usuários | Sem permissão | Sem permissão | Permitido |
+| Tratar planilhas da equipe | Sem permissão | Permitido | Permitido |
 
-O último Administrador ativo tem proteção contra desativação. Se outro
-Administrador estiver ativo, a autodesativação é permitida e encerra a sessão
-no terminal.
+O último administrador ativo não pode ser desativado. A autodesativação com
+outro administrador ativo encerra a sessão. Sugestões e pedidos do vendedor
+respeitam seu escopo. A revisão exige Apoio ou Administrador e bloqueia a decisão
+do próprio pedido pelo ID do solicitante.
 
-Para os fluxos comerciais seguintes, o Vendedor pode solicitar alterações nas
-próprias vendas. Apoio e Administrador têm escopo de toda a equipe para
-solicitar alterações, revisar pedidos de terceiros, cancelar e reativar.
-A revisão bloqueia pedidos do próprio usuário pelo ID. A criação de
-solicitações ainda precisa chamar a validação de escopo. A execução da
-revisão, do cancelamento e da reativação está prevista na P2-02 e na P2-03.
+## Identificação de contratos
 
-## Decisões confirmadas
-- Aplicação Java com primeira versão persistida em **uma planilha Excel central** (`BASE_GERAL.xlsx`, múltiplas abas); sem banco de dados nesta etapa.
-- Fontes: planilhas Excel/CSV exportadas de outros sistemas. Python existente continua independente; integração por arquivos.
-- Três perfis: Vendedor (sugere), Apoio (aprova/recusa e reativa), ADM (acesso completo e relatórios).
-- Número de contrato será identificador principal; possível necessidade de incluir empresa na chave.
-- Divergências passam por decisão manual, com histórico de usuário, data e motivo.
-- Produto principal: VIRTUA > TV > CHIP > FONE; seu estado determina o estado geral.
-- Estados: Cadastrada → Agendada → Instalada; cancelamento permitido em qualquer etapa; reativação Cancelada → Cadastrada.
-- VIRTUA cancelada cancela todos os itens ativos; TV cancelada cancela todos os ativos exceto VIRTUA; outros produtos cancelam apenas a si.
-- Reativação de cascata recupera apenas os itens efetivamente cancelados por aquela mesma ação; itens já cancelados ficam assim.
-- Valores importados são comissões de vendedores, não preços ao cliente.
-- VIRTUA e CHIP: comissões por plano/modalidade, independentes do combo; FONE: R$ 35; Mesh: R$ 15/unidade.
-- TV: sozinha R$ 89; com CHIP sem VIRTUA R$ 89; com VIRTUA R$ 119; com VIRTUA e ao menos outro produto R$ 139.
-- Mudança de Tecnologia: R$ 5 por operação; não conta como venda comercial; elegível desde cadastro, mas cancelamento retira elegibilidade.
-- Venda comercial: comissão elegível se instalada.
+O número normalizado é a chave global, independentemente da empresa. A empresa
+e o cliente são conferidos antes de criar vínculos. Contratos antigos homônimos
+continuam legíveis por ID, mas números ambíguos não recebem novos vínculos.
+Itens independentes conservam seus próprios IDs e quantidades.
 
-## Pontos a decidir antes da implementação
-- [ ] Número de contrato é único globalmente ou por empresa?
-- [ ] Identificação de itens repetidos do mesmo produto em um contrato.
-- [ ] Contratos com somente Wi-Fi Mesh (sem VIRTUA/TV/CHIP/FONE): qual principal?
-- [ ] Comissões de TV + FONE sem VIRTUA e combos sem VIRTUA com três ou mais produtos.
-- [ ] Tabela oficial de todos os planos VIRTUA/CHIP e sua vigência.
-- [ ] Comissão de produto secundário não instalado quando o principal está instalado.
-- [ ] Políticas para pagamentos já realizados e posterior cancelamento/estorno.
-- [ ] Efeito de alterações posteriores sobre reativação de grupos antigos.
-- [ ] Modelo de autenticação sem expor senhas no Excel; preferir credenciais com hash e acesso restrito.
-- [ ] Concorrência entre processos na atualização da planilha central; backup e gravação atômica de usuários já implementados na P0-03.
+O mapeamento de identificadores externos de itens e as políticas comerciais
+ainda abertas estão em [Decisões comerciais pendentes](../DECISOES_COMERCIAIS_PENDENTES.md).
+
+Os resultados de validação estão na [auditoria](../AUDITORIA_FINAL.md).
