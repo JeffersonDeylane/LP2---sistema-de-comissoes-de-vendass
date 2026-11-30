@@ -14,7 +14,7 @@
 
 - [ ] Confirmar tempo disponível e modalidade com o professor; o PDF não fixa minutos.
 - [ ] Confirmar a divisão de falas e os nomes completos/matrículas dos integrantes.
-- [ ] Resolver com o professor se desativação atende a remoção exigida no CRUD.
+- [ ] Demonstrar a exclusão confirmada de uma conta nova sem vínculos e conferir a remoção após reabrir.
 - [ ] Confirmar fonte dos identificadores de itens externos e demais decisões em aberto, sem inventar regras.
 - [ ] Rodar preparar.ps1 no computador que será usado para apresentar.
 - [ ] Conferir JDK 21 ou superior, Maven, dependências disponíveis e ambiente gráfico.

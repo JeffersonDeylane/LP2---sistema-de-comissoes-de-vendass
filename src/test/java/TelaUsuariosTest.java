@@ -1,6 +1,7 @@
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
+import java.awt.Window;
 import java.beans.PropertyChangeListener;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,12 +12,15 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPasswordField;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -144,6 +148,72 @@ public class TelaUsuariosTest {
         assertTrue(new RepositorioUsuariosExcel(arquivo).listar().get(1).isAtivo());
     }
 
+    @Test public void cancelaExclusaoSemAlterarBaseNemTabela() throws Exception {
+        byte[] anterior = Files.readAllBytes(arquivo);
+        aguardar(() -> { selecionar(2); responderExclusao("Cancelar"); });
+        assertArrayEquals(anterior, Files.readAllBytes(arquivo));
+        SwingUtilities.invokeAndWait(() -> assertEquals(2, tabela.getRowCount()));
+    }
+
+    @Test public void excluiUsuarioAposConfirmacaoEAtualizaTabela() throws Exception {
+        aguardar(() -> {
+            selecionar(2);
+            responderExclusao("Excluir");
+            assertFalse(botao("Excluir").isEnabled());
+            assertFalse(botao("Atualizar").isEnabled());
+        });
+        assertEquals(1, new RepositorioUsuariosExcel(arquivo).listar().size());
+        assertEquals(3, new RepositorioUsuariosExcel(arquivo).proximoId());
+        SwingUtilities.invokeAndWait(() -> {
+            assertEquals(1, tabela.getRowCount());
+            assertEquals("Usuário excluído.", mensagem.getText());
+            assertFalse(botao("Excluir").isEnabled());
+        });
+    }
+
+    @Test public void naoOfereceExclusaoDaPropriaConta() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            selecionar(1);
+            assertFalse(botao("Excluir").isEnabled());
+            selecionar(2);
+            assertTrue(botao("Excluir").isEnabled());
+        });
+    }
+
+    @Test public void vinculoImpedeExclusaoEExibeOrientacaoParaDesativar() throws Exception {
+        new ServicoMudancaTecnologia(repositorio).cadastrar(administrador, 2);
+        byte[] anterior = Files.readAllBytes(arquivo);
+        aguardar(() -> { selecionar(2); responderExclusao("Excluir"); });
+        assertArrayEquals(anterior, Files.readAllBytes(arquivo));
+        SwingUtilities.invokeAndWait(() -> {
+            assertEquals(2, tabela.getRowCount());
+            assertTrue(mensagem.getText().contains("Desative a conta"));
+            assertTrue(botao("Excluir").isEnabled());
+        });
+    }
+
+    @Test public void falhaNoBackupNaoConfirmaExclusaoEPermiteTentarNovamente() throws Exception {
+        Path backup = arquivo.resolveSibling("base.xlsx.bak");
+        Files.delete(backup);
+        Files.createDirectory(backup);
+        byte[] anterior = Files.readAllBytes(arquivo);
+        aguardar(() -> { selecionar(2); responderExclusao("Excluir"); });
+        verificarErroDeArquivo();
+        assertArrayEquals(anterior, Files.readAllBytes(arquivo));
+        SwingUtilities.invokeAndWait(() -> assertEquals(2, tabela.getRowCount()));
+        Files.delete(backup);
+        aguardar(() -> responderExclusao("Excluir"));
+        assertEquals(1, repositorio.listar().size());
+    }
+
+    @Test public void administradorDesativadoAposAbrirTelaNaoConsegueExcluir() throws Exception {
+        repositorio.salvar(new Administrador(1, "Administrador", "admin", "hash admin", false));
+        byte[] anterior = Files.readAllBytes(arquivo);
+        aguardar(() -> { selecionar(2); responderExclusao("Excluir"); });
+        assertArrayEquals(anterior, Files.readAllBytes(arquivo));
+        SwingUtilities.invokeAndWait(() -> assertTrue(mensagem.getText().contains("Usuário inativo")));
+    }
+
     @Test public void loginDuplicadoNaoExibeSucessoNemGrava() throws Exception {
         byte[] antes = Files.readAllBytes(arquivo);
         aguardar(() -> { preencherCadastro("APOIO", " ADMIN "); botao("Salvar").doClick(); });
@@ -221,6 +291,26 @@ public class TelaUsuariosTest {
         assertFalse(repositorio.listar().get(0).isAtivo());
         assertEquals(1, saidas.get());
         SwingUtilities.invokeAndWait(() -> assertFalse(tela.isDisplayable()));
+    }
+
+    private void responderExclusao(String escolha) {
+        Timer resposta = new Timer(100, evento -> {
+            for (Window janela : Window.getWindows()) {
+                if (janela instanceof JDialog dialogo && dialogo.isShowing()
+                        && dialogo.getTitle().equals("Excluir usuário")) {
+                    componentes(dialogo.getContentPane()).stream().filter(JOptionPane.class::isInstance)
+                        .map(JOptionPane.class::cast).findFirst().orElseThrow().setValue(escolha);
+                    ((Timer) evento.getSource()).stop();
+                    return;
+                }
+            }
+        });
+        resposta.start();
+        try {
+            botao("Excluir").doClick();
+        } finally {
+            resposta.stop();
+        }
     }
 
     private void preencherCadastro(String perfil, String login) {

@@ -23,6 +23,7 @@ Abra `abrir.ps1 gui` e faça:
 | Desativar a conta nova | Explicar que é desativação, não exclusão física. |
 | Sair e tentar entrar com `apoio.novo` / `Nova123!` | Conta inativa não autentica. Entrar novamente como administrador. |
 | Fechar e reabrir a GUI; entrar como administrador | Conta nova e situação recuperadas. |
+| Selecionar `apoio.novo`, clicar em Excluir e confirmar | A conta sem vínculos é removida da base e da tabela. Reabrir para conferir. |
 
 Mostre `Usuario`, `Vendedor`, `Apoio` e `Administrador` no código: estado encapsulado,
 matrícula do vendedor e capacidades específicas. Mostre a passagem de `TelaUsuarios`
@@ -123,5 +124,5 @@ Finalizem indicando o que está demonstrado e as decisões comerciais ainda aber
 - Por que aprovação, cálculo, elegibilidade e pagamento não são sinônimos?
 - Como uma falha de gravação evita decisão salva com histórico incompleto?
 
-Antes da apresentação, confirmem a aceitação da desativação como remoção lógica
-para o CRUD solicitado. O sistema não oferece exclusão física pelo terminal.
+A exclusão também está disponível na opção 24 do terminal. Contas com vínculos
+comerciais ou de histórico devem ser desativadas para preservar as referências.

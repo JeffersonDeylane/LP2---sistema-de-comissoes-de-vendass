@@ -36,7 +36,14 @@ correspondente, mantendo posições, definições da aba e demais abas. Alteraç
 somente em memória não são persistidas até chamar `salvar`. `proximoId()` calcula
 o maior ID persistido mais um, incluindo
 inativos; não usa tamanho da lista e não reinicia ao recriar o repositório.
-Esgotamento do intervalo é um erro. Não há exclusão de usuários nesta API.
+Esgotamento do intervalo é um erro. Após a primeira exclusão, o nome definido
+`ULTIMO_ID_USUARIO` guarda o maior ID já utilizado, sem mudar as sete colunas.
+`proximoId()` também considera esse valor para não reaproveitar IDs excluídos.
+
+`ServicoUsuarios.excluir` exige administrador ativo, impede excluir a própria
+conta ou o último administrador ativo e recusa usuários com vínculos comerciais
+ou de histórico. A exclusão remove a linha de `USUARIOS`, preserva as demais
+linhas e abas e usa a mesma gravação com backup. O backup conserva a versão anterior.
 
 Arquivo inexistente corresponde a uma base inicial vazia, criada apenas no
 primeiro salvamento. Arquivo existente vazio/corrompido, aba ausente, cabeçalho

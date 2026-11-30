@@ -25,6 +25,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
@@ -140,6 +141,97 @@ public class RepositorioUsuariosExcelTest {
     public void esgotamentoDeIdsNaoProvocaRetornoAoInicio() {
         repositorio.salvar(vendedor(Integer.MAX_VALUE));
         assertThrows(PersistenciaUsuariosException.class, () -> repositorio.proximoId());
+    }
+
+    @Test
+    public void excluiRegistroPreservandoOutrosUsuariosAbasEBackup() throws Exception {
+        repositorio.salvar(vendedor(42));
+        repositorio.salvar(vendedor(73));
+        repositorio.salvar(vendedor(105));
+        alterarPlanilha(planilha -> {
+            var outra = planilha.createSheet("OUTRA_ABA");
+            outra.createRow(0).createCell(0).setCellFormula("USUARIOS!A4+1");
+            var nome = planilha.createName();
+            nome.setNameName("IDENTIFICADOR_PRESERVADO");
+            nome.setRefersToFormula("USUARIOS!$A$4");
+        });
+        byte[] anterior = Files.readAllBytes(arquivo);
+
+        repositorio.excluir(73);
+
+        List<Usuario> usuarios = new RepositorioUsuariosExcel(arquivo).listar();
+        assertEquals(List.of(42, 105), usuarios.stream().map(Usuario::getId).toList());
+        verificarUsuario(vendedor(42), usuarios.get(0));
+        verificarUsuario(vendedor(105), usuarios.get(1));
+        assertArrayEquals(anterior, Files.readAllBytes(backup()));
+        try (var entrada = Files.newInputStream(arquivo); var planilha = new XSSFWorkbook(entrada)) {
+            assertNull(planilha.getSheet("USUARIOS").getRow(2));
+            assertEquals(105, (int) planilha.getSheet("USUARIOS").getRow(3).getCell(0).getNumericCellValue());
+            assertEquals("USUARIOS!A4+1", planilha.getSheet("OUTRA_ABA").getRow(0).getCell(0).getCellFormula());
+            assertEquals("USUARIOS!$A$4", planilha.getName("IDENTIFICADOR_PRESERVADO").getRefersToFormula());
+        }
+        verificarAusenciaDeTemporarios();
+    }
+
+    @Test
+    public void naoReutilizaIdsExcluidosMesmoDepoisDeReabrirBaseVazia() {
+        repositorio.salvar(vendedor(42));
+        repositorio.excluir(42);
+        var reaberto = new RepositorioUsuariosExcel(arquivo);
+        assertTrue(reaberto.listar().isEmpty());
+        assertEquals(43, reaberto.proximoId());
+        reaberto.salvar(vendedor(43));
+        reaberto.excluir(43);
+        assertEquals(44, new RepositorioUsuariosExcel(arquivo).proximoId());
+    }
+
+    @Test
+    public void excluirMaiorIdNaoRemoveEsgotamentoDaSequencia() {
+        repositorio.salvar(vendedor(Integer.MAX_VALUE));
+        repositorio.excluir(Integer.MAX_VALUE);
+        assertThrows(PersistenciaUsuariosException.class,
+            () -> new RepositorioUsuariosExcel(arquivo).proximoId());
+    }
+
+    @Test
+    public void exclusaoDeIdInvalidoOuAusenteNaoAlteraBaseNemBackup() throws Exception {
+        repositorio.salvar(vendedor(42));
+        repositorio.salvar(vendedor(73));
+        byte[] anterior = Files.readAllBytes(arquivo);
+        byte[] backupAnterior = Files.readAllBytes(backup());
+        assertThrows(IllegalArgumentException.class, () -> repositorio.excluir(0));
+        assertThrows(IllegalArgumentException.class, () -> repositorio.excluir(99));
+        assertArrayEquals(anterior, Files.readAllBytes(arquivo));
+        assertArrayEquals(backupAnterior, Files.readAllBytes(backup()));
+        verificarAusenciaDeTemporarios();
+    }
+
+    @Test
+    public void falhaNoBackupImpedeExclusaoEPermiteNovaTentativa() throws Exception {
+        repositorio.salvar(vendedor(42));
+        Files.createDirectory(backup());
+        byte[] anterior = Files.readAllBytes(arquivo);
+        assertThrows(PersistenciaUsuariosException.class, () -> repositorio.excluir(42));
+        assertArrayEquals(anterior, Files.readAllBytes(arquivo));
+        assertEquals(1, repositorio.listar().size());
+        verificarAusenciaDeTemporarios();
+        Files.delete(backup());
+        repositorio.excluir(42);
+        assertTrue(repositorio.listar().isEmpty());
+        assertArrayEquals(anterior, Files.readAllBytes(backup()));
+    }
+
+    @Test
+    public void controleDeIdsInvalidoImpedeGravacaoEExclusao() throws Exception {
+        repositorio.salvar(vendedor(42));
+        repositorio.salvar(vendedor(73));
+        repositorio.excluir(73);
+        alterarPlanilha(planilha -> planilha.getName("ULTIMO_ID_USUARIO").setRefersToFormula("-1"));
+        byte[] anterior = Files.readAllBytes(arquivo);
+        assertThrows(PersistenciaUsuariosException.class, () -> repositorio.proximoId());
+        assertThrows(PersistenciaUsuariosException.class, () -> repositorio.salvar(vendedor(74)));
+        assertThrows(PersistenciaUsuariosException.class, () -> repositorio.excluir(42));
+        assertArrayEquals(anterior, Files.readAllBytes(arquivo));
     }
 
     @Test

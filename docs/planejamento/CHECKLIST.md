@@ -22,7 +22,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 | P0-04 | [x] faby | Registrar clientes, produtos, contratos e vendas pelo terminal. O fluxo atual aceita contrato opcional, grava múltiplos itens, exige itens para confirmar e guarda preços e totais da venda. A consulta do vendedor retorna apenas suas vendas. | 01, 03, 06, 07 |
 | P0-05 | [x] jefferson | Processar RDT/VNA em Excel/CSV, cruzar com a base Claro quando disponível e gerar analíticos e o consolidado `dados/exportacao/vendas.xlsx`. | 05, 06 |
 | P0-06 | [x] | Serviços revalidam conta e escopo. Pedidos de terceiros, último ADM e relatórios da equipe protegidos. Opção 3 exige Apoio/ADM. | RN02 |
-| P0-07 | [x] Marcone e Fael | Cadastro, listagem, edição de nome e login e alteração de situação pelo terminal, com autorização administrativa e persistência em Excel. O último administrador ativo é protegido. [Testes](../../src/test/java/ServicoUsuariosTest.java) · [Roteiro](../apresentacao/ROTEIRO.md) | RN02 · 09 |
+| P0-07 | [x] Marcone e Fael | Cadastro, listagem, edição de nome e login, alteração de situação e exclusão confirmada de usuários sem vínculos pelo terminal, com autorização administrativa e persistência em Excel. A própria conta e o último administrador ativo são protegidos contra exclusão. [Testes](../../src/test/java/ServicoUsuariosTest.java) · [Roteiro](../apresentacao/ROTEIRO.md) | RN02 · 09 |
 
 ## P1 — Contratos, itens, estados e persistência
 
@@ -65,7 +65,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 |---|:---:|---|---|
 | GUI-01 | [x] Marcone | Tela básica de login em Swing com senha oculta e `ServicoAutenticacao`. [Uso](../../README.md#tela-de-login--gui-01) · [Testes](../../src/test/java/TelaLoginTest.java). | P0-02 |
 | GUI-02 | [x] Marcone | Janela principal com nome, perfil, páginas de navegação por permissão e logout com retorno ao login limpo. As operações das áreas ainda dependem das próximas telas. [Uso](../../README.md#janela-principal--gui-02) · [Testes](../../src/test/java/TelaPrincipalTest.java). | GUI-01 |
-| GUI-03 | [x] Marcone | Gestão de usuários em Swing com listagem, cadastro, edição e situação. | GUI-02, P0-07 |
+| GUI-03 | [x] Marcone | Gestão de usuários em Swing com listagem, cadastro, edição, situação e exclusão confirmada de contas sem vínculos. | GUI-02, P0-07 |
 | GUI-04 | [x] Marcone | Validação e tratamento de falhas na gestão e no login. Leituras e gravações em segundo plano. | GUI-03 |
 | GUI-05 | [x] Marcone | Demonstração dos perfis, gestão administrativa e reabertura. [Roteiro](GUI-05_DEMONSTRACAO.md). | GUI-04 |
 
@@ -77,7 +77,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 | P3-02 | [~] | Cenários confirmados testados. Tabelas e exceções indefinidas registradas na matriz. | Auditoria final |
 | P3-03 | [x] Marcone | Fluxo vigente validado com reinício em três processos Java, recuperação dos dados e reativação. Testes comerciais cobrem base corrompida, cabeçalhos e dados inválidos, referências quebradas, bloqueio, somente leitura e falhas de gravação, preservando base, backup e outras abas. [Evidências](../AUDITORIA_FINAL.md#p3-03--persistência-e-reabertura). | Auditoria final |
 | P3-04 | [x] | README, status, esquema e UML da execução atual revisados. | Auditoria final |
-| P3-05 | [x] | Mantidas 22 operações e 11 além do CRUD. Opção 14 desativa conta sem removê-la. Não há exclusão física no terminal. Opções 15, 20, 22 e 23 cobrem a integração RDT/VNA. | Auditoria final · ImportacaoParceirosTest |
+| P3-05 | [x] | 23 operações e 11 além do CRUD. Opção 14 altera a situação; opção 24 exclui usuários sem vínculos, com confirmação e proteção da própria conta e do último administrador ativo. Opções 15, 20, 22 e 23 cobrem a integração RDT/VNA. | Auditoria final · ImportacaoParceirosTest · ServicoUsuariosTest |
 | P3-06 | [~] | [Roteiro, matriz e checklist de ensaio](../apresentacao/README.md) preparados, com divisão sugerida de falas e scripts de demonstração isolada. Faltam confirmar as falas com a equipe e ensaiar na máquina da apresentação, incluindo operações, UML, regras, dois polimorfismos e cinco riscos. | P3-05 |
 | P3-07 | [ ] | Conferir nomes, matrículas, link do repositório e contribuições. Gerar ZIP sem dados reais ou segredos, testar a execução a partir do pacote e designar um integrante para o envio no SIGAA. Registrar envio e apresentação. | P3-06 |
 
