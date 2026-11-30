@@ -43,6 +43,8 @@ revisão, do cancelamento e da reativação está prevista na P2-02 e na P2-03.
 ## Decisões confirmadas
 - Aplicação Java com primeira versão persistida em **uma planilha Excel central** (`BASE_GERAL.xlsx`, múltiplas abas); sem banco de dados nesta etapa.
 - Fontes: planilhas Excel/CSV exportadas de outros sistemas. Python existente continua independente; integração por arquivos.
+- Carga histórica de estado somente por exportação oficial com `ITEM_ID` da base e `STATUS` explícito; não inferir estado de `DataInstalacao` ou indicadores.
+- Vendas avulsas não participam do ciclo por item nem da elegibilidade operacional; mantêm apenas rascunho/confirmação da venda.
 - Três perfis: Vendedor (sugere), Apoio (aprova/recusa e reativa), ADM (acesso completo e relatórios).
 - Número de contrato será identificador principal; possível necessidade de incluir empresa na chave.
 - Divergências passam por decisão manual, com histórico de usuário, data e motivo.

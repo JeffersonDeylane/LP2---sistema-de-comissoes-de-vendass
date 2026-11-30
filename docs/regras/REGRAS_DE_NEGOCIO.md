@@ -26,7 +26,7 @@ Um contrato reúne vários itens (por exemplo, VIRTUA, TV, CHIP, FONE ou Wi-Fi M
 
 Estados: CADASTRADA, AGENDADA, INSTALADA e CANCELADA. Fluxo normal: CADASTRADA → AGENDADA → INSTALADA. Pode cancelar a partir de qualquer um dos três estados não cancelados; reativar retorna a CADASTRADA. Apoio/ADM reativa; Vendedor solicita.
 
-**Estado no código:** Carga histórica explícita para itens confirmados vinculados. Após a carga, divergências passam pela revisão e pelas transições normais. Estados sem fonte explícita e vendas avulsas permanecem pendentes.
+**Estado no código:** Carga histórica somente de exportação oficial com `ITEM_ID` e `STATUS` explícito, para itens confirmados vinculados; nenhum campo indireto é convertido em estado. Após a carga, divergências passam pela revisão e pelas transições normais. Vendas avulsas ficam fora do ciclo por item e da elegibilidade operacional.
 
 ## RN05 — Produto principal e status geral
 

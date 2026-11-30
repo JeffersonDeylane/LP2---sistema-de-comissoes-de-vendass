@@ -25,7 +25,7 @@
 
 A importação reaproveita `TratadorAnalitico#tratarParaRevisao`. O processamento analítico da opção 3 continua separado da gravação de contratos. Na opção 20, Apoio e ADM podem confirmar a carga inicial explícita para itens sem eventos. Uma alteração posterior exige aprovação, versão do estado vigente e a transição operacional correspondente. Um cancelamento histórico inicial tem grupo individual, pois o analítico não informa quais itens foram afetados pelo mesmo cancelamento.
 
-Permanece necessário confirmar a chave por empresa, o mapeamento de clientes sem correspondência local, a identificação de itens externos quando não há ITEM_ID e a fonte autorizada para estados nos analíticos sem STATUS. Permanecem abertas as políticas de vendas avulsas e apurações fechadas. As políticas de comissão e elegibilidade ficaram fora desta rodada.
+Os analíticos RDT/VNA atualmente inspecionados não trazem estado explícito nem `ITEM_ID`; não são fonte de carga histórica. A política confirmada exige exportação oficial com `ITEM_ID` local e `STATUS`, e não infere estado de `DataInstalacao` ou indicadores. Vendas avulsas ficam fora do ciclo por item e da elegibilidade operacional. Permanecem abertas a identificação de itens externos sem `ITEM_ID`, as políticas de apuração fechada, comissão e elegibilidade.
 
 ## Continuação técnica — comissões, apuração e conciliação
 
@@ -76,7 +76,7 @@ A integração local combina GUI-03 a GUI-05 da main remota (`7d2c264`) e P1-01/
 | RN01 | PARCIAL | `ServicoImportacao#importar`, `#revisar`, `ComissaoImportada` | RDT/VNA, aprovação e recusa de comissão, conflitos de empresa, reimportação e reabertura | De-para externo e vínculos que exigem conciliação manual |
 | RN02 | OK | `ServicoAutorizacao#exigirContaAtiva`, `ServicoUsuarios#alterarSituacao`, `ServicoImportacao#exigirEscopo` | ServicoAutenticacaoTest, ServicoUsuariosTest, ServicoAutorizacaoTest e pedido de reativação | — |
 | RN03 | OK | `ServicoVendas#criarRascunho`, `RepositorioVendasExcel#listarVendas`, `Main#listarVendas` | Venda multi-item, persistência e terminal | Catálogo integral de comissão tratado em RN06 |
-| RN04 | PARCIAL | `ServicoImportacao#prepararEstados`, `StatusVenda#permite` e `ServicoCancelamento#prepararTransicao` | Carga explícita, reabertura, rejeição de estado desconhecido, transição inválida, pedido obsoleto e aprovação no terminal | Fonte de estado dos analíticos originais e ciclo das vendas avulsas |
+| RN04 | PARCIAL | `ServicoImportacao#prepararEstados`, `StatusVenda#permite` e `ServicoCancelamento#prepararTransicao` | Fonte oficial com `ITEM_ID` e `STATUS` explícito; rejeição de inferência, carga explícita, reabertura, transição inválida, pedido obsoleto; avulsas excluídas do ciclo | Obter e conciliar exportação oficial de estados |
 | RN05 | OK | `SeletorProdutoPrincipal#selecionar`, `ServicoCancelamento#estadoContrato` | VIRTUA instalada preservada ao cancelar TV | Critério de empate e contrato só com adicionais a confirmar |
 | RN06 | PARCIAL | `CalculadoraComissao#calcular`, `ServicoImportacao#prepararComissoes`, `ApuracaoFechada` | Valores conhecidos preservados, importação e aprovação separadas, fotografia imutável | Planos, combos, vigência e precedência para fechamento |
 | RN07 | BLOQUEADO | `ServicoImportacao#revisar` exige decisão, motivo e revalida invariantes | Revisão sem permissão bloqueada e alterações autorizadas | Definir exceções permitidas e autoridades. A aprovação normal permanece disponível |
