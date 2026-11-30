@@ -7,10 +7,12 @@ public final class SeletorProdutoPrincipal {
     private SeletorProdutoPrincipal() {}
 
     public static Optional<ItemVenda> selecionar(List<ItemVenda> itens) {
-        Optional<ItemVenda> candidato = itens.stream().filter(item -> tipo(item) != TipoProduto.OUTRO)
-            .min(Comparator.comparing(SeletorProdutoPrincipal::tipo));
-        return candidato.filter(principal -> itens.stream().filter(item -> tipo(item) == tipo(principal))
-            .limit(2).count() == 1);
+        if (itens == null || itens.isEmpty()) return Optional.empty();
+        return itens.stream()
+            .filter(java.util.Objects::nonNull)
+            .min(Comparator
+                .comparing(SeletorProdutoPrincipal::tipo)
+                .thenComparingInt(ItemVenda::getId));
     }
 
     static boolean cancelaCom(ItemVenda origem, ItemVenda outro) {

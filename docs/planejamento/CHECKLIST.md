@@ -31,7 +31,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 | P1-01 | [x] | Número identificado pela combinação empresa/número; itens repetidos do mesmo produto usam IDs próprios de item. Zeros à esquerda são preservados no Excel e nas importações. **RN01, RN03 · 05, 07, 08** | — |
 | P1-02 | [x] | Venda e contrato preservam vínculos, itens e quantidades. Opção 11 separa as contagens e resume produtos repetidos por contrato. Opção 15 consulta estado e comissão por item. | RN03 |
 | P1-03 | [x] | Carga inicial explícita de arquivo oficial com `ITEM_ID` e `STATUS`; não inferir estado por `DataInstalacao`. Transições posteriores seguem revisão e ciclo normal. Vendas avulsas ficam fora do ciclo por item e da elegibilidade operacional. | RN04 |
-| P1-04 | [~] | Prioridade e estado geral implementados em SeletorProdutoPrincipal. Empates e somente adicionais dependem de decisão. | RN05 |
+| P1-04 | [x] | Prioridade e estado geral implementados em SeletorProdutoPrincipal. Empate pelo menor ITEM_ID e somente adicionais pelo mesmo critério. | RN05 |
 | P1-05 | [x] | RepositorioVendasExcel atende o fluxo vigente com integridade referencial, backup e troca atômica. Um processo escritor. | RN03 · RN08 |
 | P1-06 | [~] | Trilha ampliada com revisões de comissão e fotografias de apurações fechadas. Fechamento operacional depende de decisão. | RN08 |
 

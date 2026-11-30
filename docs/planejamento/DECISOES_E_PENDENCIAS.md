@@ -61,7 +61,7 @@ revisão, do cancelamento e da reativação está prevista na P2-02 e na P2-03.
 ## Pontos a decidir antes da implementação
 - [x] Número de contrato é único pela combinação `EMPRESA_ID + NUMERO`; bases antigas sem empresa usam chave vazia.
 - [x] Itens repetidos do mesmo produto são separados por `ItemVenda.id`; o `produtoId` identifica a natureza e a quantidade não cria nova combinação de contrato.
-- [ ] Contratos com somente Wi-Fi Mesh (sem VIRTUA/TV/CHIP/FONE): qual principal?
+- [x] Contratos com somente adicionais: o adicional com menor ITEM_ID é o principal.
 - [ ] Comissões de TV + FONE sem VIRTUA e combos sem VIRTUA com três ou mais produtos.
 - [ ] Tabela oficial de todos os planos VIRTUA/CHIP e sua vigência.
 - [ ] Comissão de produto secundário não instalado quando o principal está instalado.

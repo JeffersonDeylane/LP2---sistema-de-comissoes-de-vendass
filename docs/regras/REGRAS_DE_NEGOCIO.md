@@ -30,9 +30,9 @@ Estados: CADASTRADA, AGENDADA, INSTALADA e CANCELADA. Fluxo normal: CADASTRADA �
 
 ## RN05 — Produto principal e status geral
 
-O principal é escolhido por prioridade VIRTUA > TV > CHIP > FONE, e seu estado define o estado geral do contrato. Faltam decisões para contratos só com adicionais e para produtos de mesma prioridade.
+O principal é escolhido por prioridade VIRTUA > TV > CHIP > FONE, e seu estado define o estado geral do contrato. Entre itens da mesma prioridade, o menor `ITEM_ID` define o principal. Quando não há nenhum dos quatro produtos, o adicional com menor `ITEM_ID` é o principal.
 
-**Estado no código:** Prioridade aplicada e estado geral derivado do principal. Critérios para empates e somente adicionais pendentes.
+**Estado no código:** Prioridade aplicada, desempate pelo menor `ITEM_ID` e estado geral derivado do principal, inclusive em contratos somente com adicionais.
 
 ## RN06 — Comissões dos vendedores
 
