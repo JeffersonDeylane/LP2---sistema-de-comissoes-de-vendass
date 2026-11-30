@@ -14,7 +14,7 @@ public final class NormalizadorContrato {
         return s.trim().replaceFirst("^(\\d+)\\.0+$", "$1");
     }
 
-    static String normalizarCelula(Cell celula, DataFormatter formatador) {
+    public static String normalizarCelula(Cell celula, DataFormatter formatador) {
         if (celula == null) return "";
         CellType tipo = celula.getCellType() == CellType.FORMULA
             ? celula.getCachedFormulaResultType() : celula.getCellType();

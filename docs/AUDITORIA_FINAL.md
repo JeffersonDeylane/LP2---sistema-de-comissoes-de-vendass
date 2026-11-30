@@ -89,6 +89,9 @@ memória; a recuperação conferida abrange os cadastros e as origens persistido
 sem afirmar que o resumo completo de cada lote é armazenado. A validação cobre
 o fluxo desta branch; os cenários afetados por novas integrações devem ser repetidos.
 
+Após integrar a `main` (`9df7ed1`), em 30/11/2026, a suíte completa foi repetida
+em cópia isolada: **179 testes, 0 falhas, 0 erros e 0 ignorados**.
+
 ## Requisitos acadêmicos
 
 | ID | Status | Evidência classe#método | Teste | Pendência |

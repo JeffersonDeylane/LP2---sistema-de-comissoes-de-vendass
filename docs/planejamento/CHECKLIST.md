@@ -28,7 +28,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 
 | ID | Estado | Entrega e critério de conclusão | Depende de |
 |---|:---:|---|---|
-| P1-01 | [ ] | Definir se o número identifica o contrato globalmente ou por empresa e como identificar itens repetidos no mesmo contrato. Preservar zeros à esquerda na leitura e gravação. **RN01, RN03 · 05, 07, 08** | — |
+| P1-01 | [~] | Chave global confirmada no cadastro, na consulta e na importação. O mesmo número identifica um único contrato, independentemente da empresa. Zeros à esquerda preservados. Homônimos legados e vínculos externos ambíguos seguem para revisão. Itens independentes conservam ID e quantidade próprios. Falta confirmar o mapeamento de itens externos. **RN01, RN03** | [Evidências](../AUDITORIA_FINAL.md#p1-01--identificação-de-contratos-e-itens) |
 | P1-02 | [x] | Venda e contrato preservam vínculos, itens e quantidades. Opção 11 separa as contagens e resume produtos repetidos por contrato. Opção 15 consulta estado e comissão por item. | RN03 |
 | P1-03 | [~] | Carga inicial explícita separada das transições e persistida para itens vinculados. Analíticos sem estado explícito e ciclo de avulsas pendentes. | RN04 |
 | P1-04 | [~] | Prioridade e estado geral implementados em SeletorProdutoPrincipal. Empates e somente adicionais dependem de decisão. | RN05 |

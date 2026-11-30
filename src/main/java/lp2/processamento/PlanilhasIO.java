@@ -59,7 +59,7 @@ public final class PlanilhasIO {
                 Cell cell = row.getCell(i);
                 String coluna = colunas.get(i);
                 Object valor = switch (coluna.toUpperCase(Locale.ROOT)) {
-                    case "CONTRATO", "NR_CONTRATO", "CONTRATO_NET" ->
+                    case "CONTRATO", "NUMERO", "NR_CONTRATO", "CONTRATO_NET", "EMPRESA_ID" ->
                         NormalizadorContrato.normalizarCelula(cell, formatador);
                     default -> valorCelula(cell, formatador);
                 };
