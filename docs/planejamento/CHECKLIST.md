@@ -1,7 +1,7 @@
 # Sistema de vendas · Checklist da equipe
 
 **Jefferson · Marcone · Faby**
-**Atualizado em 29/11/2026** · Auditoria técnica da Unidade 03
+**Atualizado em 30/11/2026** · Auditoria técnica da Unidade 03
 
 Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tarefa, registre o commit, teste ou demonstração correspondente.
 
@@ -64,10 +64,11 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 | ID | Estado | Entrega e critério de conclusão | Depende de |
 |---|:---:|---|---|
 | GUI-01 | [x] Marcone | Tela básica de login em Swing com senha oculta e `ServicoAutenticacao`. [Uso](../../README.md#tela-de-login--gui-01) · [Testes](../../src/test/java/TelaLoginTest.java). | P0-02 |
-| GUI-02 | [x] Marcone | Janela principal com nome, perfil, páginas de navegação por permissão e logout com retorno ao login limpo. As operações das áreas ainda dependem das próximas telas. [Uso](../../README.md#janela-principal--gui-02) · [Testes](../../src/test/java/TelaPrincipalTest.java). | GUI-01 |
+| GUI-02 | [x] Marcone | Janela principal com nome, perfil, navegação por permissão e logout com retorno ao login limpo. Áreas comerciais ligadas aos serviços. [Uso](../../README.md#janela-principal--gui-02) · [Testes](../../src/test/java/TelaPrincipalTest.java). | GUI-01 |
 | GUI-03 | [x] Marcone | Gestão de usuários em Swing com listagem, cadastro, edição, situação e exclusão confirmada de contas sem vínculos. | GUI-02, P0-07 |
 | GUI-04 | [x] Marcone | Validação e tratamento de falhas na gestão e no login. Leituras e gravações em segundo plano. | GUI-03 |
 | GUI-05 | [x] Marcone | Demonstração dos perfis, gestão administrativa e reabertura. [Roteiro](GUI-05_DEMONSTRACAO.md). | GUI-04 |
+| GUI-06 | [x] Marcone | Fluxo comercial em Swing: cadastros, rascunho e confirmação de vendas, solicitações, revisão, estados e histórico, Mudanças de Tecnologia, relatórios, importação e processamento. Abertura por Iniciar.vbs, escolha de base e primeiro administrador sem terminal. Reutiliza as regras vigentes; decisões comerciais pendentes continuam nas tarefas P1/P2. [Uso](../../README.md#janela-principal--gui-02) · [Testes](../../src/test/java/FluxoComercialInterfaceTest.java). | GUI-05, serviços P1/P2 |
 
 ## P3 — Validação e entrega da Unidade 03
 
@@ -101,6 +102,7 @@ atribuição permanecem com responsável a escolher; revisores e prazos seguem a
 | Tela de login | GUI-01 | Marcone | A escolher | A definir |
 | Janela principal | GUI-02 | Marcone | A escolher | A definir |
 | Gestão e validação na interface gráfica | GUI-03 a GUI-05 | A escolher | A escolher | A definir |
+| Fluxo comercial na interface gráfica | GUI-06 | Marcone | A escolher | A definir |
 | Persistência e reabertura | P3-03 | Marcone | A escolher | A definir |
 | Validação e entrega | P3-01, P3-02 e P3-04 a P3-07 | A escolher | A escolher | A definir |
 

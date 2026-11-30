@@ -22,15 +22,22 @@ O serviço confere a conta persistida. Vendedor consulta as próprias vendas, su
 Entrar. A tecla Enter também envia o formulário. As mensagens aparecem na própria
 janela, sem ícones ou cores personalizados.
 
-Com JDK 21 ou superior configurado, execute na raiz do projeto:
+No Windows, abra **`Iniciar.vbs` com dois cliques**. O iniciador procura um JDK 21
+ou superior, compila em uma pasta isolada dentro de `target/interface` e abre o
+login sem precisar de terminal. Na primeira execução, o Maven pode baixar
+dependências. Se houver erro, uma janela informa o problema; o registro fica em
+`target/interface-inicializacao.log`.
+
+Para iniciar pelo terminal, a alternativa continua disponível:
 
 ```powershell
 & ".\FERRAMENTAS\apache-maven-3.10.0\bin\mvn.cmd" compile exec:java "-Dexec.mainClass=TelaLogin"
 ```
 
 A base padrão continua sendo `dados/BASE_GERAL.xlsx`. Para escolher outro arquivo,
-acrescente `"-Dexec.args=caminho/BASE_GERAL.xlsx"`. Use uma conta ativa já cadastrada;
-a tela não cria usuários nem modifica a planilha.
+acrescente `"-Dexec.args=caminho/BASE_GERAL.xlsx"` ou use **Escolher base** no login.
+**Primeiro acesso** permite cadastrar um administrador somente se a base estiver
+sem usuários. Uma base existente com contas não pode ser reinicializada por esse botão.
 
 A autenticação usa `ServicoAutenticacao` em segundo plano, com os campos
 desabilitados durante a tentativa. Senha incorreta, conta inativa e erro de leitura
@@ -45,12 +52,28 @@ usuário conectado. O menu abre uma página por vez:
 
 | Perfil | Páginas disponíveis |
 |---|---|
-| Vendedor | Início, Minha conta e Minhas vendas. |
-| Apoio | Início, Minha conta e Revisão. |
-| Administrador | Início, Minha conta, Vendas, Usuários, Revisão e Relatórios. |
+| Vendedor | Início, Minha conta, Cadastros, Minhas vendas, Solicitações, Mudanças de Tecnologia, Importação e Relatórios do perfil. |
+| Apoio | Início, Minha conta, Vendas da equipe, Revisão, Estados e histórico, Mudanças de Tecnologia, Importação, Relatórios do perfil e Processamento. |
+| Administrador | Todas as áreas, incluindo Usuários, cadastro de produtos e sincronização da exportação de vendas. |
 
 Minha conta mostra os dados da própria sessão, incluindo matrícula para vendedor.
-As páginas de vendas, revisão e relatórios reservam espaço de navegação. Administradores podem gerir contas pela página Usuários. Os serviços verificam as permissões de cada operação.
+As páginas executam as operações pelos serviços existentes, com leitura e gravação
+em segundo plano. Em **Cadastros**, registre clientes, produtos (ADM) e contratos.
+Em **Nova venda**, escolha cliente, contrato opcional, empresa, produtos e quantidades;
+salve o rascunho e confirme pela aba **Consultar vendas**. A confirmação também
+exporta para `exportacao/vendas.xlsx`, ao lado da base selecionada.
+
+**Solicitações/Revisão** permite propor alterações e aprovar ou recusar pedidos de
+terceiros com motivo. **Estados e histórico** consulta itens, comissões e eventos,
+altera estados e reativa pela origem. **Mudanças de Tecnologia** mantém essas operações
+separadas das vendas. **Relatórios** respeita o perfil, filtra pela data de cadastro
+(ou fechamento para fotografias) e permite salvar o texto.
+
+Em **Importação**, selecione Excel/CSV e acompanhe as pendências. **Processamento**
+permite escolher a pasta de trabalho, adicionar arquivos e a base complementar,
+processar e abrir os resultados. A substituição da saída exige confirmação.
+As regras de fechamento, pagamento e exceções comerciais ainda pendentes não são
+criadas pelas telas. Administradores continuam gerindo contas em **Usuários**.
 
 Sair da conta descarta o usuário da janela, fecha a tela principal e abre um novo
 login sem campos preenchidos. A nova tela reutiliza o serviço de autenticação e

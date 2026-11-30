@@ -11,6 +11,10 @@ public final class ServicoUsuarios {
         this.autorizacao = new ServicoAutorizacao(repositorio);
     }
 
+    RepositorioUsuariosExcel repositorio() {
+        return repositorio;
+    }
+
     public List<Usuario> listar(Usuario responsavel) {
         exigirAdministrador(responsavel);
         return repositorio.listar();

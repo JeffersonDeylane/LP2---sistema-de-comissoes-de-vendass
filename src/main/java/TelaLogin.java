@@ -8,6 +8,8 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JFileChooser;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextArea;
@@ -21,6 +23,8 @@ public final class TelaLogin extends JFrame {
     private final JTextField campoLogin = new JTextField(25);
     private final JPasswordField campoSenha = new JPasswordField(25);
     private final JButton botaoEntrar = new JButton("Entrar");
+    private final JButton botaoBase = new JButton("Escolher base");
+    private final JButton botaoInicial = new JButton("Primeiro acesso");
     private final JTextArea mensagem = new JTextArea(3, 25);
 
     public TelaLogin(ServicoAutenticacao autenticacao, ServicoUsuarios usuarios) {
@@ -51,6 +55,11 @@ public final class TelaLogin extends JFrame {
         JPanel rodape = new JPanel(new BorderLayout(0, 8));
         rodape.add(botaoEntrar, BorderLayout.NORTH);
         rodape.add(mensagem, BorderLayout.CENTER);
+        JPanel opcoes = new JPanel(new GridLayout(0, 1, 4, 4));
+        opcoes.add(new JLabel("Base: " + usuarios.repositorio().caminhoBase()));
+        opcoes.add(botaoBase);
+        opcoes.add(botaoInicial);
+        rodape.add(opcoes, BorderLayout.SOUTH);
 
         JPanel painel = new JPanel(new BorderLayout(0, 12));
         painel.setBorder(BorderFactory.createEmptyBorder(16, 16, 8, 16));
@@ -59,6 +68,8 @@ public final class TelaLogin extends JFrame {
         setContentPane(painel);
 
         botaoEntrar.addActionListener(evento -> entrar());
+        botaoBase.addActionListener(evento -> escolherBase());
+        botaoInicial.addActionListener(evento -> primeiroAcesso());
         getRootPane().setDefaultButton(botaoEntrar);
         pack();
         setLocationRelativeTo(null);
@@ -121,10 +132,81 @@ public final class TelaLogin extends JFrame {
         campoLogin.setEnabled(habilitados);
         campoSenha.setEnabled(habilitados);
         botaoEntrar.setEnabled(habilitados);
+        botaoBase.setEnabled(habilitados);
+        botaoInicial.setEnabled(habilitados);
+    }
+
+    private void escolherBase() {
+        JFileChooser seletor = new JFileChooser(usuarios.repositorio().caminhoBase().getParent().toFile());
+        seletor.setDialogTitle("Escolha uma base existente ou informe o nome de uma nova base");
+        seletor.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Base Excel", "xlsx"));
+        if (seletor.showDialog(this, "Usar base") != JFileChooser.APPROVE_OPTION) return;
+        Path arquivo = seletor.getSelectedFile().toPath();
+        if (!arquivo.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".xlsx")) {
+            mensagem.setText("Escolha um arquivo .xlsx.");
+            return;
+        }
+        RepositorioUsuariosExcel repositorio = new RepositorioUsuariosExcel(arquivo);
+        new TelaLogin(new ServicoAutenticacao(repositorio), new ServicoUsuarios(repositorio)).setVisible(true);
+        dispose();
+    }
+
+    private void primeiroAcesso() {
+        JTextField nome = new JTextField(22);
+        JTextField login = new JTextField(22);
+        JPasswordField senha = new JPasswordField(22);
+        JPasswordField confirmacao = new JPasswordField(22);
+        JPanel campos = new JPanel(new GridLayout(0, 1, 4, 4));
+        campos.add(new JLabel("Use apenas em uma base sem usuários."));
+        campos.add(new JLabel("Nome do administrador:"));
+        campos.add(nome);
+        campos.add(new JLabel("Login do administrador:"));
+        campos.add(login);
+        campos.add(new JLabel("Senha:"));
+        campos.add(senha);
+        campos.add(new JLabel("Confirmar senha:"));
+        campos.add(confirmacao);
+        int resposta = JOptionPane.showOptionDialog(this, campos, "Primeiro acesso", JOptionPane.OK_CANCEL_OPTION,
+            JOptionPane.PLAIN_MESSAGE, null, new String[] {"Cadastrar", "Cancelar"}, "Cancelar");
+        char[] segredo = senha.getPassword();
+        char[] repetida = confirmacao.getPassword();
+        boolean iguais = Arrays.equals(segredo, repetida);
+        Arrays.fill(repetida, '\0');
+        senha.setText("");
+        confirmacao.setText("");
+        if (resposta != 0 || !iguais || segredo.length == 0) {
+            Arrays.fill(segredo, '\0');
+            if (resposta == 0) mensagem.setText("Informe a senha e confirme o mesmo valor.");
+            return;
+        }
+        String nomeInformado = nome.getText();
+        String loginInformado = login.getText();
+        habilitarCampos(false);
+        mensagem.setText("Cadastrando administrador...");
+        new SwingWorker<Usuario, Void>() {
+            @Override protected Usuario doInBackground() {
+                try { return autenticacao.cadastrarAdministradorInicial(nomeInformado, loginInformado, new String(segredo)); }
+                finally { Arrays.fill(segredo, '\0'); }
+            }
+            @Override protected void done() {
+                if (!isDisplayable()) return;
+                habilitarCampos(true);
+                try {
+                    campoLogin.setText(get().getLogin());
+                    mensagem.setText("Administrador cadastrado. Informe a senha para entrar.");
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    mensagem.setText("Cadastro interrompido.");
+                } catch (ExecutionException e) {
+                    mensagem.setText(e.getCause() instanceof IllegalArgumentException ? e.getCause().getMessage()
+                        : "Não foi possível cadastrar. Verifique a base e tente novamente.");
+                }
+            }
+        }.execute();
     }
 
     public static void main(String[] args) {
-        Path arquivoBase = args.length == 0 ? Path.of("dados", "BASE_GERAL.xlsx") : Path.of(args[0]);
+        Path arquivoBase = args.length == 0 ? Path.of(System.getProperty("sistema.base", "dados/BASE_GERAL.xlsx")) : Path.of(args[0]);
         RepositorioUsuariosExcel repositorio = new RepositorioUsuariosExcel(arquivoBase);
         ServicoAutenticacao autenticacao = new ServicoAutenticacao(repositorio);
         ServicoUsuarios usuarios = new ServicoUsuarios(repositorio);
