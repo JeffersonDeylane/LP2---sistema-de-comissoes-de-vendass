@@ -7,9 +7,11 @@ Auditoria de 29/11/2026. O terminal oferece cadastro e confirmação de vendas, 
 ## Usuários e autorização — P0-06 e P0-07
 
 O cadastro administrativo passa por `ServicoAutenticacao`. `ServicoUsuarios`
-implementa listagem, edição de nome/login e ativação/desativação com persistência
-em Excel. No terminal, as opções 12, 13 e 14 oferecem essas operações ao
-administrador. O último administrador ativo não pode ser desativado; a
+implementa listagem, edição de nome/login, ativação/desativação e exclusão com persistência
+em Excel. No terminal, as opções 12, 13, 14 e 24 oferecem essas operações ao
+administrador. A exclusão pede confirmação e só permite remover contas sem vínculos
+com vendas ou histórico, preservando a própria conta e o último administrador ativo.
+Contas com vínculos podem ser desativadas. O último administrador ativo não pode ser desativado; a
 autodesativação com outro administrador ativo encerra a sessão no terminal.
 
 O serviço confere a conta persistida. Vendedor consulta as próprias vendas, sugere correções e pede reativação dos próprios itens. Apoio e ADM revisam pedidos de terceiros e executam as transições comerciais. ADM gerencia usuários e catálogo. O tratamento RDT/VNA no terminal exige conta ativa de Apoio ou ADM.
@@ -92,7 +94,7 @@ que preparam uma cópia isolada com contas e dados fictícios.
 
 ## Estratégia e funcionalidades
 
-- **Operação atual.** O terminal oferece login, cadastro/listagem/edição/ativação/desativação de usuários e cadastro inicial de clientes, produtos, contratos e vendas. A gestão de usuários exige administrador ativo. A persistência usa `dados/BASE_GERAL.xlsx`.
+- **Operação atual.** O terminal oferece login, cadastro/listagem/edição/ativação/desativação/exclusão de usuários e cadastro inicial de clientes, produtos, contratos e vendas. A gestão de usuários exige administrador ativo. A persistência usa `dados/BASE_GERAL.xlsx`.
 - **Integração atual.** O menu executa o processamento RDT/VNA, cruza dados com a base Claro quando disponível e gera analíticos e consolidados.
 - **Evolução.** O estado das entregas está no checklist. Tabelas, exceções e critérios comerciais ainda abertos estão nas [decisões pendentes](docs/DECISOES_COMERCIAIS_PENDENTES.md).
 
@@ -261,7 +263,7 @@ foi revalidado na revisão documental de 29/11/2026. Consulte o
 
 ## Gestão de usuários em Swing
 
-A janela de administração lista, cadastra, edita, ativa e desativa usuários via serviços persistentes. A demonstração GUI-05 cobre login dos três perfis e reabertura das telas com dados fictícios. [Roteiro](docs/planejamento/GUI-05_DEMONSTRACAO.md) · [Bases de exemplo](dados/exemplos/README.md)
+A janela de administração lista, cadastra, edita, ativa, desativa e exclui usuários via serviços persistentes. A exclusão exige confirmação e as mesmas verificações do terminal. A demonstração GUI-05 cobre login dos três perfis e reabertura das telas com dados fictícios. [Roteiro](docs/planejamento/GUI-05_DEMONSTRACAO.md) · [Bases de exemplo](dados/exemplos/README.md)
 
 ## Fluxo comercial no terminal
 

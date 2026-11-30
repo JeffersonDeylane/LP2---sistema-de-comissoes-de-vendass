@@ -65,6 +65,33 @@ public final class RepositorioVendasExcel {
         this.arquivo = arquivo.toAbsolutePath().normalize();
     }
 
+    boolean possuiVinculoUsuario(int usuarioId) {
+        return ler("vínculos do usuário", planilha -> {
+            validarAbasComerciais(planilha);
+            for (Sheet aba : planilha) {
+                int[] colunas = switch (aba.getSheetName()) {
+                    case VENDAS -> new int[] {2};
+                    case REVISOES -> new int[] {2, 8};
+                    case HISTORICO -> new int[] {7};
+                    case MUDANCAS -> new int[] {1, 4};
+                    case CADASTROS_IMPORTADOS -> new int[] {6};
+                    case APURACOES -> new int[] {4, 9};
+                    default -> new int[0];
+                };
+                if (colunas.length == 0) continue;
+                for (Row linha : registros(aba)) {
+                    for (int coluna : colunas) {
+                        String campo = aba.getRow(0).getCell(coluna).getStringCellValue();
+                        if (Integer.valueOf(usuarioId).equals(lerInteiroOpcional(linha, coluna, campo))) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        });
+    }
+
     public List<Cliente> listarClientes() {
         return ler("clientes", workbook -> {
             validarAbasComerciais(workbook);

@@ -10,7 +10,7 @@ de preparação e não altera o checklist oficial nem declara avaliação aprova
 | Exigência do PDF | Onde mostrar | Conferência necessária |
 |---|---|---|
 | Aplicação funcional e domínio de POO; grupo de 3 a 4, Git colaborativo (p. 1) | Execução ao vivo, decisões e histórico do repositório | Todos devem conseguir explicar sua parte e o fluxo completo. |
-| CRUD, incluindo remoção (p. 1) | Cadastro, consulta, edição e desativação de usuários | Confirmar se o professor aceita desativação como remoção lógica; não existe exclusão física no menu. |
+| CRUD, incluindo remoção (p. 1) | Cadastro, consulta, edição e exclusão de usuários pela opção 24 ou botão Excluir | Demonstrar a exclusão confirmada de uma conta nova sem vínculos. Contas com vendas ou histórico são preservadas e podem ser desativadas. |
 | 10 classes, excluindo enums, serviços, controllers e repositórios (p. 2) | Tabela de domínio abaixo | Classes de tela, exceções e políticas não são usadas para completar esse mínimo. |
 | Encapsulamento (p. 2) | Usuario, Venda e ItemVenda | Atributos privados e alterações controladas por comportamento. |
 | Dois casos relevantes de polimorfismo (p. 2-5) | PoliticaComissao e PoliticaElegibilidade | Explicar variação de regra e mostrar o resultado. Não contar Swing ou mera impressão. |
@@ -96,8 +96,9 @@ Herança de perfis precisa ser explicada pela variação de capacidade, além da
 | 21 | Solicitar alteração ou reativação com escopo | Sim |
 | 22 | Consultar solicitações | - |
 | 23 | Revisar campo, aplicar decisão e preservar histórico | Sim |
+| 24 | Excluir usuário sem vínculos, com confirmação | - |
 
-O inventário atual apresenta 22 operações e 11 além de CRUD. Mesmo sem apoiar
+O inventário atual apresenta 23 operações e 11 além de CRUD. Mesmo sem apoiar
 a contagem em login/logout, há nove outras operações listadas além de CRUD.
 Rascunho não foi contado como regra adicional só por ter tela ou método próprio.
 

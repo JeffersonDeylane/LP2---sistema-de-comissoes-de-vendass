@@ -23,6 +23,7 @@ import static org.apache.poi.ss.usermodel.Row.MissingCellPolicy.CREATE_NULL_AS_B
 public final class RepositorioUsuariosExcel {
 
     private static final String ABA = "USUARIOS";
+    private static final String ULTIMO_ID = "ULTIMO_ID_USUARIO";
     private static final List<String> COLUNAS = List.of(
         "ID", "NOME", "LOGIN", "SENHA_HASH", "PERFIL", "ATIVO", "MATRICULA"
     );
@@ -55,11 +56,15 @@ public final class RepositorioUsuariosExcel {
     }
 
     public int proximoId() {
-        int maiorId = listar().stream().mapToInt(Usuario::getId).max().orElse(0);
-        if (maiorId == Integer.MAX_VALUE) {
-            throw new PersistenciaUsuariosException("Não há IDs de usuário disponíveis em " + arquivo);
+        try (Workbook planilha = abrir(lerConteudo())) {
+            int maiorId = ultimoId(planilha, lerUsuarios(planilha));
+            if (maiorId == Integer.MAX_VALUE) {
+                throw new PersistenciaUsuariosException("Não há IDs de usuário disponíveis em " + arquivo);
+            }
+            return maiorId + 1;
+        } catch (IOException | RuntimeException e) {
+            throw falhaDeLeitura(e);
         }
-        return maiorId + 1;
     }
 
     public void salvar(Usuario usuario) {
@@ -86,6 +91,9 @@ public final class RepositorioUsuariosExcel {
                     validarLogins(usuarios);
 
                     escreverUsuario(planilha, usuario, perfil);
+                    if (planilha.getName(ULTIMO_ID) != null) {
+                        gravarUltimoId(planilha, ultimoId(planilha, usuarios));
+                    }
                     List<Usuario> esperados = validarPersistencia(planilha, usuarios);
                     PlanilhasIO.salvarComBackup(planilha, arquivo, anterior,
                         verificacao -> validarPersistencia(verificacao, esperados));
@@ -95,6 +103,60 @@ public final class RepositorioUsuariosExcel {
                 throw falha("salvar", e);
             }
         }
+    }
+
+    void excluir(int usuarioId) {
+        Validador.inteiroPositivo(usuarioId, "ID do usuário");
+        synchronized (BLOQUEIO_ESCRITA) {
+            try {
+                byte[] anterior = lerConteudo();
+                try (Workbook planilha = abrir(anterior)) {
+                    List<Usuario> usuarios = lerUsuarios(planilha);
+                    int maiorId = ultimoId(planilha, usuarios);
+                    if (!usuarios.removeIf(usuario -> usuario.getId() == usuarioId)) {
+                        throw new IllegalArgumentException("Usuário não encontrado.");
+                    }
+                    Sheet aba = planilha.getSheet(ABA);
+                    for (Row linha : aba) {
+                        if (linha.getRowNum() > 0 && !linhaVazia(linha) && lerId(linha) == usuarioId) {
+                            aba.removeRow(linha);
+                            break;
+                        }
+                    }
+                    gravarUltimoId(planilha, maiorId);
+                    List<Usuario> esperados = validarPersistencia(planilha, usuarios);
+                    PlanilhasIO.salvarComBackup(planilha, arquivo, anterior,
+                        verificacao -> validarPersistencia(verificacao, esperados));
+                    baseConhecida = true;
+                }
+            } catch (IllegalArgumentException e) {
+                throw e;
+            } catch (IOException | RuntimeException e) {
+                throw falha("atualizar", e);
+            }
+        }
+    }
+
+    private int ultimoId(Workbook planilha, List<Usuario> usuarios) {
+        int maiorId = usuarios.stream().mapToInt(Usuario::getId).max().orElse(0);
+        var controle = planilha.getName(ULTIMO_ID);
+        if (controle == null) return maiorId;
+        try {
+            int registrado = Integer.parseInt(controle.getRefersToFormula());
+            if (registrado < 0) throw new NumberFormatException();
+            return Math.max(maiorId, registrado);
+        } catch (NumberFormatException e) {
+            throw new PersistenciaUsuariosException("Controle de IDs de usuário inválido em " + arquivo, e);
+        }
+    }
+
+    private void gravarUltimoId(Workbook planilha, int id) {
+        var controle = planilha.getName(ULTIMO_ID);
+        if (controle == null) {
+            controle = planilha.createName();
+            controle.setNameName(ULTIMO_ID);
+        }
+        controle.setRefersToFormula(Integer.toString(id));
     }
 
     private void escreverUsuario(Workbook planilha, Usuario usuario, String perfil) {
@@ -164,6 +226,7 @@ public final class RepositorioUsuariosExcel {
 
     List<Usuario> validarPersistencia(Workbook planilha, List<Usuario> esperados) {
         List<Usuario> recuperados = lerUsuarios(planilha);
+        ultimoId(planilha, recuperados);
         if (recuperados.size() != esperados.size()) {
             throw new PersistenciaUsuariosException("Quantidade de usuários divergente no temporário de " + arquivo);
         }

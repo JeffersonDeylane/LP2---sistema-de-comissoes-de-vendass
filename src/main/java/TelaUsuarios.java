@@ -12,6 +12,7 @@ import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JScrollPane;
@@ -40,6 +41,7 @@ public final class TelaUsuarios extends JPanel {
     private final JButton botaoSalvar = new JButton("Salvar");
     private final JButton botaoAtivar = new JButton("Ativar");
     private final JButton botaoDesativar = new JButton("Desativar");
+    private final JButton botaoExcluir = new JButton("Excluir");
     private final JButton botaoAtualizar = new JButton("Atualizar");
     private final JTextArea mensagem = new JTextArea(2, 40);
     private List<Usuario> usuariosCarregados = List.of();
@@ -78,7 +80,7 @@ public final class TelaUsuarios extends JPanel {
         adicionarCampo(campos, "Senha", campoSenha);
 
         JPanel botoes = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        for (JButton botao : List.of(botaoNovo, botaoSalvar, botaoAtivar, botaoDesativar, botaoAtualizar)) {
+        for (JButton botao : List.of(botaoNovo, botaoSalvar, botaoAtivar, botaoDesativar, botaoExcluir, botaoAtualizar)) {
             botoes.add(botao);
         }
         mensagem.setEditable(false);
@@ -98,6 +100,7 @@ public final class TelaUsuarios extends JPanel {
         botaoSalvar.addActionListener(evento -> salvar());
         botaoAtivar.addActionListener(evento -> alterarSituacao(true));
         botaoDesativar.addActionListener(evento -> alterarSituacao(false));
+        botaoExcluir.addActionListener(evento -> excluir());
         botaoAtualizar.addActionListener(evento -> carregarUsuarios());
         campoPerfil.addActionListener(evento -> {
             if (!"VENDEDOR".equals(campoPerfil.getSelectedItem())) campoMatricula.setText("");
@@ -204,6 +207,26 @@ public final class TelaUsuarios extends JPanel {
             usuario -> atualizarUsuario(usuario, ativo ? "Usuário ativado." : "Usuário desativado."));
     }
 
+    private void excluir() {
+        if (ocupado || selecionado == null) return;
+        int id = selecionado.getId();
+        int resposta = JOptionPane.showOptionDialog(this,
+            "Excluir o usuário " + selecionado.getLogin() + " da base?", "Excluir usuário",
+            JOptionPane.YES_NO_OPTION, JOptionPane.PLAIN_MESSAGE, null,
+            new String[] {"Excluir", "Cancelar"}, "Cancelar");
+        if (resposta != 0) return;
+        Usuario autor = responsavel;
+        executar("Excluindo usuário...", () -> {
+            usuarios.excluir(autor, id);
+            return id;
+        }, excluido -> {
+            List<Usuario> lista = new ArrayList<>(usuariosCarregados);
+            lista.removeIf(usuario -> usuario.getId() == excluido);
+            preencherTabela(lista);
+            mensagem.setText("Usuário excluído.");
+        });
+    }
+
     private void atualizarUsuario(Usuario usuario, String aviso) {
         List<Usuario> lista = new ArrayList<>(usuariosCarregados);
         lista.removeIf(existente -> existente.getId() == usuario.getId());
@@ -236,7 +259,8 @@ public final class TelaUsuarios extends JPanel {
                 } catch (ExecutionException e) {
                     if (e.getCause() instanceof IllegalArgumentException) {
                         mensagem.setText(e.getCause().getMessage());
-                    } else if (e.getCause() instanceof PersistenciaUsuariosException) {
+                    } else if (e.getCause() instanceof PersistenciaUsuariosException
+                            || e.getCause() instanceof PersistenciaVendasException) {
                         mensagem.setText("Não foi possível acessar a base de usuários. Verifique o arquivo e tente novamente.");
                     } else {
                         mensagem.setText("Não foi possível concluir a operação. Tente novamente.");
@@ -258,6 +282,7 @@ public final class TelaUsuarios extends JPanel {
         botaoSalvar.setEnabled(!ocupado);
         botaoAtivar.setEnabled(!ocupado && !novo && !selecionado.isAtivo());
         botaoDesativar.setEnabled(!ocupado && !novo && selecionado.isAtivo());
+        botaoExcluir.setEnabled(!ocupado && !novo && selecionado.getId() != responsavel.getId());
         botaoAtualizar.setEnabled(!ocupado);
     }
 }
