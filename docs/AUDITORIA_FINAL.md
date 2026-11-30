@@ -46,6 +46,39 @@ A integração local combina GUI-03 a GUI-05 da main remota (`7d2c264`) e P1-01/
 
 `mvn -o -B package` em cópia temporária: 163 aprovados, 0 falhos e 0 ignorados. A mensagem da equipe sobre P1-05 indica atribuição, sem entrega correspondente nas atualizações consultadas.
 
+## P3-03 — Persistência e reabertura
+
+Verificação de 29/11/2026, com JDK 25.0.2 e compilação para Java 21, em cópia
+isolada de `pom.xml`, `src` e exemplos fictícios. A suíte inicial passou com
+163 testes; a suíte final passou com **176 testes, 0 falhas, 0 erros e 0 ignorados**.
+Os resultados das auditorias anteriores permanecem como registros históricos.
+
+- [RepositorioVendasExcelTest](../src/test/java/RepositorioVendasExcelTest.java):
+  12 testes de integridade comercial, incluindo corrupção, cabeçalhos e valores
+  inválidos, referências inexistentes, arquivo bloqueado, somente leitura e falha
+  no backup. Conferem bytes preservados, ausência de temporários, novas tentativas
+  e preservação de usuários, fórmulas e formatação de outra aba. Revisão, cascata
+  e reativação por pedido também são verificadas após falha de gravação.
+- [ReaberturaSistemaTest](../src/test/java/ReaberturaSistemaTest.java): um cenário
+  em três processos Java independentes, usando os serviços reais. O primeiro
+  prepara a base; o segundo recupera os dados e aprova a reativação; o terceiro
+  confere a persistência da decisão e do histórico. Verifica usuários e senhas,
+  vínculos, zeros à esquerda, quantidades, preços, comissão aprovada, apuração,
+  origem importada e grupo de cancelamento. A consulta final e a reimportação não
+  alteram os bytes da base, do backup ou das entradas.
+
+Para executar somente os testes desta entrega, com JDK 21 ou superior configurado:
+
+```powershell
+& '.\FERRAMENTAS\apache-maven-3.10.0\bin\mvn.cmd' '-Dtest=RepositorioVendasExcelTest,ReaberturaSistemaTest' test
+```
+
+Os casos de bloqueio e somente leitura foram executados no Windows e são
+ignorados em outros sistemas. `LoteImportacao` continua sendo um resultado em
+memória; a recuperação conferida abrange os cadastros e as origens persistidos,
+sem afirmar que o resumo completo de cada lote é armazenado. A validação cobre
+o fluxo desta branch; os cenários afetados por novas integrações devem ser repetidos.
+
 ## Requisitos acadêmicos
 
 | ID | Status | Evidência classe#método | Teste | Pendência |
