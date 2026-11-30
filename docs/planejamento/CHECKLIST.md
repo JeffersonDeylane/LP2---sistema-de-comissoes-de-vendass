@@ -75,7 +75,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 |---|:---:|---|---|
 | P3-01 | [x] | Java 21 e Maven package em base fictícia. 163 testes aprovados, zero falhos e zero ignorados. | Auditoria final |
 | P3-02 | [~] | Cenários confirmados testados. Tabelas e exceções indefinidas registradas na matriz. | Auditoria final |
-| P3-03 | [~] | Base temporária reaberta após venda, revisão, cascata e Mudança de Tecnologia. Testes existentes de gravação segura preservados. | Auditoria final |
+| P3-03 | [x] Marcone | Fluxo vigente validado com reinício em três processos Java, recuperação dos dados e reativação. Testes comerciais cobrem base corrompida, cabeçalhos e dados inválidos, referências quebradas, bloqueio, somente leitura e falhas de gravação, preservando base, backup e outras abas. [Evidências](../AUDITORIA_FINAL.md#p3-03--persistência-e-reabertura). | Auditoria final |
 | P3-04 | [x] | README, status, esquema e UML da execução atual revisados. | Auditoria final |
 | P3-05 | [x] | Mantidas 22 operações e 11 além do CRUD. Opção 14 desativa conta sem removê-la. Não há exclusão física no terminal. Opções 15, 20, 22 e 23 cobrem a integração RDT/VNA. | Auditoria final · ImportacaoParceirosTest |
 | P3-06 | [ ] | Dividir falas e ensaiar na máquina da apresentação com dados fictícios. Demonstrar operações, UML, regras, dois casos de polimorfismo e cinco situações de risco. Incluir a interface gráfica se a equipe a adotar na entrega. | P3-05 |
@@ -101,7 +101,8 @@ atribuição permanecem com responsável a escolher; revisores e prazos seguem a
 | Tela de login | GUI-01 | Marcone | A escolher | A definir |
 | Janela principal | GUI-02 | Marcone | A escolher | A definir |
 | Gestão e validação na interface gráfica | GUI-03 a GUI-05 | A escolher | A escolher | A definir |
-| Validação e entrega | P3-01 a P3-07 | A escolher | A escolher | A definir |
+| Persistência e reabertura | P3-03 | Marcone | A escolher | A definir |
+| Validação e entrega | P3-01, P3-02 e P3-04 a P3-07 | A escolher | A escolher | A definir |
 
 
 ## Pré-código
