@@ -41,24 +41,28 @@ public final class TelaPrincipal extends JFrame {
         paginaInicio = adicionarPagina(menu, "Início", "Bem-vindo, " + usuario.getNome() + "!\n\nSelecione uma opção no menu.");
         paginaConta = adicionarPagina(menu, "Minha conta", dadosConta());
 
+        RepositorioUsuariosExcel repositorio = usuarios.repositorio();
+        java.util.function.Supplier<Usuario> sessao = () -> usuarioAutenticado;
         if (usuario instanceof Vendedor || usuario instanceof Administrador) {
-            String nomePagina = usuario instanceof Vendedor ? "Minhas vendas" : "Vendas";
-            adicionarPagina(menu, nomePagina, "A consulta de vendas estará disponível nesta área.");
+            adicionarPagina(menu, "Cadastros", new TelaCadastros(sessao, repositorio));
         }
+        String nomePagina = usuario instanceof Vendedor ? "Minhas vendas"
+            : usuario instanceof Apoio ? "Vendas da equipe" : "Vendas";
+        adicionarPagina(menu, nomePagina, new TelaVendas(sessao, repositorio));
         if (usuario.podeGerenciarUsuarios()) {
             adicionarPagina(menu, "Usuários", new TelaUsuarios(usuario, usuarios, autenticacao, this::atualizarConta));
         }
-        if (usuario.podeAprovarAlteracoes()) {
-            adicionarPagina(menu, "Revisão", "A revisão de solicitações e a reativação de vendas estarão disponíveis nesta área.");
-        }
-        if (usuario instanceof Administrador) {
-            adicionarPagina(menu, "Relatórios", "Os relatórios gerais estarão disponíveis nesta área.");
-        }
+        adicionarPagina(menu, usuario.podeAprovarAlteracoes() ? "Revisão" : "Solicitações", new TelaRevisao(sessao, repositorio));
+        if (usuario.podeAprovarAlteracoes()) adicionarPagina(menu, "Estados e histórico", new TelaContratos(sessao, repositorio));
+        adicionarPagina(menu, "Mudanças de Tecnologia", new TelaMudancas(sessao, repositorio));
+        adicionarPagina(menu, "Importação", new TelaImportacao(sessao, repositorio));
+        adicionarPagina(menu, usuario instanceof Administrador ? "Relatórios" : "Relatórios do perfil", new TelaRelatorios(sessao, repositorio));
+        if (usuario.podeAprovarAlteracoes()) adicionarPagina(menu, "Processamento", new TelaProcessamento(sessao, repositorio));
 
         JButton botaoSair = new JButton("Sair da conta");
         botaoSair.addActionListener(evento -> sairDaConta());
         JPanel lateral = new JPanel(new BorderLayout());
-        lateral.add(menu, BorderLayout.NORTH);
+        lateral.add(new javax.swing.JScrollPane(menu), BorderLayout.CENTER);
 
         JPanel painel = new JPanel(new BorderLayout(16, 12));
         painel.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
@@ -68,7 +72,9 @@ public final class TelaPrincipal extends JFrame {
         painel.add(botaoSair, BorderLayout.SOUTH);
         setContentPane(painel);
         pack();
-        setMinimumSize(getSize());
+        java.awt.Dimension disponivel = java.awt.Toolkit.getDefaultToolkit().getScreenSize();
+        setSize(Math.min(1100, disponivel.width - 60), Math.min(780, disponivel.height - 80));
+        setMinimumSize(new java.awt.Dimension(Math.min(850, getWidth()), Math.min(620, getHeight())));
         setLocationRelativeTo(null);
     }
 
@@ -95,6 +101,7 @@ public final class TelaPrincipal extends JFrame {
             }
             navegacao.show(paginas, nome);
             if (conteudo instanceof TelaUsuarios telaUsuarios) telaUsuarios.carregarUsuarios();
+            if (conteudo instanceof PainelOperacao painel) painel.abrir();
         });
         menu.add(botao);
     }

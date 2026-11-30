@@ -4,7 +4,8 @@ Os fluxos implementados e seus limites estão resumidos abaixo. Os resultados de
 
 | Fluxo | Evidência atual | Limite |
 |---|---|---|
-| Login e perfis | `ServicoAutenticacao`, `ServicoAutorizacao`, `ServicoUsuarios` | Swing oferece login, gestão administrativa validada e demonstração GUI-05. |
+| Login e perfis | `ServicoAutenticacao`, `ServicoAutorizacao`, `ServicoUsuarios` | Swing oferece login, escolha de base, primeiro acesso em base vazia e gestão administrativa validada. |
+| Interface comercial | `TelaCadastros`, `TelaVendas`, `TelaRevisao`, `TelaContratos`, `TelaMudancas`, `TelaRelatorios`, `TelaImportacao`, `TelaProcessamento` | Operações atuais disponíveis sem terminal, com abertura por Iniciar.vbs. Regras comerciais pendentes continuam nos serviços. |
 | Venda comercial | `ServicoVendas`, `Venda#confirmar`, opções 6–11 | Contrato continua opcional. A consulta por contrato detalha itens e produtos repetidos. |
 | Estado, cascata e histórico | `ServicoCancelamento`, `RegistroHistorico`, opções 15–16 e 20 | Carga inicial explícita separada das transições. Origem de cadastros importados disponível na opção 15. |
 | Revisão de contratos | `ServicoImportacao`, `TratadorAnalitico`, opções 20–23 | Contratos e analíticos RDT/VNA com conciliação local. Cliente, atividade, estados explícitos e comissão seguem revisão por campo. Conflitos de empresa e vínculos ambíguos aparecem como pendências. |

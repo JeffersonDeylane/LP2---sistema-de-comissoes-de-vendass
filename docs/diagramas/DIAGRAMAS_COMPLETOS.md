@@ -48,6 +48,29 @@ classDiagram
     TelaLogin --> ServicoAutenticacao
     TelaLogin ..> TelaPrincipal
     TelaPrincipal --> Usuario
+    TelaPrincipal --> TelaUsuarios
+    TelaPrincipal o-- PainelOperacao : áreas comerciais
+    PainelOperacao <|-- TelaCadastros
+    PainelOperacao <|-- TelaVendas
+    PainelOperacao <|-- TelaRevisao
+    PainelOperacao <|-- TelaContratos
+    PainelOperacao <|-- TelaMudancas
+    PainelOperacao <|-- TelaRelatorios
+    PainelOperacao <|-- TelaImportacao
+    PainelOperacao <|-- TelaProcessamento
+    PainelOperacao --> RepositorioUsuariosExcel
+    PainelOperacao --> RepositorioVendasExcel
+    PainelOperacao ..> ServicoAutorizacao
+    TelaCadastros --> ServicoVendas
+    TelaVendas --> ServicoVendas
+    TelaRevisao --> ServicoImportacao
+    TelaContratos --> ServicoCancelamento
+    TelaContratos --> ServicoImportacao
+    TelaMudancas --> ServicoMudancaTecnologia
+    TelaRelatorios ..> ServicoVendas
+    TelaRelatorios ..> ServicoMudancaTecnologia
+    TelaImportacao ..> ServicoImportacao
+    TelaProcessamento ..> ProcessadorPlanilhas
     ServicoAutenticacao --> RepositorioUsuariosExcel
     ServicoUsuarios --> RepositorioUsuariosExcel
     ServicoVendas --> RepositorioVendasExcel

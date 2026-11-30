@@ -60,6 +60,50 @@ public class TelaLoginTest {
         assertFalse(Files.exists(arquivo));
     }
 
+    @Test public void primeiroAcessoPelaJanelaCriaContaSemReinicializarBaseExistente() throws Exception {
+        preencherPrimeiroAcesso();
+        assertEquals(1, repositorio.listar().size());
+        assertTrue(new ServicoAutenticacao(repositorio).autenticar("primeiro", "senha teste") instanceof Administrador);
+        byte[] anterior = Files.readAllBytes(arquivo);
+        preencherPrimeiroAcesso();
+        assertArrayEquals(anterior, Files.readAllBytes(arquivo));
+        SwingUtilities.invokeAndWait(() -> assertTrue(mensagem.getText().contains("já possui usuários")));
+    }
+
+    private void preencherPrimeiroAcesso() throws Exception {
+        CountDownLatch fim = new CountDownLatch(1);
+        javax.swing.Timer resposta = new javax.swing.Timer(100, evento -> {
+            for (Window janela : Window.getWindows()) if (janela instanceof javax.swing.JDialog dialogo && dialogo.isShowing()) {
+                javax.swing.JOptionPane opcoes = encontrar(dialogo, javax.swing.JOptionPane.class);
+                if (opcoes == null) continue;
+                java.util.List<JTextField> campos = new java.util.ArrayList<>();
+                coletarCampos(dialogo, campos);
+                campos.get(0).setText("Administrador inicial");
+                campos.get(1).setText("primeiro");
+                campos.get(2).setText("senha teste");
+                campos.get(3).setText("senha teste");
+                opcoes.setValue("Cadastrar");
+                ((javax.swing.Timer) evento.getSource()).stop();
+            }
+        });
+        SwingUtilities.invokeAndWait(() -> {
+            botaoEntrar.addPropertyChangeListener("enabled", evento -> {
+                if (Boolean.TRUE.equals(evento.getNewValue())) SwingUtilities.invokeLater(fim::countDown);
+            });
+            resposta.start();
+            encontrarBotao(tela.getContentPane(), "Primeiro acesso").doClick();
+        });
+        assertTrue(fim.await(20, TimeUnit.SECONDS));
+        SwingUtilities.invokeAndWait(resposta::stop);
+    }
+
+    private void coletarCampos(Container painel, java.util.List<JTextField> campos) {
+        for (Component componente : painel.getComponents()) {
+            if (componente instanceof JTextField campo) campos.add(campo);
+            else if (componente instanceof Container interno) coletarCampos(interno, campos);
+        }
+    }
+
     @Test public void autenticaUsuarioPersistidoComSenhaOcultaSemAlterarBase() throws Exception {
         guardarUsuario(true);
         byte[] antes = Files.readAllBytes(arquivo);
