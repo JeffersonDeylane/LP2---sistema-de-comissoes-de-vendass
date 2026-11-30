@@ -420,7 +420,7 @@ As mitigações abaixo orientam a evolução dos serviços atuais.
 | RN01 e RN06 | Confirmar chave por empresa e vínculos externos insuficientes. Revisão de comissões disponível para valores identificados por item. |
 | RN04 e RN05 | Obter exportação oficial com `ITEM_ID` e `STATUS` explícito; definir critério para empates ou contratos só com adicionais. Estados não são inferidos dos analíticos RDT/VNA e avulsas ficam fora do ciclo por item. |
 | RN06 e RN10 | Confirmar tabela e vigência, combos, elegibilidade de secundários e tratamento de valores pagos. A fotografia fechada já pode ser persistida. A operação de fechamento depende de critérios comerciais. |
-| RN07 | Definir exceções comerciais permitidas e quem pode autorizá-las. O fluxo atual exige aprovação explícita por campo e bloqueia violações de invariantes. |
+| RN07 | Encerrada pela P2-02: nenhuma exceção comercial será autorizada. O fluxo continua exigindo aprovação explícita por campo e bloqueia violações de invariantes; divergências devem ser corrigidas na origem. |
 | RN08 | A trilha inclui cadastros importados e fotografias fechadas. Faltam fluxo de fechamento e registros anteriores à implantação. |
 | Recomendação por idade | Confirmar faixas etárias e fonte autorizada de idade. Cliente atualmente não tem data de nascimento. |
 

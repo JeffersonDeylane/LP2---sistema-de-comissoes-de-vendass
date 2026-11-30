@@ -42,9 +42,11 @@ Os valores importados são comissões, não preços ao cliente, e devem ficar se
 
 ## RN07 — Confirmação humana de conflitos comerciais
 
-Conflito que permita exceção deve ser apresentado ao Apoio para confirmação explícita, registrando a decisão. A confirmação não ignora autenticação ou invariantes.
+Conflitos comerciais são apresentados ao Apoio ou Administrador apenas para
+aprovação ou recusa por campo dentro das regras vigentes. Não existe exceção
+comercial: a confirmação não ignora autenticação, escopo ou invariantes.
 
-**Estado no código:** Revisão exige decisão explícita e motivo. Política para exceções comerciais ainda precisa de confirmação.
+**Estado no código:** Revisão exige decisão explícita e motivo. P2-02 confirma que nenhuma exceção comercial será autorizada: Apoio/ADM revisam pedidos normais por campo, mas não podem liberar origem inválida, vínculo ambíguo ou transição que viole invariantes. Motivo e histórico são obrigatórios.
 
 ## RN08 — Histórico obrigatório
 

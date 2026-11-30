@@ -1,7 +1,7 @@
 # Sistema de vendas · Checklist da equipe
 
 **Jefferson · Marcone · Faby**
-**Atualizado em 29/11/2026** · Auditoria técnica da Unidade 03
+**Atualizado em 30/11/2026** · Auditoria técnica da Unidade 03
 
 Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tarefa, registre o commit, teste ou demonstração correspondente.
 
@@ -40,7 +40,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 | ID | Estado | Entrega e critério de conclusão | Depende de |
 |---|:---:|---|---|
 | P2-01 | [x] | Importação Excel/CSV aceita contratos padronizados e analíticos RDT/VNA. Valida cabeçalhos, concilia IDs, preserva a origem e evita duplicar cadastros. | RN01 · ImportacaoParceirosTest |
-| P2-02 | [~] | Sugestões, pedidos de reativação e revisão por campo com autoria e motivo. Exceções comerciais dependem de política confirmada. | RN01 · RN02 · RN07 |
+| P2-02 | [x] | Sugestões, pedidos de reativação e revisão por campo com autoria e motivo. Política confirmada: nenhuma exceção comercial; bloqueios e invariantes permanecem ativos. | RN01 · RN02 · RN07 |
 | P2-03 | [~] | Estratégias preservadas. Valores importados por item seguem revisão. Fotografias persistidas. Precedência, tabela e operação de fechamento pendentes. | RN06 |
 | P2-04 | [x] | Mudança de Tecnologia registrada e cancelada separadamente, com R$ 5,00 e relatório dedicado. | RN09 |
 | P2-05 | [~] | Políticas de elegibilidade por tipo integradas. Tratamento de itens secundários e valores pagos pendente. | RN10 |
@@ -74,7 +74,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 | ID | Estado | Entrega e critério de conclusão | Depende de |
 |---|:---:|---|---|
 | P3-01 | [x] | Java 21 e Maven package em base fictícia. 163 testes aprovados, zero falhos e zero ignorados. | Auditoria final |
-| P3-02 | [~] | Cenários confirmados testados. Tabelas e exceções indefinidas registradas na matriz. | Auditoria final |
+| P3-02 | [~] | Cenários confirmados testados. Tabelas comerciais pendentes registradas na matriz; exceções comerciais encerradas por decisão explícita de não permitir nenhuma. | Auditoria final |
 | P3-03 | [~] | Base temporária reaberta após venda, revisão, cascata e Mudança de Tecnologia. Testes existentes de gravação segura preservados. | Auditoria final |
 | P3-04 | [x] | README, status, esquema e UML da execução atual revisados. | Auditoria final |
 | P3-05 | [x] | Mantidas 22 operações e 11 além do CRUD. Opção 14 desativa conta sem removê-la. Não há exclusão física no terminal. Opções 15, 20, 22 e 23 cobrem a integração RDT/VNA. | Auditoria final · ImportacaoParceirosTest |

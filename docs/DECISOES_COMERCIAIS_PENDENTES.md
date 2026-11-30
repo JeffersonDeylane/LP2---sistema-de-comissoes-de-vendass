@@ -8,6 +8,23 @@
 - Vendas avulsas ficam fora do ciclo por item, histórico, cancelamento,
   reativação e elegibilidade operacional; mantêm apenas o ciclo da venda.
 
+## Decisões confirmadas — P2-02
+
+- **RN07: nenhuma exceção comercial será autorizada.** Não existe catálogo,
+  perfil ou evidência externa capaz de liberar uma operação que viole uma
+  invariante comercial.
+- A revisão normal continua disponível como aprovação ou recusa por campo,
+  exigindo conta ativa, perfil Apoio ou Administrador, solicitação de outro
+  usuário, motivo obrigatório e revalidação dos valores vigentes.
+- Conflitos de origem, vínculo ambíguo, mudanças concorrentes, transições
+  inválidas e dependências entre campos continuam bloqueados. Eles devem ser
+  corrigidos na origem e submetidos novamente à revisão como pedido normal.
+- A decisão registrada não autoriza qualquer ressalva informal. Nenhum revisor
+  pode aprovar uma exceção fora dos campos e fluxos já implementados.
+- Evidência obrigatória da revisão: identificador do pedido, solicitante,
+  perfil, campo, valores anterior/proposto, revisor, data/hora, resultado e
+  motivo. Esses dados já são persistidos no histórico de solicitações.
+
 | ID | Regra | Pergunta | Comportamento atual | Alternativas |
 |---|---|---|---|---|
 | DC01 | RN06 | Qual é a comissão da TV sem VIRTUA fora dos combos TV isolada e TV + um CHIP? | Ficam sem comissão de TV todas as demais combinações sem VIRTUA: TV + FONE, TV + Mesh ou outro adicional, e qualquer TV com dois ou mais outros itens. As comissões individuais conhecidas dos demais itens são calculadas em separado. | Tabela por combinação, regra base com adicionais ou revisão manual. |
@@ -18,7 +35,6 @@
 | DC07 | RN06, RN10 | Qual valor entra na apuração quando a comissão aprovada difere da calculada? | Revisão conserva importada e aprovada em separado. O cálculo e a elegibilidade seguem as políticas existentes. `Valor` do analítico externo só gera proposta com item inequívoco. A fotografia aceita valores preparados pelo processo de fechamento. | Definir precedência por tipo de operação, aprovação para cada diferença ou bloqueio até conciliação. |
 | DC08 | RN08, RN10 | Quem fecha, quais datas definem o período e como evitar dupla apuração? | O repositório preserva uma fotografia imutável por ID, com período, responsável e itens. Ainda não há comando para selecionar elegíveis e fechar operacionalmente. | Definir perfis, data de competência, inclusão de ajustes e política para períodos sobrepostos e reprocessamento. |
 | DC09 | RN10 | Qual é o critério para itens secundários e como tratar pagamento ou estorno? | A consulta só retorna elegibilidade quando principal e item estão instalados. Principal ausente ou não instalado e secundário não instalado ficam sem valor elegível. Fechamento não registra pagamento. | Elegibilidade por item ou pelo principal, com critérios explícitos. Confirmar fonte de pagamentos e tratamento manual ou autorizado de ajustes. |
-| DC11 | RN07 | Quais exceções comerciais podem ser autorizadas, por quem e com qual evidência? | A revisão normal exige motivo e impede decisão do próprio pedido. Divergências de origem, vínculo ambíguo e transições inválidas não são liberados pela revisão. | Manter bloqueios e corrigir a origem, ou definir uma lista explícita de exceções comerciais que preserve invariantes e autorizações. |
 | DC12 | Recomendação por idade | Que dados, faixas e critérios podem alimentar a recomendação? | Cliente não tem idade ou data de nascimento. Faltam faixas, referência de idade, período histórico e definição de venda que conta. | Definir fonte e uso autorizado de data ou faixa, referência temporal, população e agregação por tipo de produto, com critério para amostras insuficientes. |
 
 Os nomes de planos foram consultados apenas nas categorias VIRTUA e CHIP do catálogo local. Seus preços de catálogo não foram usados como comissão. O levantamento cobre as lacunas observáveis no código e nas fontes atuais. [Regras do projeto](regras/REGRAS_DE_NEGOCIO.md) · [Auditoria](AUDITORIA_FINAL.md)
