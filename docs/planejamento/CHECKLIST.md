@@ -16,13 +16,13 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 
 | ID | Estado | Entrega e critério de conclusão | Referência |
 |---|:---:|---|---|
-| P0-01 | [x] Jefferson | Perfis `Vendedor`, `Apoio` e `Administrador` derivados de `Usuario`, com capacidades polimórficas. [Evidência](P0-01_USUARIOS.md) | RN02 · 01, 09 |
+| P0-01 | [x] Jefferson | Perfis `Vendedor`, `Apoio` e `Administrador` derivados de `Usuario`, com capacidades polimórficas. [Testes](../../src/test/java/UsuarioTest.java) | RN02 · 01, 09 |
 | P0-02 | [x] Jefferson e Marcone | Login, logout e cadastro de usuários pelo terminal com `ServicoAutenticacao`. A autenticação bloqueia contas inativas e o cadastro exige administrador ativo. | RN02 · 09 |
-| P0-03 | [x] Marcone e Jefferson | Persistir usuários com IDs, perfis e hash de senha na aba `USUARIOS` de `BASE_GERAL.xlsx`. Carga inicial, preservação de outras abas, backup e troca atômica disponíveis. [Evidência](P0-03_PERSISTENCIA_USUARIOS.md) | 06–09 |
+| P0-03 | [x] Marcone e Jefferson | Persistir usuários com IDs, perfis e hash de senha na aba `USUARIOS` de `BASE_GERAL.xlsx`. Carga inicial, preservação de outras abas, backup e troca atômica disponíveis. [Esquema e gravação](ESTRUTURA_DADOS.md#usuarios--implementado-na-p0-03) · [Testes](../../src/test/java/RepositorioUsuariosExcelTest.java) | 06–09 |
 | P0-04 | [x] faby | Registrar clientes, produtos, contratos e vendas pelo terminal. O fluxo atual aceita contrato opcional, grava múltiplos itens, exige itens para confirmar e guarda preços e totais da venda. A consulta do vendedor retorna apenas suas vendas. | 01, 03, 06, 07 |
 | P0-05 | [x] jefferson | Processar RDT/VNA em Excel/CSV, cruzar com a base Claro quando disponível e gerar analíticos e o consolidado `dados/exportacao/vendas.xlsx`. | 05, 06 |
 | P0-06 | [x] | Serviços revalidam conta e escopo. Pedidos de terceiros, último ADM e relatórios da equipe protegidos. Opção 3 exige Apoio/ADM. | RN02 |
-| P0-07 | [x] Marcone e Fael | Cadastro, listagem, edição de nome e login e alteração de situação pelo terminal, com autorização administrativa e persistência em Excel. O último administrador ativo é protegido. [Demonstração](P0-07_DEMONSTRACAO.md) | RN02 · 09 |
+| P0-07 | [x] Marcone e Fael | Cadastro, listagem, edição de nome e login e alteração de situação pelo terminal, com autorização administrativa e persistência em Excel. O último administrador ativo é protegido. [Testes](../../src/test/java/ServicoUsuariosTest.java) · [Roteiro](../apresentacao/ROTEIRO.md) | RN02 · 09 |
 
 ## P1 — Contratos, itens, estados e persistência
 
@@ -78,7 +78,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 | P3-03 | [x] Marcone | Fluxo vigente validado com reinício em três processos Java, recuperação dos dados e reativação. Testes comerciais cobrem base corrompida, cabeçalhos e dados inválidos, referências quebradas, bloqueio, somente leitura e falhas de gravação, preservando base, backup e outras abas. [Evidências](../AUDITORIA_FINAL.md#p3-03--persistência-e-reabertura). | Auditoria final |
 | P3-04 | [x] | README, status, esquema e UML da execução atual revisados. | Auditoria final |
 | P3-05 | [x] | Mantidas 22 operações e 11 além do CRUD. Opção 14 desativa conta sem removê-la. Não há exclusão física no terminal. Opções 15, 20, 22 e 23 cobrem a integração RDT/VNA. | Auditoria final · ImportacaoParceirosTest |
-| P3-06 | [ ] | Dividir falas e ensaiar na máquina da apresentação com dados fictícios. Demonstrar operações, UML, regras, dois casos de polimorfismo e cinco situações de risco. Incluir a interface gráfica se a equipe a adotar na entrega. | P3-05 |
+| P3-06 | [~] | [Roteiro, matriz e checklist de ensaio](../apresentacao/README.md) preparados, com divisão sugerida de falas e scripts de demonstração isolada. Faltam confirmar as falas com a equipe e ensaiar na máquina da apresentação, incluindo operações, UML, regras, dois polimorfismos e cinco riscos. | P3-05 |
 | P3-07 | [ ] | Conferir nomes, matrículas, link do repositório e contribuições. Gerar ZIP sem dados reais ou segredos, testar a execução a partir do pacote e designar um integrante para o envio no SIGAA. Registrar envio e apresentação. | P3-06 |
 
 ## Distribuição
