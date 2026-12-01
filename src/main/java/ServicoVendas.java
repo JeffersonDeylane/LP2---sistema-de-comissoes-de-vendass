@@ -69,8 +69,8 @@ public final class ServicoVendas {
                     "Cliente inexistente ou inativo."));
             Contrato contrato = Contrato.restaurar(vendas.proximoIdContrato(), empresaId == null ? "" : empresaId.trim(),
                 numero, cliente.getId(), true);
-            if (vendas.listarContratos().stream().anyMatch(c -> c.chave().equals(contrato.chave()))) {
-                throw new IllegalArgumentException("O número do contrato já está cadastrado nesta empresa.");
+            if (vendas.listarContratos().stream().anyMatch(c -> c.chaveGlobal().equals(contrato.chaveGlobal()))) {
+                throw new IllegalArgumentException("O número do contrato já existe. Encaminhe o conflito para revisão.");
             }
             vendas.salvar(contrato);
             return contrato;
@@ -287,16 +287,18 @@ public final class ServicoVendas {
 
     private Integer resolverContrato(String empresaId, String numero, int clienteId) {
         if (numero == null || numero.isBlank()) return null;
-        var chave = new Contrato.Chave(empresaId == null ? "" : empresaId, numero);
+        String chave = Contrato.chaveGlobal(numero);
         List<Contrato> encontrados = vendas.listarContratos().stream()
-            .filter(c -> empresaId == null ? c.chave().numero().equals(chave.numero())
-                : c.chave().equals(chave))
+            .filter(c -> c.chaveGlobal().equals(chave))
             .toList();
         if (encontrados.isEmpty()) throw new IllegalArgumentException("Contrato não cadastrado. Deixe em branco para venda sem contrato.");
         if (encontrados.size() > 1) {
-            throw new IllegalArgumentException("Informe a empresa para identificar o contrato.");
+            throw new IllegalArgumentException("Número do contrato ambíguo. Encaminhe o conflito para revisão.");
         }
-        Contrato contrato = encontrados.get(0);
+        Contrato contrato = encontrados.getFirst();
+        if (empresaId != null && !contrato.getEmpresaId().equalsIgnoreCase(empresaId.strip())) {
+            throw new IllegalArgumentException("O contrato pertence a outra empresa. Encaminhe o conflito para revisão.");
+        }
         if (!contrato.isAtivo()) throw new IllegalArgumentException("Contrato inativo.");
         if (contrato.getClienteId() != clienteId) {
             throw new IllegalArgumentException("O contrato pertence a outro cliente.");

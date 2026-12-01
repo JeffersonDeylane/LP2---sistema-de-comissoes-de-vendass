@@ -81,6 +81,9 @@ public class Main {
                 System.out.println("22 - Consultar solicitações");
                 if (usuarioAutenticado.podeAprovarAlteracoes()) System.out.println("23 - Revisar campo");
             }
+            if (usuarioAutenticado != null && usuarioAutenticado.podeGerenciarUsuarios()) {
+                System.out.println("24 - Excluir usuário");
+            }
             System.out.println("0 - Sair");
             if (usuarioAutenticado != null) {
                 System.out.println("Conectado: " + usuarioAutenticado.getNome());
@@ -333,6 +336,19 @@ public class Main {
                         var decisao = importacao.revisar(pedidoId, usuarioAutenticado, aprovacao,
                             lerCampo(scanner, "Motivo: "));
                         System.out.println("Decisão registrada: " + decisao.resultado() + ".");
+                        break;
+                    case "24":
+                        servicoUsuarios.exigirAdministrador(usuarioAutenticado);
+                        int idExclusao = lerInteiro(scanner, "ID do usuário: ");
+                        Usuario usuarioExclusao = servicoUsuarios.listar(usuarioAutenticado).stream()
+                            .filter(usuario -> usuario.getId() == idExclusao).findFirst()
+                            .orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado."));
+                        if (lerSimNao(scanner, "Excluir o usuário " + usuarioExclusao.getLogin() + " da base? (s/n): ")) {
+                            servicoUsuarios.excluir(usuarioAutenticado, idExclusao);
+                            System.out.println("Usuário excluído.");
+                        } else {
+                            System.out.println("Exclusão cancelada.");
+                        }
                         break;
                     case "0":
                         System.out.println("Encerrando o sistema...");

@@ -16,19 +16,19 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 
 | ID | Estado | Entrega e critério de conclusão | Referência |
 |---|:---:|---|---|
-| P0-01 | [x] Jefferson | Perfis `Vendedor`, `Apoio` e `Administrador` derivados de `Usuario`, com capacidades polimórficas. [Evidência](P0-01_USUARIOS.md) | RN02 · 01, 09 |
+| P0-01 | [x] Jefferson | Perfis `Vendedor`, `Apoio` e `Administrador` derivados de `Usuario`, com capacidades polimórficas. [Testes](../../src/test/java/UsuarioTest.java) | RN02 · 01, 09 |
 | P0-02 | [x] Jefferson e Marcone | Login, logout e cadastro de usuários pelo terminal com `ServicoAutenticacao`. A autenticação bloqueia contas inativas e o cadastro exige administrador ativo. | RN02 · 09 |
-| P0-03 | [x] Marcone e Jefferson | Persistir usuários com IDs, perfis e hash de senha na aba `USUARIOS` de `BASE_GERAL.xlsx`. Carga inicial, preservação de outras abas, backup e troca atômica disponíveis. [Evidência](P0-03_PERSISTENCIA_USUARIOS.md) | 06–09 |
+| P0-03 | [x] Marcone e Jefferson | Persistir usuários com IDs, perfis e hash de senha na aba `USUARIOS` de `BASE_GERAL.xlsx`. Carga inicial, preservação de outras abas, backup e troca atômica disponíveis. [Esquema e gravação](ESTRUTURA_DADOS.md#usuarios--implementado-na-p0-03) · [Testes](../../src/test/java/RepositorioUsuariosExcelTest.java) | 06–09 |
 | P0-04 | [x] faby | Registrar clientes, produtos, contratos e vendas pelo terminal. O fluxo atual aceita contrato opcional, grava múltiplos itens, exige itens para confirmar e guarda preços e totais da venda. A consulta do vendedor retorna apenas suas vendas. | 01, 03, 06, 07 |
 | P0-05 | [x] jefferson | Processar RDT/VNA em Excel/CSV, cruzar com a base Claro quando disponível e gerar analíticos e o consolidado `dados/exportacao/vendas.xlsx`. | 05, 06 |
 | P0-06 | [x] | Serviços revalidam conta e escopo. Pedidos de terceiros, último ADM e relatórios da equipe protegidos. Opção 3 exige Apoio/ADM. | RN02 |
-| P0-07 | [x] Marcone e Fael | Cadastro, listagem, edição de nome e login e alteração de situação pelo terminal, com autorização administrativa e persistência em Excel. O último administrador ativo é protegido. [Demonstração](P0-07_DEMONSTRACAO.md) | RN02 · 09 |
+| P0-07 | [x] Marcone e Fael | Cadastro, listagem, edição de nome e login, alteração de situação e exclusão confirmada de usuários sem vínculos pelo terminal, com autorização administrativa e persistência em Excel. A própria conta e o último administrador ativo são protegidos contra exclusão. [Testes](../../src/test/java/ServicoUsuariosTest.java) · [Roteiro](../apresentacao/ROTEIRO.md) | RN02 · 09 |
 
 ## P1 — Contratos, itens, estados e persistência
 
 | ID | Estado | Entrega e critério de conclusão | Depende de |
 |---|:---:|---|---|
-| P1-01 | [x] | Número identificado pela combinação empresa/número; itens repetidos do mesmo produto usam IDs próprios de item. Zeros à esquerda são preservados no Excel e nas importações. **RN01, RN03 · 05, 07, 08** | — |
+| P1-01 | [~] | Chave global confirmada no cadastro, na consulta e na importação. O mesmo número identifica um único contrato, independentemente da empresa. Zeros à esquerda preservados. Homônimos legados e vínculos externos ambíguos seguem para revisão. Itens independentes conservam ID e quantidade próprios. Falta confirmar o mapeamento de itens externos. **RN01, RN03** | [Evidências](../AUDITORIA_FINAL.md#p1-01--identificação-de-contratos-e-itens) |
 | P1-02 | [x] | Venda e contrato preservam vínculos, itens e quantidades. Opção 11 separa as contagens e resume produtos repetidos por contrato. Opção 15 consulta estado e comissão por item. | RN03 |
 | P1-03 | [x] | Carga inicial explícita de arquivo oficial com `ITEM_ID` e `STATUS`; não inferir estado por `DataInstalacao`. Transições posteriores seguem revisão e ciclo normal. Vendas avulsas ficam fora do ciclo por item e da elegibilidade operacional. | RN04 |
 | P1-04 | [x] | Prioridade e estado geral implementados em SeletorProdutoPrincipal. Empate pelo menor ITEM_ID e somente adicionais pelo mesmo critério. | RN05 |
@@ -64,10 +64,11 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 | ID | Estado | Entrega e critério de conclusão | Depende de |
 |---|:---:|---|---|
 | GUI-01 | [x] Marcone | Tela básica de login em Swing com senha oculta e `ServicoAutenticacao`. [Uso](../../README.md#tela-de-login--gui-01) · [Testes](../../src/test/java/TelaLoginTest.java). | P0-02 |
-| GUI-02 | [x] Marcone | Janela principal com nome, perfil, páginas de navegação por permissão e logout com retorno ao login limpo. As operações das áreas ainda dependem das próximas telas. [Uso](../../README.md#janela-principal--gui-02) · [Testes](../../src/test/java/TelaPrincipalTest.java). | GUI-01 |
-| GUI-03 | [x] Marcone | Gestão de usuários em Swing com listagem, cadastro, edição e situação. | GUI-02, P0-07 |
+| GUI-02 | [x] Marcone | Janela principal com nome, perfil, navegação por permissão e logout com retorno ao login limpo. Áreas comerciais ligadas aos serviços. [Uso](../../README.md#janela-principal--gui-02) · [Testes](../../src/test/java/TelaPrincipalTest.java). | GUI-01 |
+| GUI-03 | [x] Marcone | Gestão de usuários em Swing com listagem, cadastro, edição, situação e exclusão confirmada de contas sem vínculos. | GUI-02, P0-07 |
 | GUI-04 | [x] Marcone | Validação e tratamento de falhas na gestão e no login. Leituras e gravações em segundo plano. | GUI-03 |
 | GUI-05 | [x] Marcone | Demonstração dos perfis, gestão administrativa e reabertura. [Roteiro](GUI-05_DEMONSTRACAO.md). | GUI-04 |
+| GUI-06 | [x] Marcone | Fluxo comercial em Swing: cadastros, rascunho e confirmação de vendas, solicitações, revisão, estados e histórico, Mudanças de Tecnologia, relatórios, importação e processamento. Abertura por Iniciar.vbs, escolha de base e primeiro administrador sem terminal. Reutiliza as regras vigentes; decisões comerciais pendentes continuam nas tarefas P1/P2. [Uso](../../README.md#janela-principal--gui-02) · [Testes](../../src/test/java/FluxoComercialInterfaceTest.java). | GUI-05, serviços P1/P2 |
 
 ## P3 — Validação e entrega da Unidade 03
 
@@ -75,10 +76,10 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 |---|:---:|---|---|
 | P3-01 | [x] | Java 21 e Maven package em base fictícia. 163 testes aprovados, zero falhos e zero ignorados. | Auditoria final |
 | P3-02 | [~] | Cenários confirmados testados. Tabelas comerciais pendentes registradas na matriz; exceções comerciais encerradas por decisão explícita de não permitir nenhuma. | Auditoria final |
-| P3-03 | [~] | Base temporária reaberta após venda, revisão, cascata e Mudança de Tecnologia. Testes existentes de gravação segura preservados. | Auditoria final |
+| P3-03 | [x] Marcone | Fluxo vigente validado com reinício em três processos Java, recuperação dos dados e reativação. Testes comerciais cobrem base corrompida, cabeçalhos e dados inválidos, referências quebradas, bloqueio, somente leitura e falhas de gravação, preservando base, backup e outras abas. [Evidências](../AUDITORIA_FINAL.md#p3-03--persistência-e-reabertura). | Auditoria final |
 | P3-04 | [x] | README, status, esquema e UML da execução atual revisados. | Auditoria final |
-| P3-05 | [x] | Mantidas 22 operações e 11 além do CRUD. Opção 14 desativa conta sem removê-la. Não há exclusão física no terminal. Opções 15, 20, 22 e 23 cobrem a integração RDT/VNA. | Auditoria final · ImportacaoParceirosTest |
-| P3-06 | [ ] | Dividir falas e ensaiar na máquina da apresentação com dados fictícios. Demonstrar operações, UML, regras, dois casos de polimorfismo e cinco situações de risco. Incluir a interface gráfica se a equipe a adotar na entrega. | P3-05 |
+| P3-05 | [x] | 23 operações e 11 além do CRUD. Opção 14 altera a situação; opção 24 exclui usuários sem vínculos, com confirmação e proteção da própria conta e do último administrador ativo. Opções 15, 20, 22 e 23 cobrem a integração RDT/VNA. | Auditoria final · ImportacaoParceirosTest · ServicoUsuariosTest |
+| P3-06 | [~] | [Roteiro, matriz e checklist de ensaio](../apresentacao/README.md) preparados, com divisão sugerida de falas e scripts de demonstração isolada. Faltam confirmar as falas com a equipe e ensaiar na máquina da apresentação, incluindo operações, UML, regras, dois polimorfismos e cinco riscos. | P3-05 |
 | P3-07 | [ ] | Conferir nomes, matrículas, link do repositório e contribuições. Gerar ZIP sem dados reais ou segredos, testar a execução a partir do pacote e designar um integrante para o envio no SIGAA. Registrar envio e apresentação. | P3-06 |
 
 ## Distribuição
@@ -101,7 +102,9 @@ atribuição permanecem com responsável a escolher; revisores e prazos seguem a
 | Tela de login | GUI-01 | Marcone | A escolher | A definir |
 | Janela principal | GUI-02 | Marcone | A escolher | A definir |
 | Gestão e validação na interface gráfica | GUI-03 a GUI-05 | A escolher | A escolher | A definir |
-| Validação e entrega | P3-01 a P3-07 | A escolher | A escolher | A definir |
+| Fluxo comercial na interface gráfica | GUI-06 | Marcone | A escolher | A definir |
+| Persistência e reabertura | P3-03 | Marcone | A escolher | A definir |
+| Validação e entrega | P3-01, P3-02 e P3-04 a P3-07 | A escolher | A escolher | A definir |
 
 
 ## Pré-código

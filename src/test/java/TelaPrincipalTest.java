@@ -62,7 +62,9 @@ public class TelaPrincipalTest {
             assertNull(botao("Usuários"));
             assertNull(botao("Relatórios"));
             botao("Revisão").doClick();
-            assertTrue(paginaAtual().startsWith("Revisão\n"));
+            assertNotNull(botao("Aprovar solicitação"));
+            assertNotNull(botao("Vendas da equipe"));
+            assertNotNull(botao("Estados e histórico"));
         });
     }
 
@@ -83,9 +85,12 @@ public class TelaPrincipalTest {
             for (String nome : List.of("Vendas", "Revisão", "Relatórios", "Minha conta", "Início")) {
                 assertNotNull(botao(nome));
                 botao(nome).doClick();
-                assertTrue(paginaAtual().startsWith(nome + "\n"));
-                assertEquals(1, componentes(tela.getContentPane()).stream()
-                    .filter(componente -> componente instanceof JTextArea && visivel(componente)).count());
+                if (nome.equals("Minha conta") || nome.equals("Início")) {
+                    assertTrue(paginaAtual().startsWith(nome + "\n"));
+                } else {
+                    assertTrue(componentes(tela.getContentPane()).stream()
+                        .anyMatch(componente -> componente instanceof PainelOperacao && visivel(componente)));
+                }
             }
             assertNull(botao("Minhas vendas"));
         });

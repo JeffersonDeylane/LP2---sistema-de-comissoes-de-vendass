@@ -11,3 +11,19 @@ erDiagram
     CONTRATOS ||--o{ REVISOES_CONTRATOS : alvo
     USUARIOS ||--o{ REVISOES_CONTRATOS : autor
     USUARIOS ||--o{ MUDANCAS_TECNOLOGIA : vendedor
+    APURACOES_FECHADAS {
+        string apuracao_id "Agrupa linhas do mesmo fechamento"
+        string inicio
+        string fim
+        string fechada_em
+        int responsavel_id
+        string perfil
+        string tipo "VENDA ou MUDANCA_TECNOLOGIA"
+        int operacao_id
+        int item_id "Opcional para mudança de tecnologia"
+        int vendedor_id
+        string descricao
+        decimal calculada
+        decimal elegivel
+        decimal apurada
+    }

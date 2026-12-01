@@ -1,11 +1,7 @@
 # Exemplos de preparação de dados
 
-Dados inteiramente fictícios, preparados em 29/11/2026 para dar evidência às
-tarefas de pré-código do checklist. A busca nos arquivos atuais, na documentação
-e nos nomes de arquivos do histórico Git não identificou a cópia anterior com
-múltiplos itens. Os relatos de demonstrações em diretórios temporários permanecem
-válidos como registros históricos; a ausência dessa cópia no checkout não prova
-que ela nunca foi criada.
+Dados fictícios para verificar a leitura da base, os vínculos entre contratos e
+itens e as entradas de importação. Os arquivos seguem o esquema atual do projeto.
 
 ## Arquivos e resultados esperados
 

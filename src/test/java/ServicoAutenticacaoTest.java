@@ -185,6 +185,19 @@ public class ServicoAutenticacaoTest {
         return admin;
     }
 
+    @Test public void primeiroAcessoCriaAdministradorESomenteEmBaseVazia() throws Exception {
+        Path arquivo = pasta.newFolder().toPath().resolve("nova.xlsx");
+        var repositorio = new RepositorioUsuariosExcel(arquivo);
+        var servico = new ServicoAutenticacao(repositorio);
+        Usuario admin = servico.cadastrarAdministradorInicial("Administrador", "primeiro", "senha");
+        assertTrue(admin instanceof Administrador);
+        assertEquals(admin.getId(), servico.autenticar("primeiro", "senha").getId());
+        byte[] anterior = java.nio.file.Files.readAllBytes(arquivo);
+        assertThrows(IllegalArgumentException.class,
+            () -> servico.cadastrarAdministradorInicial("Outro", "outro", "senha"));
+        assertArrayEquals(anterior, java.nio.file.Files.readAllBytes(arquivo));
+    }
+
     @Test public void hashesUsamSaltERecusamValoresInvalidos() {
         String primeiro = Senhas.gerarHash("senha");
         assertNotEquals(primeiro, Senhas.gerarHash("senha"));

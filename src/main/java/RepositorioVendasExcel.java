@@ -65,6 +65,33 @@ public final class RepositorioVendasExcel {
         this.arquivo = arquivo.toAbsolutePath().normalize();
     }
 
+    boolean possuiVinculoUsuario(int usuarioId) {
+        return ler("vínculos do usuário", planilha -> {
+            validarAbasComerciais(planilha);
+            for (Sheet aba : planilha) {
+                int[] colunas = switch (aba.getSheetName()) {
+                    case VENDAS -> new int[] {2};
+                    case REVISOES -> new int[] {2, 8};
+                    case HISTORICO -> new int[] {7};
+                    case MUDANCAS -> new int[] {1, 4};
+                    case CADASTROS_IMPORTADOS -> new int[] {6};
+                    case APURACOES -> new int[] {4, 9};
+                    default -> new int[0];
+                };
+                if (colunas.length == 0) continue;
+                for (Row linha : registros(aba)) {
+                    for (int coluna : colunas) {
+                        String campo = aba.getRow(0).getCell(coluna).getStringCellValue();
+                        if (Integer.valueOf(usuarioId).equals(lerInteiroOpcional(linha, coluna, campo))) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        });
+    }
+
     public List<Cliente> listarClientes() {
         return ler("clientes", workbook -> {
             validarAbasComerciais(workbook);
@@ -168,8 +195,8 @@ public final class RepositorioVendasExcel {
     private void salvarContrato(Workbook workbook, Contrato contrato) {
         for (Contrato existente : lerContratos(workbook)) {
             if (existente.getId() != contrato.getId()
-                    && existente.chave().equals(contrato.chave())) {
-                throw new IllegalArgumentException("O número do contrato já está cadastrado nesta empresa.");
+                    && existente.chaveGlobal().equals(contrato.chaveGlobal())) {
+                throw new IllegalArgumentException("O número do contrato já existe. Encaminhe o conflito para revisão.");
             }
         }
         Sheet anterior = workbook.getSheet(CONTRATOS);
@@ -233,7 +260,15 @@ public final class RepositorioVendasExcel {
                     + item.getProdutoId());
             }
         }
-        Venda anterior = localizar(lerVendas(workbook), venda.getId(), Venda::getId);
+        List<Venda> vendasExistentes = lerVendas(workbook);
+        Set<Integer> idsDaVenda = new HashSet<>();
+        venda.getItens().forEach(item -> idsDaVenda.add(item.getId()));
+        boolean itemDeOutraVenda = vendasExistentes.stream().filter(v -> v.getId() != venda.getId())
+            .flatMap(v -> v.getItens().stream()).anyMatch(item -> idsDaVenda.contains(item.getId()));
+        if (itemDeOutraVenda) {
+            throw new IllegalArgumentException("O ID do item pertence a outra venda.");
+        }
+        Venda anterior = localizar(vendasExistentes, venda.getId(), Venda::getId);
         if (anterior != null) {
             if (anterior.getEstado() == EstadoVenda.CONFIRMADA) {
                 throw new IllegalArgumentException("Venda confirmada não pode ser sobrescrita.");
@@ -318,9 +353,13 @@ public final class RepositorioVendasExcel {
         List<Contrato> resultado = new ArrayList<>();
         Set<Integer> ids = new HashSet<>();
         Set<Contrato.Chave> chaves = new HashSet<>();
+        var formatador = new org.apache.poi.ss.usermodel.DataFormatter(Locale.ROOT);
         for (Row row : registros(sheet)) {
             int id = lerInteiro(row, 0, "ID do contrato");
-            String numero = lerTextoContrato(row, 1, "NUMERO");
+            Cell celula = row.getCell(1);
+            String numero = celula != null && celula.getCellType() == CellType.NUMERIC
+                ? lp2.processamento.NormalizadorContrato.normalizarCelula(celula, formatador)
+                : lerTexto(row, 1, "NUMERO");
             String empresaId = antigo ? "" : lerTexto(row, 2, "EMPRESA_ID");
             int colunaCliente = antigo ? 2 : 3;
             Contrato contrato = Contrato.restaurar(id, empresaId, numero,
@@ -1029,35 +1068,6 @@ public final class RepositorioVendasExcel {
             throw registroInvalido(row.getSheet(), row, campo + " contém espaços externos");
         }
         return valor;
-    }
-
-    private static String lerTextoContrato(Row row, int coluna, String campo) {
-        Cell cell = row.getCell(coluna);
-        if (cell == null || cell.getCellType() == CellType.BLANK) {
-            throw registroInvalido(row.getSheet(), row, campo + " é obrigatório");
-        }
-        if (cell.getCellType() == CellType.STRING) {
-            return lerTexto(row, coluna, campo);
-        }
-        if (cell.getCellType() == CellType.NUMERIC) {
-            org.apache.poi.ss.usermodel.DataFormatter formatter =
-                new org.apache.poi.ss.usermodel.DataFormatter();
-            String valor = formatter.formatRawCellContents(
-                cell.getNumericCellValue(),
-                cell.getCellStyle().getDataFormat(),
-                cell.getCellStyle().getDataFormatString());
-            if (valor == null || valor.isBlank()) {
-                throw registroInvalido(row.getSheet(), row, campo + " é obrigatório");
-            }
-            valor = valor.trim().replaceFirst("^(\\d+)\\.0+$", "$1");
-            if (!valor.matches("[0-9]+")) {
-                throw registroInvalido(row.getSheet(), row,
-                    campo + " deve conter apenas dígitos");
-            }
-            return valor;
-        }
-        throw registroInvalido(row.getSheet(), row,
-            campo + " deve ser texto ou número");
     }
 
     private static boolean lerBooleano(Row row, int coluna, String campo) {

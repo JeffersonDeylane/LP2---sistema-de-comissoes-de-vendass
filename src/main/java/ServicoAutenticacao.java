@@ -54,6 +54,17 @@ public final class ServicoAutenticacao {
         return usuario;
     }
 
+    public Usuario cadastrarAdministradorInicial(String nome, String login, String senha) {
+        synchronized (RepositorioUsuariosExcel.BLOQUEIO_ESCRITA) {
+            if (!repositorio.listar().isEmpty()) {
+                throw new IllegalArgumentException("A base já possui usuários. Entre com uma conta de administrador.");
+            }
+            Usuario administrador = new Administrador(repositorio.proximoId(), nome, login, Senhas.gerarHash(senha), true);
+            repositorio.salvar(administrador);
+            return administrador;
+        }
+    }
+
     private void exigirMatriculaVazia(String matricula) {
         if (matricula != null && !matricula.isBlank()) {
             throw new IllegalArgumentException("Matrícula só se aplica ao perfil vendedor.");

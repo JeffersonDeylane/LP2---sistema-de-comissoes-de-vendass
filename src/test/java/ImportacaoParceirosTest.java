@@ -171,10 +171,48 @@ public class ImportacaoParceirosTest {
         assertThrows(IllegalArgumentException.class, () -> a.importacao.importar(duplicado, a.admin));
         Path conflito = a.csv("VNA_conflito.csv",
             "Contrato;Produtos;IdCliente;Cliente\nX;TV;01;Primeiro\nX;TV;02;Segundo\n");
-        assertThrows(IllegalArgumentException.class, () -> a.importacao.importar(conflito, a.admin));
+        var lote = a.importacao.importar(conflito, a.admin);
+        assertTrue(lote.pendencias().getFirst().contains("clientes ou dados de cadastro conflitantes"));
+        assertEquals(0, lote.contratosCadastrados());
+        assertTrue(lote.solicitacoes().isEmpty());
         assertEquals(1, a.dados.listarContratos().size());
         assertTrue(a.dados.listarHistorico(1).isEmpty());
         assertTrue(a.dados.listarCadastrosImportados().isEmpty());
+    }
+
+    @Test
+    public void preservaNumeroFormatadoEmExcelERejeitaEmpresaConflitanteNaReimportacao() throws Exception {
+        Ambiente a = new Ambiente();
+        Path origem = pasta.getRoot().toPath().resolve("contratos-formatados.xlsx");
+        try (var workbook = new XSSFWorkbook(); var saida = Files.newOutputStream(origem)) {
+            var aba = workbook.createSheet("CONTRATOS");
+            var cabecalho = aba.createRow(0);
+            String[] colunas = {"NUMERO", "CLIENTE_ID", "ATIVO", "EMPRESA_ID"};
+            for (int i = 0; i < colunas.length; i++) cabecalho.createCell(i).setCellValue(colunas[i]);
+            var formato = workbook.createCellStyle();
+            formato.setDataFormat(workbook.createDataFormat().getFormat("000000"));
+            var linha = aba.createRow(1);
+            var numero = linha.createCell(0);
+            numero.setCellStyle(formato);
+            numero.setCellValue(123);
+            linha.createCell(1).setCellValue(1);
+            linha.createCell(2).setCellValue(true);
+            linha.createCell(3).setCellValue("001");
+            workbook.write(saida);
+        }
+        assertEquals(1, a.importacao.importar(origem, a.admin).contratosCadastrados());
+        assertEquals(0, a.importacao.importar(origem, a.admin).contratosCadastrados());
+        Contrato persistido = new RepositorioVendasExcel(a.base).listarContratos().getFirst();
+        assertEquals("000123", persistido.getNumero());
+        assertEquals("001", persistido.getEmpresaId());
+
+        var conflito = a.csv("outra-empresa.csv", "NUMERO;CLIENTE_ID;ATIVO;EMPRESA_ID\n000123;2;false;002\n");
+        var lote = a.importacao.importar(conflito, a.admin);
+        assertTrue(lote.pendencias().getFirst().contains("conflito entre empresas"));
+        assertTrue(lote.solicitacoes().isEmpty());
+        assertEquals(1, a.dados.listarContratos().size());
+        assertEquals(1, a.dados.listarContratos().getFirst().getClienteId());
+        assertTrue(a.dados.listarContratos().getFirst().isAtivo());
     }
 
     @Test

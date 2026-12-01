@@ -71,7 +71,5 @@ Os testes precisam de ambiente gráfico; em modo headless, são ignorados.
 Eles recriam as telas e os serviços na mesma JVM. A reabertura em outro processo
 fica descrita no roteiro manual acima.
 
-Em 29/11/2026, os três testes passaram, sem falhas, erros ou ignorados, com alvo
-Java 21. A suíte completa apresentou 139 testes antes e 142 depois, com a mesma
-falha em `AutorizacaoProcessamentoTest.contasAtivasDosTresPerfisPodemProcessar`
-(linha 27) nas duas execuções. Os testes das telas passaram nas duas execuções.
+Os resultados das execuções anteriores estão na
+[auditoria](../AUDITORIA_FINAL.md#registros-de-entregas-anteriores).

@@ -11,6 +11,10 @@ public final class ServicoUsuarios {
         this.autorizacao = new ServicoAutorizacao(repositorio);
     }
 
+    RepositorioUsuariosExcel repositorio() {
+        return repositorio;
+    }
+
     public List<Usuario> listar(Usuario responsavel) {
         exigirAdministrador(responsavel);
         return repositorio.listar();
@@ -49,6 +53,26 @@ public final class ServicoUsuarios {
             }
             repositorio.salvar(usuario);
             return usuario;
+        }
+    }
+
+    public void excluir(Usuario responsavel, int usuarioId) {
+        synchronized (RepositorioUsuariosExcel.BLOQUEIO_ESCRITA) {
+            List<Usuario> usuarios = listar(responsavel);
+            Usuario usuario = buscar(usuarios, usuarioId);
+            if (usuario instanceof Administrador && usuario.isAtivo()
+                    && usuarios.stream().noneMatch(outro -> outro.getId() != usuarioId
+                        && outro instanceof Administrador && outro.isAtivo())) {
+                throw new IllegalArgumentException("O último administrador ativo não pode ser excluído.");
+            }
+            if (usuarioId == responsavel.getId()) {
+                throw new IllegalArgumentException("Não é permitido excluir a própria conta.");
+            }
+            RepositorioVendasExcel vendas = new RepositorioVendasExcel(repositorio.caminhoBase());
+            if (vendas.possuiVinculoUsuario(usuarioId)) {
+                throw new IllegalArgumentException("Usuário possui vínculos com vendas ou histórico. Desative a conta em vez de excluí-la.");
+            }
+            repositorio.excluir(usuarioId);
         }
     }
 

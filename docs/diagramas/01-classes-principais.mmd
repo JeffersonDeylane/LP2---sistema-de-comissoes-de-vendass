@@ -5,8 +5,9 @@ classDiagram
     Cliente "1" <-- "0..*" Contrato : titular
     Cliente "1" <-- "0..*" Venda : cliente
     Usuario "1" <-- "0..*" Venda : responsável comercial
-    Contrato "0..1" <-- "0..*" Venda : vínculo por ID
-    Venda "1" *-- "1..*" ItemVenda
+    Contrato "0..1" <-- "0..*" VendaComercial : vínculo por ID
+    Venda "1" *-- "0..*" ItemVenda
+    note for Venda "Uma venda confirmada deve ter pelo menos um item."
     Produto "1" <-- "0..*" ItemVenda : produtoId
     Venda --> EstadoVenda
     StatusVenda <-- RegistroHistorico : anterior e novo
@@ -22,6 +23,8 @@ classDiagram
     SolicitacaoAlteracao "1" *-- "0..1" DecisaoAlteracao
     Usuario "1" <-- "0..*" DecisaoAlteracao : revisor
     LoteImportacao "0..1" o-- "0..*" SolicitacaoAlteracao : novas divergências
+    OperacaoComercial <|-- VendaComercial
+    VendaComercial <|-- Venda
     OperacaoComercial <|-- MudancaTecnologia
     Vendedor "1" <-- "0..*" MudancaTecnologia
     MudancaTecnologia --> StatusVenda

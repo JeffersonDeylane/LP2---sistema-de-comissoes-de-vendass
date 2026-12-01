@@ -4,15 +4,18 @@
 
 Conversão modular do arquivo Python `processar_planilhas_minusculas.py` para Java com **Apache POI** e **Apache Commons CSV**.
 
-## Instalar no projeto existente
+## Executar o módulo
 
-1. Copie **a pasta** `src/main/java/lp2/processamento/` para `src/main/java/lp2/processamento/` de seu repositório.re
-2. Copie `pom.xml` para a raiz do repositório **se você ainda não possui pom.xml**. Se já possui, apenas adicione as dependências indicadas abaixo (não substitua o seu).
-3. Mantenha seus arquivos `Main.java`, `Usuario.java`, `Vendedor.java`, `Validador.java`: o ZIP **não os substitui**.
-4. No `Main.java`, importe `lp2.processamento.ProcessadorPlanilhas` e `ResultadoProcessamento`, conforme `EXEMPLO_INTEGRACAO_MAIN.txt`.
-5. Coloque os XLS/XLSX/CSV diretamente em `dados/importacao/`, e a base complementar em `dados/importacao/analitico_da_claro/claro.xlsx`.
-6. Na raiz do repositório, execute `mvn compile` (requer Maven e acesso inicial para baixar dependências).
-7. Para teste isolado: `mvn exec:java -Dexec.mainClass=lp2.processamento.ExecutarProcessamento`.
+O processamento já está integrado ao projeto. Use JDK 21 ou superior e execute
+na raiz, com as dependências definidas no `pom.xml`:
+
+```powershell
+& '.\FERRAMENTAS\apache-maven-3.10.0\bin\mvn.cmd' compile exec:java '-Dexec.mainClass=lp2.processamento.ExecutarProcessamento'
+```
+
+As entradas ficam em `dados/importacao/`; a base complementar opcional fica em
+`dados/importacao/analitico_da_claro/claro.xlsx`. Use uma cópia de trabalho, pois
+o processamento limpa os arquivos regulares da pasta de saída.
 
 ## Dependências Maven
 

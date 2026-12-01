@@ -75,7 +75,7 @@ public final class ServicoImportacao {
             LocalDateTime agora = LocalDateTime.now();
             for (ContratoImportado proposta : propostas.values()) {
                 List<Contrato> encontrados = contratos.stream()
-                    .filter(c -> NormalizadorContrato.normalizar(c.getNumero()).equalsIgnoreCase(proposta.numero()))
+                    .filter(c -> c.chaveGlobal().equals(Contrato.chaveGlobal(proposta.numero())))
                     .toList();
                 if (encontrados.size() > 1) {
                     pendencias.add("Contrato " + proposta.numero() + ": número ambíguo após normalização.");
@@ -83,6 +83,18 @@ public final class ServicoImportacao {
                 }
                 Contrato existente = encontrados.isEmpty() ? null : encontrados.getFirst();
                 if (existente != null) exigirEscopo(conta, existente.getId());
+                Set<String> codigos = new LinkedHashSet<>(proposta.codigosEmpresa());
+                if (existente != null && !existente.getEmpresaId().isBlank()) {
+                    codigos.add(existente.getEmpresaId().toUpperCase(Locale.ROOT));
+                }
+                if (codigos.size() > 1) {
+                    pendencias.add("Contrato " + proposta.numero() + ": conflito entre empresas " + codigos + ".");
+                    continue;
+                }
+                if (existente != null && existente.getEmpresaId().isBlank() && !proposta.codigosEmpresa().isEmpty()) {
+                    pendencias.add("Contrato " + proposta.numero() + ": confirme o EMPRESA_ID do contrato legado.");
+                    continue;
+                }
                 Set<String> empresasContrato = new LinkedHashSet<>(proposta.empresas());
                 if (existente != null) {
                     empresasContrato.addAll(empresas.getOrDefault(existente.getId(), Set.of()));
@@ -101,7 +113,8 @@ public final class ServicoImportacao {
                     }
                     maiorId = Math.incrementExact(maiorId);
                     boolean ativo = proposta.ativo() == null || proposta.ativo();
-                    novos.add(new Contrato(maiorId, proposta.numero(), proposta.clienteId(), ativo));
+                    String codigoEmpresa = proposta.codigosEmpresa().stream().findFirst().orElse("");
+                    novos.add(Contrato.restaurar(maiorId, codigoEmpresa, proposta.numero(), proposta.clienteId(), ativo));
                     cadastros.add(new RegistroCadastroImportado(maiorId, proposta.numero(), proposta.clienteId(),
                         ativo, nome, layout, conta.getId(), conta.getClass().getSimpleName(), agora));
                     if (!proposta.empresas().isEmpty()) origensNovas.put(maiorId, proposta.empresas().iterator().next());
@@ -135,7 +148,7 @@ public final class ServicoImportacao {
     }
 
     private record ContratoImportado(String numero, int clienteId, Boolean ativo, Set<String> empresas,
-                                     Map<Integer, StatusVenda> estados, Map<Integer, ComissaoImportada> comissoes) {}
+                                     Set<String> codigosEmpresa, Map<Integer, StatusVenda> estados, Map<Integer, ComissaoImportada> comissoes) {}
 
     private Map<Integer, Set<String>> empresasConhecidas(List<Venda> vendas) {
         Map<Integer, Set<String>> empresas = new LinkedHashMap<>();
@@ -176,7 +189,7 @@ public final class ServicoImportacao {
                 pendencias.add("Registro " + registro + ": número do contrato ausente.");
                 continue;
             }
-            String chave = numero.toUpperCase(Locale.ROOT);
+            String chave = Contrato.chaveGlobal(numero);
             int clienteId;
             try {
                 clienteId = clienteImportado(linha, clientes, padrao);
@@ -200,22 +213,25 @@ public final class ServicoImportacao {
                 }
             }
             boolean temComissao = !TabelaDados.texto(valor).isEmpty();
-            boolean repetido = propostas.containsKey(chave);
             var proposta = propostas.computeIfAbsent(chave,
                 k -> new ContratoImportado(numero, clienteId, ativo, new LinkedHashSet<>(),
-                    new LinkedHashMap<>(), new LinkedHashMap<>()));
+                    new LinkedHashSet<>(), new LinkedHashMap<>(), new LinkedHashMap<>()));
+            String codigo = TabelaDados.texto(linha.get("EMPRESA_ID")).toUpperCase(Locale.ROOT);
+            if (!codigo.isEmpty()) {
+                proposta.codigosEmpresa().add(codigo);
+                if (List.of("RDT", "VNA").contains(codigo)) proposta.empresas().add(codigo);
+            }
             for (String coluna : List.of("EMPRESA", "Empresa")) {
                 String empresa = TabelaDados.texto(linha.get(coluna)).toUpperCase(Locale.ROOT);
                 if (List.of("RDT", "VNA").contains(empresa)) proposta.empresas().add(empresa);
             }
             String origem = empresaArquivo(arquivo);
             if (!origem.isEmpty()) proposta.empresas().add(origem);
-            if (proposta.empresas().size() > 1) continue;
-            if (padrao && estado.isEmpty() && !temComissao && repetido) {
-                throw new IllegalArgumentException("Contrato repetido no mesmo lote: " + numero);
-            }
+            if (proposta.empresas().size() > 1 || proposta.codigosEmpresa().size() > 1) continue;
             if (proposta.clienteId() != clienteId || !java.util.Objects.equals(proposta.ativo(), ativo)) {
-                throw new IllegalArgumentException("Linhas conflitantes para o contrato " + numero + ".");
+                pendencias.add("Contrato " + numero + ": linhas com clientes ou dados de cadastro conflitantes.");
+                bloqueados.add(chave);
+                continue;
             }
             StatusVenda conhecido = estado.isEmpty() ? null : lerEstado(estado);
             if (conhecido == null && !temComissao) continue;
@@ -527,8 +543,13 @@ public final class ServicoImportacao {
     }
 
     private Contrato contrato(int id) {
-        return repositorio.listarContratos().stream().filter(c -> c.getId() == id)
+        List<Contrato> contratos = repositorio.listarContratos();
+        Contrato contrato = contratos.stream().filter(c -> c.getId() == id)
             .findFirst().orElseThrow(() -> new IllegalArgumentException("Contrato inexistente."));
+        if (contratos.stream().anyMatch(c -> c.getId() != id && c.chaveGlobal().equals(contrato.chaveGlobal()))) {
+            throw new IllegalArgumentException("Número do contrato ambíguo. Encaminhe o conflito para revisão.");
+        }
+        return contrato;
     }
 
     private int validarCliente(String valor) {

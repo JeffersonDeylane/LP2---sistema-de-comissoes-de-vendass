@@ -2,6 +2,22 @@
 
 29/11/2026 · Java 21 · Maven · Excel/Apache POI · JUnit
 
+## Registros de entregas anteriores
+
+Resultados preservados das entregas correspondentes. Esta revisão documental
+não representa uma nova execução dos testes.
+
+| Data ou entrega | Verificação registrada |
+|---|---|
+| 14/11/2026 — Perfis de usuários | 19 testes, sem falhas, erros ou ignorados: 14 de usuários e 5 de processamento. |
+| 14/11/2026 — Persistência de usuários | 54 testes, sem falhas, erros ou ignorados: 14 de usuários, 35 de persistência e 5 de processamento. |
+| 16/11/2026 — Login e cadastro | 84 testes aprovados. |
+| 22/11/2026 — Cadastro de vendas | 92 testes, sem falhas ou erros; 2 ignorados por plataforma. |
+| 24/11/2026 — Gestão de usuários no terminal | Três perfis autenticados; edição recusada a Vendedor/Apoio e permitida ao administrador. Nome e login editados foram recuperados após reiniciar com a mesma base fictícia. |
+| GUI-02 | 108 testes, sem falhas, erros ou ignorados. |
+| 28/11/2026 — Integração c3fc544 | 119 testes, sem falhas, erros ou ignorados, com Java 21.0.10 e menu verificado em diretório isolado. |
+| 29/11/2026 — GUI-05 | 3 testes direcionados aprovados. A suíte completa registrou 139 testes antes e 142 depois, com a mesma falha anterior em AutorizacaoProcessamentoTest nas duas execuções. |
+
 ## Execução
 
 | Verificação | Resultado |
@@ -10,7 +26,7 @@
 | Ciclos específicos | Ciclo de estados e autorização com 13 aprovados. Revisão, comissão e Mudança de Tecnologia incluídas no ciclo seguinte, com 16 aprovados. Última rodada de regressão comercial com 14 aprovados, incluindo Excel e cascata de VIRTUA. |
 | Suíte final | `mvn -o -B package` em cópia temporária de pom.xml e src. 125 aprovados, 0 falhos e 0 ignorados. Compilação Java 21 e JAR concluídos. |
 | Inicialização | `exec:java` abriu o menu com caminhos temporários e encerrou pela opção 0. `ServicoVendasTest#menuPermiteAdministradorPrepararCatalogoEVendedorConfirmarVenda` demonstrou login, cadastros, venda, agendamento, consulta e Mudança de Tecnologia com dados fictícios. |
-| Alcance | Arquivos reais de clientes não foram usados como destino de escrita. Sem commit ou push. A máquina da apresentação e os layouts reais de parceiros não foram verificados. |
+| Alcance | Arquivos reais de clientes não foram usados como destino de escrita. A máquina da apresentação e os layouts reais de parceiros não foram verificados. |
 
 ## Continuação técnica — RN01, RN04 e RN08
 
@@ -45,6 +61,62 @@ Os 130 casos existentes foram mantidos. A aprovação registra o valor importado
 A integração local combina GUI-03 a GUI-05 da main remota (`7d2c264`) e P1-01/P1-02 da branch de Rafael (`5039a5d` e `0e6afa1`). Foram mantidos a exportação, a conciliação global na importação, a revisão de comissões, as apurações e o histórico local. O cadastro manual usa empresa e número, enquanto a importação envia homônimos para revisão. A opção 3 continua restrita a Apoio/ADM e revalida a conta ativa. Nenhuma base real foi copiada ou migrada.
 
 `mvn -o -B package` em cópia temporária: 163 aprovados, 0 falhos e 0 ignorados. A mensagem da equipe sobre P1-05 indica atribuição, sem entrega correspondente nas atualizações consultadas.
+
+## P1-01 — Identificação de contratos e itens
+
+**PARCIAL · RN01 e RN03.** O número normalizado é a chave global confirmada. Um número identifica um único contrato em toda a base, inclusive entre empresas diferentes. Empresa e cliente são conferidos antes do vínculo. Números de Excel formatados com zeros são tratados como texto e novos registros persistem o número como texto. A importação informa conflitos sem fundir cadastros. Contratos legados homônimos permanecem legíveis e não recebem novos vínculos por número ambíguo.
+
+`RepositorioVendasExcel#salvarVenda` impede reutilizar um ID de item pertencente a outra venda. Itens do mesmo produto mantêm IDs distintos e quantidade individual. `ServicoVendasTest` cobre vínculo global, reabertura, homônimos legados, colisão de ID e alteração individual. `ImportacaoParceirosTest` cobre zeros produzidos pelo formato do Excel, reimportação e conflitos de cliente e empresa. A conciliação de item externo exige identificação inequívoca.
+
+**Validação:** 22 testes direcionados e 166 na suíte completa, todos aprovados. `mvn -o -B package` executado em cópia temporária com planilhas fictícias.
+
+**Decisão pendente:** definir quais identificadores externos distinguem itens independentes do mesmo produto.
+
+## P3-03 — Persistência e reabertura
+
+Verificação de 29/11/2026, com JDK 25.0.2 e compilação para Java 21, em cópia
+isolada de `pom.xml`, `src` e exemplos fictícios. A suíte inicial passou com
+163 testes; a suíte final passou com **176 testes, 0 falhas, 0 erros e 0 ignorados**.
+Os resultados das auditorias anteriores permanecem como registros históricos.
+
+- [RepositorioVendasExcelTest](../src/test/java/RepositorioVendasExcelTest.java):
+  12 testes de integridade comercial, incluindo corrupção, cabeçalhos e valores
+  inválidos, referências inexistentes, arquivo bloqueado, somente leitura e falha
+  no backup. Conferem bytes preservados, ausência de temporários, novas tentativas
+  e preservação de usuários, fórmulas e formatação de outra aba. Revisão, cascata
+  e reativação por pedido também são verificadas após falha de gravação.
+- [ReaberturaSistemaTest](../src/test/java/ReaberturaSistemaTest.java): um cenário
+  em três processos Java independentes, usando os serviços reais. O primeiro
+  prepara a base; o segundo recupera os dados e aprova a reativação; o terceiro
+  confere a persistência da decisão e do histórico. Verifica usuários e senhas,
+  vínculos, zeros à esquerda, quantidades, preços, comissão aprovada, apuração,
+  origem importada e grupo de cancelamento. A consulta final e a reimportação não
+  alteram os bytes da base, do backup ou das entradas.
+
+Para executar somente os testes desta entrega, com JDK 21 ou superior configurado:
+
+```powershell
+& '.\FERRAMENTAS\apache-maven-3.10.0\bin\mvn.cmd' '-Dtest=RepositorioVendasExcelTest,ReaberturaSistemaTest' test
+```
+
+Os casos de bloqueio e somente leitura foram executados no Windows e são
+ignorados em outros sistemas. `LoteImportacao` continua sendo um resultado em
+memória; a recuperação conferida abrange os cadastros e as origens persistidos,
+sem afirmar que o resumo completo de cada lote é armazenado. A validação cobre
+o fluxo desta branch; os cenários afetados por novas integrações devem ser repetidos.
+
+Após integrar a `main` (`9df7ed1`), em 30/11/2026, a suíte completa foi repetida
+em cópia isolada: **179 testes, 0 falhas, 0 erros e 0 ignorados**.
+
+## P3-06 — Preparação da apresentação
+
+Em 30/11/2026, foram preparados [roteiro, matriz dos requisitos, riscos e checklist
+de ensaio](apresentacao/README.md), com divisão sugerida de falas. Os scripts de
+`scripts/apresentacao/` criam bases fictícias separadas para GUI e terminal em
+`apresentacao-local/`, ignorada pelo Git. O roteiro técnico foi executado com
+venda, revisão, estados, comissão, importação e reabertura; os 20 testes direcionados
+passaram, sem falhas, erros ou ignorados. O ensaio falado com a equipe e a execução
+na máquina da apresentação continuam pendentes, mantendo a P3-06 parcial.
 
 ## Requisitos acadêmicos
 
