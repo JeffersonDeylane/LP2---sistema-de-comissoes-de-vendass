@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: ServicoVendasTest
 -------------------------------------------------------------------------------
-Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.410 s -- in ServicoVendasTest
+Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.00 s -- in ServicoVendasTest

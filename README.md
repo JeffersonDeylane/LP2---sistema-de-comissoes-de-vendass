@@ -2,7 +2,7 @@
 
 Projeto de Linguagem de Programação II em Java para registrar vendas e contratos de telecomunicações, acompanhar a instalação dos produtos, revisar divergências de planilhas de parceiros e apurar comissões por vendedor. A estratégia segue as [regras RN01–RN11](docs/regras/REGRAS_DE_NEGOCIO.md) e o [UML](docs/diagramas/DIAGRAMAS_COMPLETOS.md).
 
-Auditoria de 29/11/2026. O terminal oferece cadastro e confirmação de vendas, acompanhamento dos itens, revisão por campo e relatório de Mudança de Tecnologia. [Auditoria final](docs/AUDITORIA_FINAL.md) · [UML atual](docs/diagramas/DIAGRAMAS_COMPLETOS.md)
+Auditoria de 30/11/2026. A suíte completa e o empacotamento passaram com 235 testes, sem falhas, erros ou ignorados; o terminal e os fluxos Swing foram verificados com dados temporários. O terminal oferece cadastro e confirmação de vendas, acompanhamento dos itens, revisão por campo, apuração e pagamentos. [Auditoria final](docs/AUDITORIA_FINAL.md) · [UML atual](docs/diagramas/DIAGRAMAS_COMPLETOS.md)
 
 ## Usuários e autorização — P0-06 e P0-07
 
@@ -64,6 +64,9 @@ tem prioridade sobre a calculada. Pagamentos duplicados ou parciais são recusad
 Cancelamento não apaga nem estorna um pagamento. Somente ADM autoriza o estorno
 integral, preservando o original e registrando motivo, responsável e data.
 Esses registros não executam transferências bancárias nem alteram apurações fechadas.
+Uma revisão de comissão pendente bloqueia o fechamento daquele item, não cancela
+uma aprovação anterior nem substitui a comissão calculada elegível para pagamento;
+o critério segue DC09 até uma decisão revisada ser aprovada.
 As páginas executam as operações pelos serviços existentes, com leitura e gravação
 em segundo plano. Em **Cadastros**, registre clientes, produtos (ADM) e contratos.
 Em **Nova venda**, escolha cliente, contrato opcional, empresa, produtos e quantidades;
@@ -285,10 +288,11 @@ A suíte em `src/test/java/` cobre usuários, autenticação, autorização, per
 vendas, interface Swing e processamento de planilhas.
 
 **Registro histórico da integração c3fc544:** a P3-01 informa execução Maven com
-Java 21.0.10, **119 testes, 0 falhas, 0 erros e 0 ignorados**, além da verificação
-do menu em diretório isolado com conta e planilha fictícias. Esse resultado não
-foi revalidado na revisão documental de 29/11/2026. Consulte o
-[diagnóstico](docs/STATUS_DO_PROJETO.md) para os registros das entregas anteriores.
+Java 21.0.10, **119 testes, 0 falhas, 0 erros e 0 ignorados**. A validação
+vigente de 30/11/2026 executou **235 testes, 0 falhas, 0 erros e 0 ignorados**,
+e gerou o JAR com `mvn package`.
+Consulte a [auditoria final](docs/AUDITORIA_FINAL.md) para a evidência atual e
+os [registros históricos](docs/STATUS_DO_PROJETO.md).
 
 ## Gestão de usuários em Swing
 

@@ -10,6 +10,10 @@ classDiagram
     ApuradorComissoes --> CalculadoraComissao
     ApuradorComissoes --> PoliticaElegibilidade
     CalculadoraComissao --> PoliticaComissao
+    ServicoComissoes ..> ApuradorComissoes : prévia e fechamento
+    ServicoComissoes ..> ApuracaoFechada : fotografia imutável
+    ServicoPagamentos ..> ApuradorComissoes : valor atualmente elegível
+    ServicoPagamentos ..> PagamentoComissao : registro ou estorno
     PoliticaComissao <|.. ComissaoPorPlano
     PoliticaComissao <|.. ComissaoPorCombo
     PoliticaComissao <|.. ComissaoPorQuantidade

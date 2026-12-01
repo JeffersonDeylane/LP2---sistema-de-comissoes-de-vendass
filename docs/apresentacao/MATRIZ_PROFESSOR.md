@@ -1,7 +1,8 @@
 # Exigências do professor e evidências do projeto
 
 Fonte: enunciado "Atividade Unidade - 03", do professor Jerffeson Gomes Dutra,
-sete páginas, lido em 30/11/2026. A cópia do PDF permanece em apresentacao-local/fontes/.
+sete páginas, lido em 30/11/2026. A cópia local do PDF não é distribuída no
+repositório.
 Os números de página abaixo se referem ao PDF original. Esta matriz é material
 de preparação e não altera o checklist oficial nem declara avaliação aprovada.
 
@@ -108,9 +109,17 @@ Rascunho não foi contado como regra adicional só por ter tela ou método próp
 
 ## Limites a apresentar com clareza
 
-- Tabelas e precedência de comissões, critérios de fechamento e pagamentos ainda
-  têm decisões pendentes. Fotografia de apuração não é comprovação de pagamento.
-- O ciclo completo de vendas avulsas e a identificação de itens externos não estão fechados.
+- Tabelas, precedência, fechamento e pagamentos estão implementados conforme
+  DC07–DC09. A fotografia de apuração não é comprovação de pagamento.
+- Permanecem pendentes o mapeamento externo inequívoco de itens e a carga de
+  estados sem exportação oficial com `ITEM_ID` e `STATUS`.
+- Valores de planos e combos sem confirmação continuam sem comissão. Nenhum
+  valor ou identificador externo foi inventado.
+- Recomendação por idade depende de dados e critérios ainda não confirmados.
 - LoteImportacao é retorno em memória; cadastros, origens, pedidos e decisões têm persistência própria.
 - O armazenamento exige um processo escritor por base. Os scripts mantêm o ensaio isolado.
 - O professor permite banco de dados como alternativa: Excel não é uma dispensa de persistência.
+
+Em 30/11/2026, `mvn package` executou 235 testes, zero falhas, zero erros e zero
+ignorados e gerou o JAR. A auditoria documenta a linha de base atual;
+ensaio presencial, ZIP e envio ainda não foram realizados.

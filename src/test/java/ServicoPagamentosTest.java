@@ -100,6 +100,36 @@ public class ServicoPagamentosTest {
         assertEquals(foto, dados.listarApuracoesFechadas().getFirst());
     }
 
+    @Test public void revisaoPendenteBloqueiaFechamentoMasNaoSuspendeValorElegivelAtual() throws Exception {
+        instalar(1);
+        var importacao = new ServicoImportacao(usuarios);
+        Path entrada = pasta.getRoot().toPath().resolve("comissao-pendente.csv");
+        Files.writeString(entrada, "NUMERO;CLIENTE_ID;ATIVO;ITEM_ID;COMISSAO\n001;1;true;1;90,00\n");
+        var pedido = importacao.importar(entrada, vendedor).solicitacoes().getFirst();
+
+        var fechamentos = new ServicoComissoes(usuarios).previa(admin,
+            java.time.LocalDate.now(), java.time.LocalDate.now());
+        assertTrue(fechamentos.linhas().isEmpty());
+        assertTrue(fechamentos.pendencias().stream().anyMatch(texto -> texto.contains("revisão de comissão pendente")));
+        assertEquals(new BigDecimal("79.90"), pagamentos.disponiveis(vendedor).getFirst().valor());
+
+        importacao.revisar(pedido.id(), apoio, true, "Comissão conferida");
+        assertEquals(new BigDecimal("90.00"), pagamentos.disponiveis(vendedor).getFirst().valor());
+    }
+
+    @Test public void pagamentoEEstornoPersistemEADisponibilidadeRevalidaAposReabertura() {
+        instalar(1);
+        PagamentoComissao pagamento = pagar(1, new BigDecimal("79.90"), apoio);
+        var reaberto = new ServicoPagamentos(new RepositorioUsuariosExcel(arquivo));
+        assertEquals(List.of(pagamento), reaberto.listar(admin));
+        assertTrue(reaberto.disponiveis(vendedor).isEmpty());
+
+        PagamentoComissao estorno = reaberto.estornar(pagamento.id(), admin, "Estorno confirmado");
+        var segundaReabertura = new ServicoPagamentos(new RepositorioUsuariosExcel(arquivo));
+        assertEquals(List.of(pagamento, estorno), segundaReabertura.listar(admin));
+        assertEquals(1, segundaReabertura.disponiveis(vendedor).size());
+    }
+
     @Test public void falhaNoBackupNaoRegistraPagamentoEPermiteTentarNovamente() throws Exception {
         instalar(1);
         Path backup = arquivo.resolveSibling("base.xlsx.bak");

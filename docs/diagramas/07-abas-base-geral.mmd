@@ -11,6 +11,8 @@ erDiagram
     CONTRATOS ||--o{ REVISOES_CONTRATOS : alvo
     USUARIOS ||--o{ REVISOES_CONTRATOS : autor
     USUARIOS ||--o{ MUDANCAS_TECNOLOGIA : vendedor
+    USUARIOS ||--o{ PAGAMENTOS_COMISSOES : responsável_id
+    USUARIOS ||--o{ PAGAMENTOS_COMISSOES : vendedor_id
     APURACOES_FECHADAS {
         string apuracao_id "Agrupa linhas do mesmo fechamento"
         string inicio
@@ -26,4 +28,27 @@ erDiagram
         decimal calculada
         decimal elegivel
         decimal apurada
+    }
+    PAGAMENTOS_COMISSOES {
+        string id "UUID do registro"
+        string tipo "VENDA ou MUDANCA_TECNOLOGIA"
+        int operacao_id
+        int item_id "Obrigatório para venda"
+        int vendedor_id
+        decimal valor
+        string data_hora
+        int responsavel_id
+        string perfil
+        string motivo
+        string estorna_id "UUID do pagamento original, se estorno"
+    }
+    TABELA_COMISSOES {
+        string id
+        string grupo
+        string chave
+        string modalidade
+        string base
+        decimal valor
+        string inicio
+        string fim
     }

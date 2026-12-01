@@ -63,12 +63,22 @@ classDiagram
     Main ..> ServicoImportacao
     Main ..> ServicoCancelamento
     Main ..> ServicoMudancaTecnologia
+    Main ..> ServicoComissoes
     Main ..> ProcessadorPlanilhas
     TelaLogin --> ServicoAutenticacao
     TelaLogin ..> TelaPrincipal
     TelaPrincipal --> Usuario
     TelaPrincipal --> TelaPagamentos
     PainelOperacao <|-- TelaPagamentos
+    TelaPagamentos --> ServicoPagamentos
+    ServicoPagamentos --> RepositorioVendasExcel
+    ServicoPagamentos --> ServicoAutorizacao
+    ServicoPagamentos ..> ApuradorComissoes
+    ServicoPagamentos ..> PagamentoComissao
+    ServicoComissoes --> RepositorioVendasExcel
+    ServicoComissoes --> ServicoAutorizacao
+    ServicoComissoes ..> ApuradorComissoes
+    ServicoComissoes ..> ApuracaoFechada
     TelaPagamentos --> ServicoPagamentos
     ServicoPagamentos --> RepositorioVendasExcel
     ServicoPagamentos --> ServicoAutorizacao

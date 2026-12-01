@@ -1,12 +1,16 @@
-# ╔══════════════════════════════════════════════════════════════════════╗
-# ║ REGRAS ANTIGAS — ESCOPO DE TELECOMUNICAÇÕES (PARA DISCUSSÃO DA EQUIPE) ║
-# ╚══════════════════════════════════════════════════════════════════════╝
+# Regras de negócio de telecomunicações — RN01–RN11
 
-Estas regras foram fornecidas pela equipe como a especificação anterior. Foram mantidas aqui para comparação; a versão atual do documento começa após o divisor. A presença nesta seção não significa que estejam implementadas nem que substituam a versão atual.
+Este é o estado atual das regras acordadas e da implementação. Evidências de
+execução e pendências comerciais estão na [auditoria final](../AUDITORIA_FINAL.md)
+e em [decisões comerciais pendentes](../DECISOES_COMERCIAIS_PENDENTES.md).
 
 ## RN01 — Aprovação de alterações em contratos
 
-Contrato existente é identificado pelo número (escopo por empresa a confirmar). Divergências importadas não atualizam os dados automaticamente: Apoio/ADM decide, campo a campo; rejeição preserva o valor atual.
+Contrato existente é identificado globalmente pelo número normalizado,
+independentemente da empresa. Zeros à esquerda são preservados. Divergências
+importadas não atualizam os dados automaticamente: Apoio/ADM decide, campo a
+campo; rejeição preserva o valor atual. Conflitos de empresa, cliente ou
+vínculo externo ambíguo ficam pendentes, sem associação automática.
 
 **Estado no código:** Importação padronizada e analíticos RDT/VNA integrados à revisão persistida de cliente, atividade e estado explícito do item. Comissões identificadas por item também passam por revisão, com valor anterior, origem e decisão.
 
@@ -64,12 +68,22 @@ Mudança de Tecnologia gera comissão de R$ 5,00 por operação, não aumenta o 
 
 Comissão comercial exige principal e próprio item instalados; cadastrada, agendada ou cancelada não é elegível. Mudança de Tecnologia é elegível desde CADASTRADA e deixa de ser se cancelada. Vendedor registra pagamentos no próprio escopo; Apoio/ADM registram para a equipe. Pagamento integral por comissão, sem duplicidade. Cancelamento preserva pagamentos anteriores; somente ADM autoriza estorno integral, com motivo e registro vinculado ao original. Comissão calculada, elegibilidade, apuração e pagamento são valores distintos.
 
-**Estado no código:** Elegibilidade distinta do cálculo. O fechamento usa a data de instalação como competência e só apura itens elegíveis com principal instalado. Cada item é apurado uma única vez. Pagamentos e estornos estão disponíveis nos serviços e na interface gráfica. A fotografia de apuração é independente do pagamento.
+**Estado no código:** Comissão calculada, aprovada, elegibilidade, fotografia de
+apuração e pagamento são distintos. Para pagamento comercial, principal e
+próprio item precisam estar instalados; Mudança de Tecnologia é elegível desde
+CADASTRADA até ser cancelada. Vendedor atua no próprio escopo; Apoio/ADM podem
+registrar para a equipe. Pagamento é integral e não duplicado. Cancelamento
+preserva o pagamento; estorno integral exige ADM e motivo e mantém o original.
+Apuração fechada é imutável e não equivale a pagamento. Revisão de comissão
+pendente bloqueia o fechamento, conforme DC07; pagamento usa a aprovação
+vigente, se houver, ou a comissão calculada elegível, conforme DC09.
 
 ## RN11 — reativação em cascata
 
-Reativar a origem do produto restaura somente os itens daquele grupo para CADASTRADA. Apoio/ADM executa; alterações concorrentes posteriores não devem ser desfeitas.
-Somente a raiz altera os outros produtos.
+Reativar a origem do produto restaura somente os itens daquele grupo ainda
+cancelados por aquela origem, para CADASTRADA. Apoio/ADM executa; alterações
+concorrentes posteriores não devem ser desfeitas. Somente a raiz altera os
+outros produtos, sem reativar itens que já estavam cancelados antes do grupo.
 
 ## recomendação do professor
 

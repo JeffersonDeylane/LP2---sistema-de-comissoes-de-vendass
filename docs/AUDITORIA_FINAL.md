@@ -1,8 +1,131 @@
 # Auditoria final do LP2
 
-29/11/2026 · Java 21 · Maven · Excel/Apache POI · JUnit
+30/11/2026 · Java 21 · Maven · Excel/Apache POI · JUnit
 
-## Registros de entregas anteriores
+## Auditoria vigente — 30/11/2026
+
+Esta seção é a referência atual. As seções seguintes preservam evidências de
+entregas anteriores e não substituem os resultados abaixo.
+
+### Estado do repositório e execução
+
+- HEAD `6220d2e` (`main`, alinhada a `origin/main`), após a integração das
+  entregas de P2-03 e P2-05/P2-08. O histórico recente registra contribuições
+  distintas; nomes e matrículas acadêmicas continuam a confirmar com a equipe.
+- O `git status` inicial já continha alterações em `dados/BASE_GERAL.xlsx`,
+  seu backup, o arquivo de bloqueio e artefatos versionados de `target/`. Não
+  havia alterações locais em código ou documentação. Nenhuma dessas alterações
+  foi descartada; os testes também atualizaram artefatos em `target/`.
+- Ambiente: Temurin Java 21.0.13.1 e Maven local 3.10.0.
+- Suíte completa inicial: **233 testes, 0 falhas, 0 erros e 0 ignorados**.
+  Inclui os testes de login, janela principal, gestão de usuários e fluxos
+  comerciais Swing; nenhuma classe de GUI foi ignorada.
+- Foram acrescentados testes de regressão para persistência de pagamento/estorno
+  após reabertura e para a diferença entre revisão pendente, fechamento e valor
+  elegível para pagamento. `ServicoPagamentosTest`: **10 testes, 0 falhas,
+  0 erros, 0 ignorados**.
+- Suíte final e empacotamento (`mvn package`): **235 testes, 0 falhas, 0 erros,
+  0 ignorados**; JAR `target/sistema-de-vendas-1.0.0-SNAPSHOT.jar` gerado.
+- Nenhum defeito de produção foi comprovado; portanto, não houve alteração de
+  regras ou código de produção. Os testes adicionados verificam a persistência
+  após reabertura e a interpretação confirmada da revisão pendente.
+- Inicialização do terminal confirmada com `Main` e caminhos temporários: base
+  fictícia vazia carregada e menu exibido; saída normal pela opção 0.
+- Os testes usaram bases temporárias e não escreveram nos arquivos de trabalho
+  da equipe. A inicialização da GUI foi exercitada pela suíte Swing; ensaio na
+  máquina da apresentação continua pendente.
+
+### Checklist vigente
+
+| Estado | IDs |
+|---|---|
+| Concluídos | P0-01–P0-07; P1-02–P1-06; P2-01–P2-08; GUI-01–GUI-06; P3-01, P3-03–P3-05 |
+| Parciais | P1-01 (mapeamento externo dos itens não confirmado); P3-02 (valores comerciais ainda faltantes); P3-06 (ensaio com a equipe e na máquina final) |
+| Pendentes | P3-07 (dados acadêmicos, pacote e envio) |
+
+P1-01 permanece parcial: a chave global e a preservação de zeros à esquerda
+estão implementadas, mas a empresa ainda precisa fornecer identificadores
+externos inequívocos para itens independentes. Nenhum identificador ou valor
+comercial foi inventado.
+
+### Regras comerciais RN01–RN11
+
+| Regra | Estado atual | Evidência e limite |
+|---|---|---|
+| RN01 | PARCIAL | `ServicoImportacao#importar` e `#revisar`; `ImportacaoParceirosTest` e `ServicoVendasTest`. Chave global, conflitos em revisão e vínculo por item; falta o de-para externo. |
+| RN02 | IMPLEMENTADA | `ServicoAutorizacao`, `ServicoUsuarios`; testes de serviços e GUI cobrem escopo, conta inativa e perfis. |
+| RN03 | IMPLEMENTADA | Vendas multi-item e produtos repetidos mantêm IDs/quantidades individuais; `ServicoVendasTest`. |
+| RN04 | PARCIAL | `ServicoImportacao#prepararEstados`, `StatusVenda` e `ServicoCancelamento`; carga exige `ITEM_ID` e `STATUS` explícitos. Falta a exportação oficial que os contenha. |
+| RN05 | IMPLEMENTADA | `SeletorProdutoPrincipal` prioriza VIRTUA > TV > CHIP > FONE, desempata por menor ID e usa menor ID para adicionais; `RegrasComerciaisTest`. |
+| RN06 | PARCIAL | Tabela por vigência, precedência da aprovada e fechamento implementados/testados. Mantém sem comissão os planos e combos sem valor comercial confirmado. |
+| RN07 | IMPLEMENTADA | Revisão exige outro revisor autorizado, decisão e motivo; não há exceção comercial. `ServicoImportacao` e `FluxoComercialInterfaceTest`. |
+| RN08 | IMPLEMENTADA | Histórico de revisão/transição e fotografia persistente de apuração; `RepositorioVendasExcelTest` e `ReaberturaSistemaTest`. |
+| RN09 | IMPLEMENTADA | Mudança de Tecnologia separada, comissão de R$ 5,00 na regra confirmada e cancelamento; `ServicoPagamentosTest` e `RegrasComerciaisTest`. |
+| RN10 | IMPLEMENTADA | Principal e item instalados, pagamento integral sem duplicidade, escopo por perfil, cancelamento preserva registro e estorno exige ADM/motivo; `ServicoPagamentosTest`. |
+| RN11 | IMPLEMENTADA | Cancelamento em grupo e reativação só dos itens ainda cancelados por aquela origem/grupo; `ServicoVendasTest`. |
+
+### Requisitos acadêmicos RE01–RE18
+
+Estes códigos preservam a matriz de auditoria anterior; os requisitos formais
+RA01–RA14 e RE01–RE10 de apresentação/entrega estão detalhados em
+`docs/requisitos/REQUISITOS_ATIVIDADE_UNIDADE_03.md`.
+
+| ID | Estado | Evidência atual |
+|---|---|---|
+| RE01 | CONCLUÍDO | Dez classes de domínio justificáveis listadas na matriz do professor; enums, serviços, telas e repositórios não entram na contagem. |
+| RE02 | CONCLUÍDO | Encapsulamento e colaboração de `Venda`, `ItemVenda`, `Produto`, `Cliente` e `Contrato`; cobertos por testes de vendas. |
+| RE03 | CONCLUÍDO | Polimorfismos distintos em `PoliticaComissao` e `PoliticaElegibilidade`, exercitados por cálculo e elegibilidade. |
+| RE04 | CONCLUÍDO | Mais de dez regras comerciais operacionais, verificadas nos testes de domínio/serviços. |
+| RE05 | CONCLUÍDO | README identifica limites e regras ainda pendentes, sem apresentar dado não confirmado como implementado. |
+| RE06 | CONCLUÍDO | Operações comerciais colaboram entre domínio, serviços e repositório; fluxos de revisão, estados e venda têm testes. |
+| RE07 | CONCLUÍDO | Exceções próprias de persistência/processamento e validações são lançadas e tratadas; testes de erro e integridade. |
+| RE08 | CONCLUÍDO | UML atualizado para o modelo, apuração, pagamentos, autorização e abas persistidas. |
+| RE09 | CONCLUÍDO | Reabertura em processos separados e preservação de relacionamentos; `ReaberturaSistemaTest` e testes do repositório. |
+| RE10 | CONCLUÍDO | Estados da venda/item e transições inválidas controladas; `ServicoVendasTest` e `ImportacaoParceirosTest`. |
+| RE11 | CONCLUÍDO | Autenticação, autorização nos serviços e validação de conta persistida; testes de serviço e GUI. |
+| RE12 | CONCLUÍDO | README contém cinco riscos concretos com classes/métodos e mitigação. |
+| RE13 | CONCLUÍDO | 27 operações no menu, incluindo CRUD funcional com exclusão confirmada e protegida. |
+| RE14 | CONCLUÍDO | Inventário identifica 12 operações além de CRUD; nove permanecem mesmo sem contar login/logout. |
+| RE15 | CONCLUÍDO | Menu terminal iniciado em base isolada; testes de inicialização e navegação Swing passaram. |
+| RE16 | PARCIAL | Histórico Git recente mostra contribuições distintas; equipe deve confirmar a correspondência com todos os integrantes. |
+| RE17 | PARCIAL | README tem repositório e instruções; nomes completos e matrículas ainda não foram fornecidos. |
+| RE18 | CONCLUÍDO | Maven/Java compilam e iniciam; o ensaio presencial da apresentação permanece fora deste critério técnico. |
+
+**Contagens acadêmicas:** 10 classes válidas identificadas; 2 polimorfismos
+relevantes; pelo menos 10 regras; 27 operações de menu (12 além de CRUD); CRUD
+inclui remoção com confirmação. A documentação não contabiliza serviço, enum,
+interface gráfica ou repositório como classe de domínio.
+
+### Comissão pendente e fechamento
+
+`ServicoComissoes#montar` exclui do fechamento itens com revisão de comissão
+pendente. `ServicoPagamentos#disponiveis` usa a comissão aprovada vigente, se
+houver; caso contrário usa o cálculo elegível, conforme DC09. Não há
+inconsistência com a regra confirmada: DC07 bloqueia o **fechamento** enquanto
+a revisão está pendente; DC09 não torna essa revisão um bloqueio de pagamento
+nem invalida a aprovação anterior. Elegibilidade, fotografia de apuração e
+pagamento permanecem separados. Os testes cobrem precedência, elegibilidade,
+duplicidade, estorno e fotografia fechada.
+
+### Pendências que dependem de terceiros
+
+- Empresa: de-para de identificadores de cliente/item e exportação oficial de
+  estados com `ITEM_ID` local e `STATUS`.
+- Área comercial/equipe: valores e vigências ausentes para VIRTUA, CHIP e
+  combinações de TV; nenhuma estimativa foi cadastrada.
+- Equipe: critérios e fonte autorizada para recomendação por idade; permanece
+  pendente porque Cliente não contém idade/data de nascimento.
+- Integrantes: confirmar nomes completos, matrículas, divisão das falas e
+  contribuições; ensaiar na máquina da apresentação.
+- Entrega: preparar e testar ZIP sem dados reais, designar quem envia no SIGAA
+  e registrar a apresentação. Não foram inventados nomes ou matrículas.
+
+### Histórico preservado
+
+Os resultados e diagnósticos abaixo são registros históricos das entregas
+anteriores; não descrevem o estado vigente, que está consolidado nesta seção.
+
+## Registros de entregas anteriores (históricos)
 
 Resultados preservados das entregas correspondentes. Esta revisão documental
 não representa uma nova execução dos testes.

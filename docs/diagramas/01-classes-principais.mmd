@@ -6,10 +6,20 @@ classDiagram
     Cliente "1" <-- "0..*" Venda : cliente
     Usuario "1" <-- "0..*" Venda : responsável comercial
     Contrato "0..1" <-- "0..*" VendaComercial : vínculo por ID
+    OperacaoComercial <|-- VendaComercial
+    VendaComercial <|-- Venda
+    OperacaoComercial <|-- MudancaTecnologia
     Venda "1" *-- "0..*" ItemVenda
     note for Venda "Uma venda confirmada deve ter pelo menos um item."
     Produto "1" <-- "0..*" ItemVenda : produtoId
     Venda --> EstadoVenda
+    Usuario "1" <-- "0..*" PagamentoComissao : responsável por ID
+    Vendedor "1" <-- "0..*" PagamentoComissao : beneficiário por ID
+    PagamentoComissao --> PagamentoComissao : estorna por ID opcional
+    ApuracaoFechada "1" *-- "1..*" LinhaApuracao
+    class LinhaApuracao["ApuracaoFechada.Linha"]
+    LinhaApuracao --> TipoApuracao
+    class TipoApuracao["ApuracaoFechada.Tipo"]
     StatusVenda <-- RegistroHistorico : anterior e novo
     Contrato "1" <-- "0..*" RegistroHistorico
     ItemVenda "1" <-- "0..*" RegistroHistorico : itemId

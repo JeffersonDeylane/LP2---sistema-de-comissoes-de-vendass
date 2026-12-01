@@ -15,6 +15,8 @@ classDiagram
     ServicoImportacao --> RepositorioVendasExcel
     ServicoCancelamento --> RepositorioVendasExcel
     ServicoMudancaTecnologia --> RepositorioVendasExcel
+    ServicoComissoes --> RepositorioVendasExcel
+    ServicoPagamentos --> RepositorioVendasExcel
     ServicoAutorizacao --> RepositorioUsuariosExcel
     ServicoAutenticacao --> ServicoAutorizacao
     ServicoUsuarios --> ServicoAutorizacao
@@ -23,6 +25,9 @@ classDiagram
     ServicoCancelamento --> ServicoAutorizacao
     ServicoMudancaTecnologia --> ServicoAutorizacao
     RepositorioVendasExcel ..> PlanilhasIO
+    RepositorioVendasExcel ..> TabelaComissoes : TABELA_COMISSOES
+    RepositorioVendasExcel ..> ApuracaoFechada : APURACOES_FECHADAS
+    RepositorioVendasExcel ..> PagamentoComissao : PAGAMENTOS_COMISSOES
     RepositorioUsuariosExcel ..> PlanilhasIO
     ServicoVendas --> ExportadorVenda
     ExportadorVenda ..> PlanilhasIO
