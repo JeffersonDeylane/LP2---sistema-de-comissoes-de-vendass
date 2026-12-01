@@ -97,8 +97,12 @@ Herança de perfis precisa ser explicada pela variação de capacidade, além da
 | 22 | Consultar solicitações | - |
 | 23 | Revisar campo, aplicar decisão e preservar histórico | Sim |
 | 24 | Excluir usuário sem vínculos, com confirmação | - |
+| 25 | Consultar tabela de comissões vigente | - |
+| 26 | Registrar vigência na tabela de comissões | - |
+| 27 | Prévia e fechamento da apuração de comissões sem dupla apuração | Sim |
+| 28 | Consultar apurações fechadas | - |
 
-O inventário atual apresenta 23 operações e 11 além de CRUD. Mesmo sem apoiar
+O inventário atual apresenta 27 operações e 12 além de CRUD. Mesmo sem apoiar
 a contagem em login/logout, há nove outras operações listadas além de CRUD.
 Rascunho não foi contado como regra adicional só por ter tela ou método próprio.
 

@@ -548,8 +548,17 @@ public final class RepositorioVendasExcel {
     void registrarApuracaoFechada(ApuracaoFechada apuracao) {
         java.util.Objects.requireNonNull(apuracao);
         alterar("registrar apuração fechada", workbook -> {
-            if (lerApuracoesFechadas(workbook).stream().anyMatch(a -> a.id().equals(apuracao.id()))) {
+            List<ApuracaoFechada> anteriores = lerApuracoesFechadas(workbook);
+            if (anteriores.stream().anyMatch(a -> a.id().equals(apuracao.id()))) {
                 throw new PersistenciaVendasException("A apuração fechada já existe.");
+            }
+            Set<List<Object>> apurados = new HashSet<>();
+            anteriores.forEach(a -> a.linhas().forEach(l -> apurados.add(ApuracaoFechada.chave(l))));
+            for (ApuracaoFechada.Linha linha : apuracao.linhas()) {
+                if (apurados.contains(ApuracaoFechada.chave(linha))) {
+                    throw new PersistenciaVendasException("Operação " + linha.operacaoId()
+                        + (linha.itemId() == null ? "" : " item " + linha.itemId()) + " já consta em outra apuração fechada.");
+                }
             }
             Sheet aba = obterAba(workbook, APURACOES, COLUNAS_APURACOES);
             for (ApuracaoFechada.Linha linha : apuracao.linhas()) {
@@ -604,6 +613,63 @@ public final class RepositorioVendasExcel {
     private static BigDecimal lerDecimalOpcional(Row row, int coluna, String campo) {
         String valor = lerTexto(row, coluna, campo);
         return valor.isEmpty() ? null : decimal(valor, row, campo);
+    }
+
+    private static final String TABELA_COMISSOES = "TABELA_COMISSOES";
+    private static final List<String> COLUNAS_TABELA_COMISSOES = List.of("id", "grupo", "chave", "modalidade",
+        "base", "valor", "inicio", "fim");
+
+    /** Sem a aba TABELA_COMISSOES, vale a tabela padrão com os valores confirmados. */
+    TabelaComissoes listarTabelaComissoes() {
+        return ler("tabela de comissões", this::lerTabelaComissoes);
+    }
+
+    /** Lê, transforma e regrava a tabela na mesma transação de escrita. */
+    TabelaComissoes atualizarTabelaComissoes(java.util.function.UnaryOperator<TabelaComissoes> alteracao) {
+        Object[] resultado = new Object[1];
+        alterar("atualizar tabela de comissões", workbook -> {
+            TabelaComissoes nova = Objects.requireNonNull(alteracao.apply(lerTabelaComissoes(workbook)));
+            int indice = workbook.getSheetIndex(TABELA_COMISSOES);
+            if (indice >= 0) workbook.removeSheetAt(indice);
+            Sheet aba = obterAba(workbook, TABELA_COMISSOES, COLUNAS_TABELA_COMISSOES);
+            for (ParametrizacaoComissao p : nova.linhas()) {
+                Row row = aba.createRow(aba.getLastRowNum() + 1);
+                row.createCell(0).setCellValue(p.getId());
+                row.createCell(1).setCellValue(p.getGrupo().name());
+                row.createCell(2).setCellValue(p.getChave());
+                row.createCell(3).setCellValue(p.getModalidade());
+                row.createCell(4).setCellValue(p.getBase().name());
+                row.createCell(5).setCellValue(p.getValor().toPlainString());
+                row.createCell(6).setCellValue(p.getInicio().toString());
+                row.createCell(7).setCellValue(p.getFim() == null ? "" : p.getFim().toString());
+            }
+            resultado[0] = nova;
+        });
+        return (TabelaComissoes) resultado[0];
+    }
+
+    private TabelaComissoes lerTabelaComissoes(Workbook workbook) {
+        Sheet aba = workbook.getSheet(TABELA_COMISSOES);
+        if (aba == null) return TabelaComissoes.padrao();
+        validarCabecalho(aba, COLUNAS_TABELA_COMISSOES);
+        List<ParametrizacaoComissao> linhas = new ArrayList<>();
+        for (Row row : registros(aba)) {
+            try {
+                String fim = lerTexto(row, 7, "fim");
+                linhas.add(new ParametrizacaoComissao(lerTexto(row, 0, "id"),
+                    ParametrizacaoComissao.Grupo.valueOf(lerTexto(row, 1, "grupo")), lerTexto(row, 2, "chave"),
+                    lerTexto(row, 3, "modalidade"), ParametrizacaoComissao.Base.valueOf(lerTexto(row, 4, "base")),
+                    lerDecimal(row, 5, "valor"), java.time.LocalDate.parse(lerTexto(row, 6, "inicio")),
+                    fim.isEmpty() ? null : java.time.LocalDate.parse(fim)));
+            } catch (IllegalArgumentException | java.time.DateTimeException e) {
+                throw registroInvalido(aba, row, e.getMessage(), e);
+            }
+        }
+        try {
+            return new TabelaComissoes(linhas);
+        } catch (IllegalArgumentException e) {
+            throw new PersistenciaVendasException("Aba " + TABELA_COMISSOES + " inválida: " + e.getMessage(), e);
+        }
     }
 
     private static final String ORIGENS = "ORIGENS_CONTRATOS";
@@ -742,6 +808,10 @@ public final class RepositorioVendasExcel {
             .filter(evento -> evento.contratoId() == contratoId).toList());
     }
 
+    List<RegistroHistorico> listarHistoricoCompleto() {
+        return ler("histórico", this::lerHistorico);
+    }
+
     List<RegistroHistorico> atualizarHistorico(int contratoId,
             java.util.function.BiFunction<List<Venda>, List<RegistroHistorico>, List<RegistroHistorico>> operacao) {
         synchronized (RepositorioUsuariosExcel.BLOQUEIO_ESCRITA) {
@@ -864,6 +934,7 @@ public final class RepositorioVendasExcel {
     private void validarAbasComerciais(Workbook workbook) {
         lerMudancas(workbook);
         lerApuracoesFechadas(workbook);
+        lerTabelaComissoes(workbook);
         Map<Integer, Cliente> clientes = new LinkedHashMap<>();
         for (Cliente cliente : lerClientes(workbook)) clientes.put(cliente.getId(), cliente);
         Map<Integer, Produto> produtos = new LinkedHashMap<>();

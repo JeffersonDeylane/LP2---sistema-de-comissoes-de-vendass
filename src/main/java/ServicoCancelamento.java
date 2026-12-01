@@ -56,16 +56,37 @@ public final class ServicoCancelamento {
         }
     }
 
+    /** Comissão por item com tabela vigente na data da venda, precedência da aprovada e elegibilidade. */
     public Map<Integer, ApuradorComissoes.Resultado> comissoes(int contratoId, Usuario responsavel) {
         synchronized (RepositorioUsuariosExcel.BLOQUEIO_ESCRITA) {
             Map<Integer, StatusVenda> estados = consultar(contratoId, responsavel);
-            List<ItemVenda> itens = itens(contratoId, repositorio.listarVendas());
-            StatusVenda estadoPrincipal = SeletorProdutoPrincipal.selecionar(itens)
-                .map(item -> estados.get(item.getId())).orElse(null);
-            ApuradorComissoes apurador = new ApuradorComissoes();
-            return itens.stream().collect(Collectors.toMap(ItemVenda::getId, item -> apurador.apurar(item,
-                itens, estadoPrincipal == StatusVenda.INSTALADA ? estados.get(item.getId()) : null)));
+            return comissoes(contratoId, repositorio.listarVendas(), estados,
+                repositorio.listarSolicitacoes(), repositorio.listarTabelaComissoes());
         }
+    }
+
+    static Map<Integer, ApuradorComissoes.Resultado> comissoes(int contratoId, List<Venda> vendas,
+            Map<Integer, StatusVenda> estados, List<SolicitacaoAlteracao> pedidos, TabelaComissoes tabela) {
+        List<ItemVenda> itens = itens(contratoId, vendas);
+        Map<Integer, java.time.LocalDate> datas = new java.util.HashMap<>();
+        vendas.stream().filter(venda -> venda.getEstado() == EstadoVenda.CONFIRMADA
+                && Integer.valueOf(contratoId).equals(venda.getContratoId()))
+            .forEach(venda -> venda.getItens().forEach(item ->
+                datas.put(item.getId(), venda.getConfirmadaEm().toLocalDate())));
+        StatusVenda estadoPrincipal = SeletorProdutoPrincipal.selecionar(itens)
+            .map(item -> estados.get(item.getId())).orElse(null);
+        ApuradorComissoes apurador = new ApuradorComissoes(tabela);
+        return itens.stream().collect(Collectors.toMap(ItemVenda::getId, item -> apurador.apurar(item, itens,
+            estadoPrincipal == StatusVenda.INSTALADA ? estados.get(item.getId()) : null, datas.get(item.getId()),
+            ComissaoImportada.aprovada(pedidos, contratoId, item.getId())
+                .map(p -> ComissaoImportada.ler(p.proposto()).valor()))));
+    }
+
+    static Map<Integer, StatusVenda> estados(int contratoId, List<Venda> vendas, List<RegistroHistorico> historico) {
+        Map<Integer, RegistroHistorico> ultimos = ultimos(historico.stream()
+            .filter(evento -> evento.contratoId() == contratoId).toList());
+        return itens(contratoId, vendas).stream()
+            .collect(Collectors.toMap(ItemVenda::getId, item -> estado(item, ultimos.get(item.getId()))));
     }
 
     private List<RegistroHistorico> executar(int contratoId, int itemId, StatusVenda destino,

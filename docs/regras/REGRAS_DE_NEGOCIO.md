@@ -38,7 +38,7 @@ O principal é escolhido por prioridade VIRTUA > TV > CHIP > FONE, e seu estado 
 
 Os valores importados são comissões, não preços ao cliente, e devem ficar separados do cálculo. Regras fornecidas: VIRTUA 600MB = R$ 79,90 (comum) ou R$ 99,90 (SOLAR); CHIP tem valor fixo por plano/modalidade; FONE = R$ 35,00; TV = R$ 89,00 isolada ou com CHIP sem VIRTUA, R$ 119,00 com VIRTUA e R$ 139,00 com VIRTUA e outro produto; Wi-Fi Mesh = R$ 15,00 por unidade; Mudança de Tecnologia = R$ 5,00 por operação. Divergências passam por RN01. Tabela completa de planos, vigência e combos — incluindo TV com FONE — ainda depende de confirmação.
 
-**Estado no código:** Políticas de cálculo com BigDecimal para valores conhecidos. A matriz registra tabelas e combinações indefinidas.
+**Estado no código:** Estratégias por plano, combo, quantidade e operação consultam `TABELA_COMISSOES` na data da venda, com vigência e sem sobreposição. A tabela padrão contém só os valores confirmados. Os planos e combos indefinidos ficam sem comissão até o ADM cadastrá-los. A comissão aprovada na revisão prevalece sobre a calculada.
 
 ## RN07 — Confirmação humana de conflitos comerciais
 
@@ -52,7 +52,7 @@ comercial: a confirmação não ignora autenticação, escopo ou invariantes.
 
 Alterações em contratos/itens, cancelamentos em cascata e reativações registram responsável, perfil, data/hora, campo, valores anterior/novo, motivo e autorizações aplicáveis. O histórico é preservado.
 
-**Estado no código:** Histórico persistido de cadastros importados, transições, decisões e Mudanças de Tecnologia. Fotografias fechadas podem ser preservadas no repositório. Operação de fechamento aguarda definição comercial.
+**Estado no código:** Histórico persistido de cadastros importados, transições, decisões e Mudanças de Tecnologia. O ADM fecha a apuração e a fotografia preserva responsável, perfil, data, período e itens.
 
 ## RN09 — Mudança de tecnologia separada de venda
 
@@ -64,7 +64,7 @@ Mudança de Tecnologia gera comissão de R$ 5,00 por operação, não aumenta o 
 
 Comissão comercial só fica elegível quando instalada; cadastrada, agendada ou cancelada não é elegível. Mudança de Tecnologia é elegível desde CADASTRADA e deixa de ser se cancelada. Comissão calculada não significa comissão elegível; históricos apurados são preservados. Permanecem pendentes os critérios para itens secundários e pagamentos já feitos.
 
-**Estado no código:** Elegibilidade distinta do cálculo. Itens secundários, fechamento operacional, pagamentos e estornos seguem pendentes. A fotografia de apuração é independente do pagamento.
+**Estado no código:** Elegibilidade distinta do cálculo. O fechamento usa a data de instalação como competência e só apura itens elegíveis com principal instalado. Cada item é apurado uma única vez. Pagamentos e estornos seguem pendentes, e a fotografia de apuração é independente do pagamento.
 
 ## RN11 — reativação em cascata
 

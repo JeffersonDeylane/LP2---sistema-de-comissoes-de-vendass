@@ -33,7 +33,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 | P1-03 | [x] | Carga inicial explícita de arquivo oficial com `ITEM_ID` e `STATUS`; não inferir estado por `DataInstalacao`. Transições posteriores seguem revisão e ciclo normal. Vendas avulsas ficam fora do ciclo por item e da elegibilidade operacional. | RN04 |
 | P1-04 | [x] | Prioridade e estado geral implementados em SeletorProdutoPrincipal. Empate pelo menor ITEM_ID e somente adicionais pelo mesmo critério. | RN05 |
 | P1-05 | [x] | RepositorioVendasExcel atende o fluxo vigente com integridade referencial, backup e troca atômica. Um processo escritor. | RN03 · RN08 |
-| P1-06 | [~] | Trilha ampliada com revisões de comissão e fotografias de apurações fechadas. Fechamento operacional depende de decisão. | RN08 |
+| P1-06 | [x] | Trilha ampliada com revisões de comissão e fotografias de apurações fechadas. O fechamento operacional da opção 27 grava responsável, perfil, data e itens. | RN08 |
 
 ## P2 — Revisão de importação, comissões e cancelamento
 
@@ -41,7 +41,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 |---|:---:|---|---|
 | P2-01 | [x] | Importação Excel/CSV aceita contratos padronizados e analíticos RDT/VNA. Valida cabeçalhos, concilia IDs, preserva a origem e evita duplicar cadastros. | RN01 · ImportacaoParceirosTest |
 | P2-02 | [x] | Sugestões, pedidos de reativação e revisão por campo com autoria e motivo. Política confirmada: nenhuma exceção comercial; bloqueios e invariantes permanecem ativos. | RN01 · RN02 · RN07 |
-| P2-03 | [~] | Estratégias preservadas. Valores importados por item seguem revisão. Fotografias persistidas. Precedência, tabela e operação de fechamento pendentes. | RN06 |
+| P2-03 | [x] | `TABELA_COMISSOES` parametriza planos, combos e vigências. As estratégias consultam a tabela na data da venda. A aprovada prevalece sobre a calculada, sempre condicionada à elegibilidade. O ADM fecha por competência sem apurar duas vezes. Opções 25–28 · TabelaEFechamentoComissoesTest | RN06 |
 | P2-04 | [x] | Mudança de Tecnologia registrada e cancelada separadamente, com R$ 5,00 e relatório dedicado. | RN09 |
 | P2-05 | [~] | Políticas de elegibilidade por tipo integradas. Tratamento de itens secundários e valores pagos pendente. | RN10 |
 | P2-06 | [x] | Cancelamento em cascata inclui apenas ativos e grava UUID e origem junto aos eventos. | RN11 |
@@ -52,10 +52,10 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 
 | Produto ou operação | Comissão prevista |
 |---|---|
-| VIRTUA 600 MB | R$ 79,90 comum ou R$ 99,90 SOLAR. Confirmar demais planos e vigência. |
-| CHIP | Valor fixo por plano e modalidade. Confirmar tabela e vigência. |
+| VIRTUA 600 MB | R$ 79,90 comum ou R$ 99,90 SOLAR na tabela padrão. Cadastrar os demais planos pela opção 26 quando confirmados. |
+| CHIP | Valor fixo por plano e modalidade. A tabela aceita os planos, mas nenhum valor foi confirmado. |
 | FONE | R$ 35,00. |
-| TV | R$ 89,00 isolada ou com CHIP sem VIRTUA, R$ 119,00 com VIRTUA, R$ 139,00 com VIRTUA e outro produto. Confirmar TV com FONE e demais combos sem VIRTUA. |
+| TV | R$ 89,00 isolada ou com CHIP sem VIRTUA, R$ 119,00 com VIRTUA, R$ 139,00 com VIRTUA e outro produto. TV com FONE e os demais combos aceitam chave própria, como `TV+FONE`, mas os valores não foram confirmados. |
 | Wi-Fi Mesh | R$ 15,00 por unidade. |
 | Mudança de Tecnologia | R$ 5,00 por operação. |
 
@@ -74,11 +74,11 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 
 | ID | Estado | Entrega e critério de conclusão | Depende de |
 |---|:---:|---|---|
-| P3-01 | [x] | Java 21 e Maven package em base fictícia. 163 testes aprovados, zero falhos e zero ignorados. | Auditoria final |
-| P3-02 | [~] | Cenários confirmados testados. Tabelas comerciais pendentes registradas na matriz; exceções comerciais encerradas por decisão explícita de não permitir nenhuma. | Auditoria final |
+| P3-01 | [x] | Java 21 e Maven em base fictícia. 221 testes executados, zero falhos e quatro ignorados (bloqueio e somente leitura, exclusivos do Windows). | Auditoria final |
+| P3-02 | [~] | Cenários confirmados testados, incluindo tabela, vigências, precedência e fechamento. Ainda faltam os valores comerciais dos planos e combos não informados, que devem ser cadastrados pela opção 26. Exceções comerciais foram encerradas por decisão explícita de não permitir nenhuma. | Auditoria final |
 | P3-03 | [x] Marcone | Fluxo vigente validado com reinício em três processos Java, recuperação dos dados e reativação. Testes comerciais cobrem base corrompida, cabeçalhos e dados inválidos, referências quebradas, bloqueio, somente leitura e falhas de gravação, preservando base, backup e outras abas. [Evidências](../AUDITORIA_FINAL.md#p3-03--persistência-e-reabertura). | Auditoria final |
 | P3-04 | [x] | README, status, esquema e UML da execução atual revisados. | Auditoria final |
-| P3-05 | [x] | 23 operações e 11 além do CRUD. Opção 14 altera a situação; opção 24 exclui usuários sem vínculos, com confirmação e proteção da própria conta e do último administrador ativo. Opções 15, 20, 22 e 23 cobrem a integração RDT/VNA. | Auditoria final · ImportacaoParceirosTest · ServicoUsuariosTest |
+| P3-05 | [x] | 27 operações e 12 além do CRUD. Opção 14 altera a situação; opção 24 exclui usuários sem vínculos, com confirmação e proteção da própria conta e do último administrador ativo. Opções 15, 20, 22 e 23 cobrem a integração RDT/VNA; opções 25 a 28 cobrem tabela e fechamento de comissões (P2-03). | Auditoria final · ImportacaoParceirosTest · ServicoUsuariosTest · TabelaEFechamentoComissoesTest |
 | P3-06 | [~] | [Roteiro, matriz e checklist de ensaio](../apresentacao/README.md) preparados, com divisão sugerida de falas e scripts de demonstração isolada. Faltam confirmar as falas com a equipe e ensaiar na máquina da apresentação, incluindo operações, UML, regras, dois polimorfismos e cinco riscos. | P3-05 |
 | P3-07 | [ ] | Conferir nomes, matrículas, link do repositório e contribuições. Gerar ZIP sem dados reais ou segredos, testar a execução a partir do pacote e designar um integrante para o envio no SIGAA. Registrar envio e apresentação. | P3-06 |
 

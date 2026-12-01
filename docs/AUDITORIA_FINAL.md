@@ -118,6 +118,17 @@ venda, revisão, estados, comissão, importação e reabertura; os 20 testes dir
 passaram, sem falhas, erros ou ignorados. O ensaio falado com a equipe e a execução
 na máquina da apresentação continuam pendentes, mantendo a P3-06 parcial.
 
+## Continuação técnica — P2-03: tabela, precedência e fechamento
+
+| Verificação | Resultado |
+|---|---|
+| Tabela | `ParametrizacaoComissao` e `TabelaComissoes` guardam grupo, chave, modalidade, base, valor e vigência sem sobreposição. A aba `TABELA_COMISSOES` é validada a cada gravação. Sem a aba, vale a tabela padrão com os valores confirmados. |
+| Cálculo | `ComissaoPorPlano`, `ComissaoPorCombo`, `ComissaoPorQuantidade` e `ComissaoPorOperacao` definem a chave e consultam a tabela na data da venda. TV aceita chave de combo com curinga, como `TV+VIRTUA+*`. |
+| Precedência | `ApuradorComissoes` aplica a ordem aprovada, calculada e sem valor. A elegibilidade é sempre aplicada. |
+| Fechamento | Opções 25 a 28 do terminal (a 24 é a exclusão de usuários). `ServicoComissoes#previa` e `#fechar` são exclusivos do ADM. A competência é a data de instalação e as pendências ficam visíveis. `RepositorioVendasExcel#registrarApuracaoFechada` recusa um item já apurado. |
+| Testes | `mvn -o test` após integrar a `main`: 221 executados, 0 falhos, 0 erros e 4 ignorados (casos exclusivos do Windows), incluindo os 5 casos de `TabelaEFechamentoComissoesTest`. `ReaberturaSistemaTest` passou a esperar a comissão aprovada (R$ 85,00) como valor elegível, conforme DC07. |
+| Pendente | Valores comerciais dos planos VIRTUA e CHIP e dos combos ainda não informados. Registro de pagamentos e estornos. |
+
 ## Requisitos acadêmicos
 
 | ID | Status | Evidência classe#método | Teste | Pendência |
@@ -134,7 +145,7 @@ na máquina da apresentação continuam pendentes, mantendo a P3-06 parcial.
 | RE10 | OK | `Venda#confirmar`, `StatusVenda#permite`, `ServicoCancelamento#transicionar` | ServicoVendasTest | — |
 | RE11 | OK | `ServicoAutenticacao#autenticar`, `ServicoAutorizacao#exigirContaAtiva`, `ServicoImportacao#revisar` | ServicoAutenticacaoTest, ServicoAutorizacaoTest | — |
 | RE12 | OK | [Cinco riscos no README](../README.md#cinco-situações-de-risco), incluindo `ServicoImportacao#revisar` e `TabelaDados#numero` | Inspeção | — |
-| RE13 | OK | `Main#main` oferece 22 operações. A opção 14 desativa contas sem exclusão física | Menu e ImportacaoParceirosTest | — |
+| RE13 | OK | `Main#main` oferece 26 operações. A opção 14 desativa contas sem exclusão física | Menu e ImportacaoParceirosTest | — |
 | RE14 | OK | 11 operações além de CRUD no inventário abaixo | Menu e testes de serviço | — |
 | RE15 | OK | `Main#main` e `TelaLogin#main` | ServicoVendasTest, TelaLoginTest e ensaio Maven | Formulários de gestão Swing |
 | RE16 | OK | Histórico Git com contribuições distintas, incluindo alterações de usuários, Swing e vendas | `git shortlog -s HEAD` e log local | — |
@@ -150,9 +161,9 @@ na máquina da apresentação continuam pendentes, mantendo a P3-06 parcial.
 | RN03 | OK | `ServicoVendas#criarRascunho`, `RepositorioVendasExcel#listarVendas`, `Main#listarVendas` | Venda multi-item, persistência e terminal | Catálogo integral de comissão tratado em RN06 |
 | RN04 | PARCIAL | `ServicoImportacao#prepararEstados`, `StatusVenda#permite` e `ServicoCancelamento#prepararTransicao` | Fonte oficial com `ITEM_ID` e `STATUS` explícito; rejeição de inferência, carga explícita, reabertura, transição inválida, pedido obsoleto; avulsas excluídas do ciclo | Obter e conciliar exportação oficial de estados |
 | RN05 | OK | `SeletorProdutoPrincipal#selecionar`, `ServicoCancelamento#estadoContrato` | VIRTUA instalada preservada ao cancelar TV | Critério de empate e contrato só com adicionais a confirmar |
-| RN06 | PARCIAL | `CalculadoraComissao#calcular`, `ServicoImportacao#prepararComissoes`, `ApuracaoFechada` | Valores conhecidos preservados, importação e aprovação separadas, fotografia imutável | Planos, combos, vigência e precedência para fechamento |
+| RN06 | PARCIAL | `CalculadoraComissao#calcular`, `TabelaComissoes#buscar`, `ApuradorComissoes#apurar`, `ServicoComissoes#fechar` | Tabela com vigências, valores conhecidos preservados, precedência da aprovada e fechamento sem duplicidade | Valores dos planos e combos ainda não informados |
 | RN07 | OK | `ServicoImportacao#revisar` exige decisão, motivo e revalida invariantes | Revisão sem permissão bloqueada e alterações autorizadas | Encerrado pela P2-02: nenhuma exceção comercial será autorizada; conflitos retornam à correção da origem |
-| RN08 | PARCIAL | `RepositorioVendasExcel#gravarImportacao`, `#registrarApuracaoFechada`, `#lerApuracoesFechadas` | Histórico de revisão com ator e motivo, fotografia reaberta e preservada após cancelamento e mudança no catálogo | Integrar o fechamento operacional quando regras e autorizações forem confirmadas |
+| RN08 | OK | `RepositorioVendasExcel#gravarImportacao`, `#registrarApuracaoFechada`, `ServicoComissoes#fechar` | Histórico de revisão com ator e motivo e fechamento pelo ADM. A fotografia é preservada após cancelamento | Registros anteriores à implantação |
 | RN09 | OK | `ServicoMudancaTecnologia#cadastrar`, `ApuradorComissoes#apurar`, opções 17–19 | R$ 5,00, separação das vendas e reabertura | — |
 | RN10 | PARCIAL | `ElegibilidadeVenda#podePagar`, `ElegibilidadeMudanca#podePagar`, `ApuracaoFechada#totalApurado` | Elegibilidade vigente separada dos valores imutáveis fechados | Secundários, competência, autorização de fechamento e registro de pagamentos/estornos |
 | RN11 | OK | `ServicoCancelamento#prepararTransicao`, `ServicoImportacao#revisar` | CHIP previamente cancelado, TV/FONE restaurados, VIRTUA intocado, grupos antigos e reativação por pedido | — |
@@ -163,8 +174,8 @@ na máquina da apresentação continuam pendentes, mantendo a P3-06 parcial.
 - **16 tipos de domínio.** Usuario, Vendedor, Apoio, Administrador, Cliente, Contrato, Produto, Venda, ItemVenda, GrupoCancelamento, RegistroHistorico, RegistroCadastroImportado, SolicitacaoAlteracao, DecisaoAlteracao, LoteImportacao e MudancaTecnologia. Os perfis diferem em comportamento. Os registros aqui contados representam ações, decisões e agrupamentos usados por serviços. Esqueletos, enums e infraestrutura ficaram fora da contagem.
 - **2 polimorfismos comerciais verificados.** Estratégias de cálculo por plano, combo, quantidade e operação. Estratégias de elegibilidade comercial e de Mudança de Tecnologia com efeitos distintos.
 - **Mais de 10 regras operacionais.** Contas inativas não autenticam. Venda e pedidos respeitam o escopo do vendedor. O último ADM ativo é protegido. Apoio não registra vendas. Contrato vinculado pertence ao cliente da venda. Confirmação preserva a fotografia do preço. Divergências aguardam autorização. Revisor não decide o próprio pedido. Recusa conserva o valor. O produto principal determina o estado do contrato. O ciclo bloqueia saltos. A cascata agrupa só os itens ativos. Reativação da origem restaura apenas o mesmo grupo ainda vigente. Mudança de Tecnologia tem contagem separada e perde elegibilidade no cancelamento.
-- **22 operações disponíveis.** Opções 1 e 3 a 23. Login, processamento, cadastro de usuário, logout, cadastro de cliente, produto e contrato, rascunho, confirmação, consulta de vendas, listagem, edição e situação de usuários, resumo contrato/comissões, transição, cadastro, relatório e cancelamento de Mudança de Tecnologia, importação, solicitação, consulta de solicitações e revisão.
-- **11 além do CRUD.** Opções 1, 3, 5, 10, 15, 16, 18, 19, 20, 21 e 23.
+- **26 operações disponíveis.** Opções 1 e 3 a 27. Login, processamento, cadastro de usuário, logout, cadastro de cliente, produto e contrato, rascunho, confirmação, consulta de vendas, listagem, edição e situação de usuários, resumo contrato/comissões, transição, cadastro, relatório e cancelamento de Mudança de Tecnologia, importação, solicitação, consulta de solicitações e revisão, consulta e vigência da tabela de comissões, fechamento e consulta de apurações.
+- **12 além do CRUD.** Opções 1, 3, 5, 10, 15, 16, 18, 19, 20, 21, 23 e 26.
 
 ## Decisões e pendências
 
