@@ -1,5 +1,11 @@
 # PASTAS
 target/
+out/
 apresentacao-local/
+
+# Arquivos temporários e backups do Excel
+.~lock.*#
+~$*.xlsx
+*.xlsx.bak
 
 /docs/AUDITORIA_FINAL.md
