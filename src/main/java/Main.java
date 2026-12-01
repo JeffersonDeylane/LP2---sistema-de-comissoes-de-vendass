@@ -271,6 +271,13 @@ public class Main {
                             System.out.println("Cadastro importado de " + cadastro.arquivo() + " (" + cadastro.layout()
                                 + ") em " + cadastro.dataHora() + " por " + cadastro.perfil() + " #"
                                 + cadastro.responsavelId()));
+                        var historico = cicloComercial.consultarHistorico(contratoConsultado, usuarioAutenticado);
+                        System.out.println("Histórico dos itens:");
+                        if (historico.isEmpty()) System.out.println("Nenhuma alteração registrada.");
+                        historico.forEach(evento -> System.out.println(evento.dataHora() + " | Item " + evento.itemId()
+                            + " | " + (evento.anterior() == null ? "Carga inicial" : evento.anterior()) + " -> " + evento.novo()
+                            + " | Responsável " + evento.responsavelId() + " (" + evento.perfil() + ")"
+                            + " | Motivo: " + evento.motivo() + " | Origem " + evento.origemId() + " | Grupo " + evento.grupo()));
                         break;
                     case "16":
                         int contratoAlterado = lerInteiro(scanner, "ID do contrato: ");

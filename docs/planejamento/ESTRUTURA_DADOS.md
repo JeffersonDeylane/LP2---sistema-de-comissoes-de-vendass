@@ -130,8 +130,9 @@ As abas antigas de contratos e itens continuam legíveis. A primeira gravação 
 
 | `ORIGENS_CONTRATOS` | contrato_id e empresa RDT/VNA reconhecida em conciliação, sem substituir evidência existente. |
 | `APURACOES_FECHADAS` | UUID, início/fim, data de fechamento, responsável e perfil, tipo, operação, item opcional, vendedor, descrição e valores calculado, elegível e apurado. Uma linha por item ou operação da fotografia. UUIDs fechados são somente leitura. |
+| `PAGAMENTOS_COMISSOES` | `id`, `tipo`, `operacao_id`, `item_id`, `vendedor_id`, `valor`, `data_hora`, `responsavel_id`, `perfil`, `motivo`, `estorna_id`. Registros anexados com UUID e valor integral positivo; estorno referencia o pagamento original e conserva exatamente seu valor. Sem exclusão, alteração ou estorno duplicado. Usa backup e troca atômica existentes. |
 
-`COMISSAO_ITEM` em `REVISOES_CONTRATOS` usa o valor anterior aprovado e seu ID de decisão como referência. A proposta registra item, valor importado, mensalidade opcional e arquivo. A aprovação corrente é obtida da cadeia de decisões, preservando recusas e aprovações anteriores. Valor apurado pertence à fotografia. Pagamento exige um registro próprio, ainda pendente.
+`COMISSAO_ITEM` em `REVISOES_CONTRATOS` usa o valor anterior aprovado e seu ID de decisão como referência. A proposta registra item, valor importado, mensalidade opcional e arquivo. A aprovação corrente é obtida da cadeia de decisões, preservando recusas e aprovações anteriores. Valor apurado pertence à fotografia. Pagamento possui registro próprio em `PAGAMENTOS_COMISSOES`.
 
 Bases antigas podem omitir essas abas. Cada aba é criada na primeira operação que grava nela. Em `HISTORICO_ITENS`, `anterior` vazio marca exclusivamente a primeira carga histórica do item. Em `REVISOES_CONTRATOS`, `ESTADO_ITEM` guarda estado anterior e quantidade de eventos para detectar pedido desatualizado, e ID do item e estado no valor proposto.
 

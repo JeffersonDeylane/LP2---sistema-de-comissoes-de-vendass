@@ -39,6 +39,9 @@ classDiagram
     OperacaoComercial <|-- MudancaTecnologia
     Vendedor "1" <-- "0..*" MudancaTecnologia
     MudancaTecnologia --> StatusVenda
+    Usuario "1" <-- "0..*" PagamentoComissao : responsável por ID
+    Vendedor "1" <-- "0..*" PagamentoComissao : beneficiário por ID
+    PagamentoComissao --> PagamentoComissao : estorna por ID opcional
     ApuracaoFechada "1" *-- "1..*" LinhaApuracao
     class LinhaApuracao["ApuracaoFechada.Linha"]
     LinhaApuracao --> TipoApuracao
@@ -64,6 +67,12 @@ classDiagram
     TelaLogin --> ServicoAutenticacao
     TelaLogin ..> TelaPrincipal
     TelaPrincipal --> Usuario
+    TelaPrincipal --> TelaPagamentos
+    PainelOperacao <|-- TelaPagamentos
+    TelaPagamentos --> ServicoPagamentos
+    ServicoPagamentos --> RepositorioVendasExcel
+    ServicoPagamentos --> ServicoAutorizacao
+    ServicoPagamentos ..> PagamentoComissao
     TelaPrincipal ..> TelaUsuarios : cria
     TelaUsuarios --> Usuario : responsável
     TelaUsuarios --> ServicoUsuarios

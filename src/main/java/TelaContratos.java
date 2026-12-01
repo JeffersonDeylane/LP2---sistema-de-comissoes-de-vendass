@@ -73,7 +73,7 @@ public final class TelaContratos extends PainelOperacao {
                     .append(" | ").append(registro.layout()).append(" | ").append(registro.dataHora())
                     .append(" | Responsável ").append(registro.responsavelId()).append('\n'));
                 texto.append("\nHistórico dos itens:\n");
-                dados.listarHistorico(id).forEach(registro -> texto.append(registro.dataHora()).append(" | Item ")
+                ciclo.consultarHistorico(id, autor).forEach(registro -> texto.append(registro.dataHora()).append(" | Item ")
                     .append(registro.itemId()).append(" | ").append(registro.anterior()).append(" → ").append(registro.novo())
                     .append(" | Responsável ").append(registro.responsavelId()).append(" (").append(registro.perfil())
                     .append(") | ").append(registro.motivo()).append(" | Origem ").append(registro.origemId())

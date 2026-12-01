@@ -62,9 +62,9 @@ Mudança de Tecnologia gera comissão de R$ 5,00 por operação, não aumenta o 
 
 ## RN10 — Elegibilidade para pagamento
 
-Comissão comercial só fica elegível quando instalada; cadastrada, agendada ou cancelada não é elegível. Mudança de Tecnologia é elegível desde CADASTRADA e deixa de ser se cancelada. Comissão calculada não significa comissão elegível; históricos apurados são preservados. Permanecem pendentes os critérios para itens secundários e pagamentos já feitos.
+Comissão comercial exige principal e próprio item instalados; cadastrada, agendada ou cancelada não é elegível. Mudança de Tecnologia é elegível desde CADASTRADA e deixa de ser se cancelada. Vendedor registra pagamentos no próprio escopo; Apoio/ADM registram para a equipe. Pagamento integral por comissão, sem duplicidade. Cancelamento preserva pagamentos anteriores; somente ADM autoriza estorno integral, com motivo e registro vinculado ao original. Comissão calculada, elegibilidade, apuração e pagamento são valores distintos.
 
-**Estado no código:** Elegibilidade distinta do cálculo. Itens secundários, fechamento operacional, pagamentos e estornos seguem pendentes. A fotografia de apuração é independente do pagamento.
+**Estado no código:** Elegibilidade e pagamentos/estornos integrados aos serviços e à GUI, com histórico preservado. Fechamento operacional continua pendente. A fotografia de apuração é independente do pagamento.
 
 ## RN11 — reativação em cascata
 
