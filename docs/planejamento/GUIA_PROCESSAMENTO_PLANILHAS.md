@@ -128,7 +128,7 @@ Os nomes de cabeçalhos são relevantes: `Produtos` e `produtos` não são autom
 
 A opção 20 do terminal lê a aba `Analítico` de RDT/VNA e reutiliza `TratadorAnalitico` sem gerar relatórios nem escrever no arquivo de entrada. A importação conserva `IdCliente` durante o tratamento porque precisa conciliar o cliente com a base. Os cabeçalhos dos modelos RDT e VNA presentes no projeto incluem `Contrato`, `Produtos`, `IdCliente`, `Cliente` e `DataInstalacao`. A integração aceita um `CLIENTE_ID` local explícito como alternativa ao par de identificação externa e nome.
 
-Os modelos existentes não incluem estado nem ID interno do item. Para migração confirmada, acrescente `ITEM_ID` e `STATUS` conforme o [README](../../README.md#fluxo-comercial-no-terminal). Produtos textuais identificados pelo tratador não são usados para adivinhar IDs de itens.
+Os modelos existentes não incluem estado nem ID interno do item. Para migração confirmada, informe `STATUS` e `ITEM_ID` ou um identificador externo previamente conciliado conforme o [README](../../README.md#7-regras-de-negócio). Produtos textuais identificados pelo tratador não são usados para adivinhar IDs de itens.
 
 ### 3.5. Executar as regras de produto
 

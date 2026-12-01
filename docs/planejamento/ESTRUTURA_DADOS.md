@@ -128,6 +128,7 @@ As abas antigas de contratos e itens continuam legíveis. A primeira gravação 
 
 | `CADASTROS_IMPORTADOS` | contrato_id, número, cliente_id, ativo, arquivo, layout, responsável, perfil e data/hora ISO. Uma linha por contrato, na mesma gravação que cria o contrato. |
 
+| `VINCULOS_ITENS_EXTERNOS` | origem, empresa, contrato, identificador externo textual, item interno confirmado, responsável, perfil, data/hora, arquivo e motivo. Chave por origem, empresa, contrato e identificador; vínculo um a um no mesmo escopo. Decisões repetidas não geram novas linhas. |
 | `ORIGENS_CONTRATOS` | contrato_id e empresa RDT/VNA reconhecida em conciliação, sem substituir evidência existente. |
 | `APURACOES_FECHADAS` | UUID, início/fim, data de fechamento, responsável e perfil, tipo, operação (venda ou Mudança de Tecnologia), item opcional, vendedor, descrição com competência e fonte do valor, e valores calculado, elegível e apurado. Uma linha por item ou operação da fotografia. UUIDs fechados são somente leitura. Um item de venda ou uma Mudança de Tecnologia aparece em no máximo uma apuração. |
 | `TABELA_COMISSOES` | id, grupo (`VIRTUA`, `CHIP`, `TV_COMBO`, `FONE`, `ADICIONAL`, `MUDANCA_TECNOLOGIA`), chave normalizada, modalidade, base (`FIXO` ou `POR_UNIDADE`), valor, início e fim opcional em ISO. Não pode haver vigências sobrepostas para o mesmo grupo e a mesma chave. Sem a aba, vale a tabela padrão, gravada por completo na primeira alteração. |
@@ -135,7 +136,7 @@ As abas antigas de contratos e itens continuam legíveis. A primeira gravação 
 
 `COMISSAO_ITEM` em `REVISOES_CONTRATOS` usa o valor anterior aprovado e seu ID de decisão como referência. A proposta registra item, valor importado, mensalidade opcional e arquivo. A aprovação corrente é obtida da cadeia de decisões, preservando recusas e aprovações anteriores. Valor apurado pertence à fotografia. Pagamento possui registro próprio em `PAGAMENTOS_COMISSOES`.
 
-Bases antigas podem omitir essas abas. Cada aba é criada na primeira operação que grava nela. Em `HISTORICO_ITENS`, `anterior` vazio marca exclusivamente a primeira carga histórica do item. Em `REVISOES_CONTRATOS`, `ESTADO_ITEM` guarda estado anterior e quantidade de eventos para detectar pedido desatualizado, e ID do item e estado no valor proposto.
+Bases antigas podem omitir essas abas. Cada aba é criada na primeira operação que grava nela. Em `HISTORICO_ITENS`, `anterior` vazio marca exclusivamente a primeira carga histórica do item. Em `REVISOES_CONTRATOS`, `ESTADO_ITEM` guarda estado anterior e quantidade de eventos para detectar pedido desatualizado, e ID do item, estado e arquivo de origem no valor proposto. Pedidos antigos com apenas ID e estado continuam legíveis.
 
 ## Demais abas — planejamento legado
 

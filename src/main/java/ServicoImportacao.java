@@ -42,6 +42,11 @@ public final class ServicoImportacao {
         if (!tabela.cabecalhosRepetidos().isEmpty()) {
             throw new IllegalArgumentException("Cabeçalhos repetidos: " + tabela.cabecalhosRepetidos());
         }
+        if (tabela.temColuna("MOTIVO_VINCULO")) {
+            synchronized (RepositorioUsuariosExcel.BLOQUEIO_ESCRITA) {
+                return conciliarItens(tabela, autorizacao.exigirContaAtiva(responsavel), nome);
+            }
+        }
         boolean padrao = tabela.colunas().containsAll(List.of("NUMERO", "CLIENTE_ID", "ATIVO"));
         if (!padrao) {
             if (tabela.temColuna("NUMERO")) {
@@ -60,12 +65,15 @@ public final class ServicoImportacao {
             Usuario conta = autorizacao.exigirContaAtiva(responsavel);
             if (cargaInicial) autorizacao.exigirResponsavelPorCancelamentoOuReativacao(conta);
             List<String> pendencias = new ArrayList<>();
-            var propostas = agruparLinhas(tabela, padrao, nome, repositorio.listarClientes(), pendencias);
+            List<Contrato> contratos = repositorio.listarContratos();
+            var vinculos = tabela.temColuna("ITEM_EXTERNO_ID") ? repositorio.listarVinculosItensExternos()
+                : List.<VinculoItemExterno>of();
+            var propostas = agruparLinhas(tabela, padrao, nome, repositorio.listarClientes(), pendencias,
+                contratos, vinculos, cargaInicial);
             List<Venda> vendas = repositorio.listarVendas();
             Map<Integer, Set<String>> empresas = empresasConhecidas(vendas);
             Map<Integer, String> origensNovas = new LinkedHashMap<>();
             Map<Integer, String> origensGravadas = repositorio.listarOrigensContratos();
-            List<Contrato> contratos = repositorio.listarContratos();
             List<SolicitacaoAlteracao> pedidos = new ArrayList<>(repositorio.listarSolicitacoes());
             int maiorId = contratos.stream().mapToInt(Contrato::getId).max().orElse(0);
             List<Contrato> novos = new ArrayList<>();
@@ -147,6 +155,72 @@ public final class ServicoImportacao {
         }
     }
 
+    private LoteImportacao conciliarItens(TabelaDados tabela, Usuario conta, String arquivo) {
+        autorizacao.exigirResponsavelPorCancelamentoOuReativacao(conta);
+        List<String> colunas = List.of("NUMERO", "CLIENTE_ID", "EMPRESA_ID", "ORIGEM_ITEM",
+            "ITEM_EXTERNO_ID", "ITEM_ID", "MOTIVO_VINCULO");
+        if (!tabela.colunas().containsAll(colunas)
+                || List.of("STATUS", "Status", "COMISSAO", "ATIVO", "Valor").stream().anyMatch(tabela::temColuna)) {
+            throw new IllegalArgumentException("Use um arquivo exclusivo de conciliação com as colunas " + colunas + ".");
+        }
+        var contratos = repositorio.listarContratos();
+        var vendas = repositorio.listarVendas();
+        var empresas = empresasConhecidas(vendas);
+        var existentes = new ArrayList<>(repositorio.listarVinculosItensExternos());
+        List<VinculoItemExterno> novos = new ArrayList<>();
+        LocalDateTime agora = LocalDateTime.now();
+        for (var linha : tabela.linhas()) {
+            String numero = NormalizadorContrato.normalizar(linha.get("NUMERO"));
+            var encontrados = contratos.stream().filter(c -> c.chaveGlobal().equals(Contrato.chaveGlobal(numero))).toList();
+            int clienteId = Integer.parseInt(NormalizadorContrato.normalizar(linha.get("CLIENTE_ID")));
+            String empresa = TabelaDados.texto(linha.get("EMPRESA_ID"));
+            if (encontrados.size() != 1 || encontrados.getFirst().getClienteId() != clienteId
+                    || !encontrados.getFirst().getEmpresaId().equalsIgnoreCase(empresa)) {
+                throw new IllegalArgumentException("Conciliação exige contrato inequívoco, empresa e cliente conferidos: " + numero);
+            }
+            Contrato contrato = encontrados.getFirst();
+            Set<String> parceiras = new LinkedHashSet<>(empresas.getOrDefault(contrato.getId(), Set.of()));
+            String parceira = empresaArquivo(arquivo);
+            if (!parceira.isEmpty()) parceiras.add(parceira);
+            if (List.of("RDT", "VNA").contains(empresa.toUpperCase(Locale.ROOT))) {
+                parceiras.add(empresa.toUpperCase(Locale.ROOT));
+            }
+            if (parceiras.size() > 1) throw new IllegalArgumentException("Empresas conflitantes no contrato " + numero + ".");
+            int itemId = Integer.parseInt(NormalizadorContrato.normalizar(linha.get("ITEM_ID")));
+            if (!itemVinculado(vendas, contrato.getId(), itemId, conta)) {
+                throw new IllegalArgumentException("ITEM_ID fora das vendas confirmadas do contrato " + numero + ".");
+            }
+            var chave = new VinculoItemExterno.Chave(TabelaDados.texto(linha.get("ORIGEM_ITEM")), empresa,
+                contrato.getId(), TabelaDados.texto(linha.get("ITEM_EXTERNO_ID")));
+            var vinculo = new VinculoItemExterno(chave, itemId, conta.getId(), conta.getClass().getSimpleName(),
+                agora, arquivo, TabelaDados.texto(linha.get("MOTIVO_VINCULO")));
+            for (VinculoItemExterno anterior : existentes) {
+                if (anterior.chave().mesmoEscopo(chave) && (anterior.chave().equals(chave) != (anterior.itemId() == itemId))) {
+                    throw new IllegalArgumentException("Vínculo externo conflitante no contrato " + numero + ".");
+                }
+            }
+            if (existentes.stream().noneMatch(anterior -> anterior.chave().equals(chave))) {
+                existentes.add(vinculo);
+                novos.add(vinculo);
+            }
+        }
+        repositorio.gravarVinculosItensExternos(novos);
+        return new LoteImportacao(arquivo, agora, List.of(), 0, List.of(), List.of(), novos.size());
+    }
+
+    private static Integer resolverItemExterno(Map<String, Object> linha, List<Contrato> contratos, String numero,
+                                               List<VinculoItemExterno> vinculos, String externo) {
+        String empresa = TabelaDados.texto(linha.get("EMPRESA_ID"));
+        String origem = TabelaDados.texto(linha.get("ORIGEM_ITEM"));
+        if (empresa.isEmpty() || origem.isEmpty()) return null;
+        var encontrados = contratos.stream().filter(c -> c.chaveGlobal().equals(Contrato.chaveGlobal(numero))).toList();
+        if (encontrados.size() != 1 || !encontrados.getFirst().getEmpresaId().equalsIgnoreCase(empresa)) return null;
+        var chave = new VinculoItemExterno.Chave(origem, empresa, encontrados.getFirst().getId(), externo);
+        return vinculos.stream().filter(v -> v.chave().equals(chave)).map(VinculoItemExterno::itemId)
+            .findFirst().orElse(null);
+    }
+
+
     private record ContratoImportado(String numero, int clienteId, Boolean ativo, Set<String> empresas,
                                      Set<String> codigosEmpresa, Map<Integer, StatusVenda> estados, Map<Integer, ComissaoImportada> comissoes) {}
 
@@ -177,7 +251,9 @@ public final class ServicoImportacao {
     }
 
     private static Map<String, ContratoImportado> agruparLinhas(TabelaDados tabela, boolean padrao, String arquivo,
-                                                               List<Cliente> clientes, List<String> pendencias) {
+                                                               List<Cliente> clientes, List<String> pendencias,
+                                                               List<Contrato> contratos, List<VinculoItemExterno> vinculos,
+                                                               boolean cargaInicial) {
         Map<String, ContratoImportado> propostas = new LinkedHashMap<>();
         Set<String> bloqueados = new LinkedHashSet<>();
         int registro = 0;
@@ -234,19 +310,33 @@ public final class ServicoImportacao {
                 continue;
             }
             StatusVenda conhecido = estado.isEmpty() ? null : lerEstado(estado);
-            if (conhecido == null && !temComissao) continue;
-            int item;
-            try {
-                item = Validador.inteiroPositivo(Integer.parseInt(
-                    NormalizadorContrato.normalizar(linha.get("ITEM_ID"))), "ITEM_ID");
-            } catch (IllegalArgumentException e) {
-                if (conhecido != null) {
-                    throw new IllegalArgumentException("Estado histórico do contrato " + numero
-                        + " exige ITEM_ID válido da base.", e);
-                }
-                pendencias.add("Contrato " + numero + ": ITEM_ID válido exigido para importar estado ou comissão.");
-                continue;
+            String externo = TabelaDados.texto(linha.get("ITEM_EXTERNO_ID"));
+            String interno = NormalizadorContrato.normalizar(linha.get("ITEM_ID"));
+            if (conhecido == null && cargaInicial) {
+                pendencias.add("Contrato " + numero + ": STATUS explícito ausente; nenhuma carga de estado para esta linha.");
             }
+            if (conhecido == null && !temComissao) continue;
+            Integer item;
+            if (!externo.isEmpty()) {
+                item = resolverItemExterno(linha, contratos, numero, vinculos, externo);
+                if (item == null || !interno.isEmpty() && !interno.equals(item.toString())) {
+                    pendencias.add("Contrato " + numero + ": vínculo externo ausente ou incompatível com ITEM_ID.");
+                    bloqueados.add(chave);
+                    continue;
+                }
+            } else {
+                try {
+                    item = Validador.inteiroPositivo(Integer.parseInt(interno), "ITEM_ID");
+                } catch (IllegalArgumentException e) {
+                    if (conhecido != null) {
+                        throw new IllegalArgumentException("Estado histórico do contrato " + numero
+                            + " exige ITEM_ID válido da base.", e);
+                    }
+                    pendencias.add("Contrato " + numero + ": ITEM_ID válido exigido para importar estado ou comissão.");
+                    continue;
+                }
+            }
+
             if (conhecido != null) {
                 StatusVenda anterior = proposta.estados().putIfAbsent(item, conhecido);
                 if (anterior != null && anterior != conhecido) {
@@ -346,7 +436,7 @@ public final class ServicoImportacao {
             StatusVenda atual = anteriores.isEmpty() ? inicial : anteriores.getLast().novo();
             if (atual == proposto) continue;
             var pedido = preparar(contrato, SolicitacaoAlteracao.Campo.ESTADO_ITEM,
-                versaoEstado(anteriores, inicial), item + ":" + proposto, conta, pedidos);
+                versaoEstado(anteriores, inicial), item + ":" + proposto + ":" + nome, conta, pedidos);
             if (pedido != null) divergencias.add(pedido);
         }
     }
@@ -458,10 +548,11 @@ public final class ServicoImportacao {
                     java.util.UUID.fromString(pedido.anterior()), repositorio.listarVendas(),
                     repositorio.listarHistorico(contrato.getId()));
             } else if (aprovar && pedido.campo() == SolicitacaoAlteracao.Campo.ESTADO_ITEM) {
-                String[] proposta = pedido.proposto().split(":", -1);
-                if (proposta.length != 2) throw new IllegalArgumentException("Proposta de estado inválida.");
+                String[] proposta = pedido.proposto().split(":", 3);
+                if (proposta.length < 2) throw new IllegalArgumentException("Proposta de estado inválida.");
                 int item = Integer.parseInt(proposta[0]);
                 StatusVenda destino = lerEstado(proposta[1]);
+                String origem = proposta.length == 3 ? " (arquivo " + proposta[2] + ")" : "";
                 List<RegistroHistorico> historico = repositorio.listarHistorico(contrato.getId());
                 List<Venda> vendas = repositorio.listarVendas();
                 if (!versaoEstado(historico.stream().filter(e -> e.itemId() == item).toList(),
@@ -470,7 +561,7 @@ public final class ServicoImportacao {
                     throw new IllegalArgumentException("O item mudou após o pedido. Importe novamente.");
                 }
                 eventos = ServicoCancelamento.prepararTransicao(contrato.getId(), item, destino, conta,
-                    "Solicitação " + pedido.id() + ": " + justificativa,
+                    "Solicitação " + pedido.id() + ": " + justificativa + origem,
                     destino == StatusVenda.CANCELADA ? UUID.randomUUID() : null, repositorio.listarVendas(), historico);
             } else if (aprovar && pedido.campo() == SolicitacaoAlteracao.Campo.COMISSAO_ITEM) {
                 var comissao = ComissaoImportada.ler(pedido.proposto());
@@ -511,7 +602,11 @@ public final class ServicoImportacao {
                                          String anterior, String proposto, Usuario conta,
                                          List<SolicitacaoAlteracao> pedidos) {
         if (anterior.equals(proposto) || pedidos.stream().anyMatch(p -> p.contratoId() == contrato.getId()
-                && p.campo() == campo && p.anterior().equals(anterior) && p.proposto().equals(proposto)
+                && p.campo() == campo && p.anterior().equals(anterior)
+                && (campo == SolicitacaoAlteracao.Campo.ESTADO_ITEM
+                    ? java.util.Arrays.equals(java.util.Arrays.copyOf(p.proposto().split(":", 3), 2),
+                        java.util.Arrays.copyOf(proposto.split(":", 3), 2))
+                    : p.proposto().equals(proposto))
                 && p.status() != StatusSolicitacao.APROVADA)) {
             return null;
         }

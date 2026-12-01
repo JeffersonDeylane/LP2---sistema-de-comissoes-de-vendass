@@ -35,7 +35,8 @@ public final class TelaImportacao extends PainelOperacao {
         boolean cargaInicial = inicial.isSelected();
         executar("Importando contratos...", () -> new ServicoImportacao(usuarios).importar(origem, autor, cargaInicial), lote -> {
             StringBuilder texto = new StringBuilder("Contratos novos: " + lote.contratosCadastrados()
-                + "\nEstados iniciais: " + lote.estadosIniciais() + "\nSolicitações criadas: " + lote.solicitacoes().size() + "\n");
+                + "\nEstados iniciais: " + lote.estadosIniciais()
+                + "\nVínculos conciliados: " + lote.vinculosConciliados() + "\nSolicitações criadas: " + lote.solicitacoes().size() + "\n");
             lote.cadastros().forEach(registro -> texto.append("Contrato ").append(registro.numero()).append(" cadastrado com ID ")
                 .append(registro.contratoId()).append('\n'));
             lote.solicitacoes().forEach(pedido -> texto.append("Solicitação ").append(pedido.id()).append(" | Contrato ")

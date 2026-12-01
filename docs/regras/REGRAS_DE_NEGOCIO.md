@@ -12,7 +12,7 @@ importadas não atualizam os dados automaticamente: Apoio/ADM decide, campo a
 campo; rejeição preserva o valor atual. Conflitos de empresa, cliente ou
 vínculo externo ambíguo ficam pendentes, sem associação automática.
 
-**Estado no código:** Importação padronizada e analíticos RDT/VNA integrados à revisão persistida de cliente, atividade e estado explícito do item. Comissões identificadas por item também passam por revisão, com valor anterior, origem e decisão.
+**Estado no código:** Importação padronizada e analíticos RDT/VNA integrados à revisão persistida de cliente, atividade e estado explícito do item. Comissões identificadas por item também passam por revisão, com valor anterior, origem e decisão. Apoio ou ADM confirma, por arquivo exclusivo, o vínculo de origem, empresa, contrato e identificador externo com um item confirmado. A base mantém autoria e motivo, impede vínculos conflitantes e reutiliza o vínculo nas importações seguintes.
 
 ## RN02 — Perfis e permissões
 
@@ -30,7 +30,7 @@ Um contrato reúne vários itens (por exemplo, VIRTUA, TV, CHIP, FONE ou Wi-Fi M
 
 Estados: CADASTRADA, AGENDADA, INSTALADA e CANCELADA. Fluxo normal: CADASTRADA → AGENDADA → INSTALADA. Pode cancelar a partir de qualquer um dos três estados não cancelados; reativar retorna a CADASTRADA. Apoio/ADM reativa; Vendedor solicita.
 
-**Estado no código:** Carga histórica somente de exportação oficial com `ITEM_ID` e `STATUS` explícito, para itens confirmados vinculados; nenhum campo indireto é convertido em estado. Após a carga, divergências passam pela revisão e pelas transições normais. Vendas avulsas ficam fora do ciclo por item e da elegibilidade operacional.
+**Estado no código:** A carga inicial exige uma fonte confiável com `STATUS` explícito e item confirmado, identificado por `ITEM_ID` ou vínculo externo conciliado. Em produção, a homologação depende da exportação oficial. Dados indiretos não viram estados. Para correção operacional, uma linha manual com evidência explícita segue a revisão, as transições normais e o registro de autor, arquivo e motivo. Vendas avulsas ficam fora do ciclo por item e da elegibilidade operacional.
 
 ## RN05 — Produto principal e status geral
 

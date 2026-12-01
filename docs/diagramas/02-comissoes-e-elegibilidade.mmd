@@ -1,7 +1,7 @@
 classDiagram
     class PoliticaComissao{
         <<interface>>
-        calcular(item, itens)
+        calcular(item, itens, tabela, data)
     }
     class PoliticaElegibilidade{
         <<interface>>
@@ -10,6 +10,8 @@ classDiagram
     ApuradorComissoes --> CalculadoraComissao
     ApuradorComissoes --> PoliticaElegibilidade
     CalculadoraComissao --> PoliticaComissao
+    CalculadoraComissao --> TabelaComissoes
+    TabelaComissoes "1" *-- "0..*" ParametrizacaoComissao
     ServicoComissoes ..> ApuradorComissoes : prévia e fechamento
     ServicoComissoes ..> ApuracaoFechada : fotografia imutável
     ServicoPagamentos ..> ApuradorComissoes : valor atualmente elegível

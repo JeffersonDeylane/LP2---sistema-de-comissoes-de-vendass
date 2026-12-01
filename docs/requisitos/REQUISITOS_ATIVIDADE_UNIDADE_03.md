@@ -18,7 +18,7 @@ As regras comerciais de telecomunicações RN01–RN11 são definidas na [especi
 
 Os estados refletem o código e a suíte JUnit reinspecionados em 30/11/2026.
 Uma menção a classe ou método, isoladamente, não comprova execução; as evidências
-abaixo apontam os testes executados. `mvn package` registrou 235 testes, zero
+abaixo apontam os testes executados. `mvn package` registrou 239 testes, zero
 falhas, zero erros e zero ignorados. A apresentação presencial e a entrega do ZIP
 continuam sendo verificações externas.
 
@@ -33,7 +33,7 @@ continuam sendo verificações externas.
 | RA05 | Operações entre múltiplas classes e regras associadas | Fluxos completos demonstram colaboração de classes e condições do domínio | IMPLEMENTADO | Vendas, revisão, estado/cascata, apuração e pagamento coordenam entidades e serviços; suite de integração | Demonstrar um fluxo ponta a ponta |
 | RA06 | Exceções personalizadas em situações reais | Exceção própria efetivamente lançada e tratada, não só declarada | IMPLEMENTADO | PersistenciaVendasException, PersistenciaUsuariosException e ProcessamentoException; testes de integridade, falha e processamento | Apresentar um caso de falha |
 | RA07 | Validação com exceções | Entrada inválida lança exceção, preserva estado e recebe tratamento adequado | IMPLEMENTADO | Validador lança IllegalArgumentException; Main captura matrícula/login vazios | Criar verificações automatizadas e cobrir futuras operações |
-| RA08 | UML completo | Todas as classes, relações e multiplicidades relevantes, correspondentes ao código | IMPLEMENTADO | Diagramas atualizados para domínio, políticas, pagamentos, apuração e abas persistidas | Conferir a apresentação visual |
+| RA08 | UML completo | Todas as classes, relações e multiplicidades relevantes, correspondentes ao código | IMPLEMENTADO | Diagramas atualizados para domínio, políticas, pagamentos, apuração, vínculos externos e abas persistidas | Conferir a apresentação visual |
 | RA09 | Persistência em arquivos e recuperação ao iniciar, ou banco | Salvar entidades, encerrar, reiniciar e recuperar estado e relacionamentos | IMPLEMENTADO | ReaberturaSistemaTest em três processos cobre usuários, vendas, históricos, comissão e apuração; ServicoPagamentosTest valida pagamento/estorno após novas instâncias; testes de tabela e repositório cobrem outras abas | Demonstração presencial |
 | RA10 | Estado dinâmico com transições controladas | Pelo menos uma classe bloqueia transições inválidas por comportamento | IMPLEMENTADO | Venda e itens controlam transições; testes cobrem estados válidos/inválidos, carga inicial e reabertura | Nenhuma lacuna de implementação identificada |
 | RA11 | Autenticação e autorização | Verificar credenciais e permissões nas operações protegidas | IMPLEMENTADO | Serviços revalidam a conta persistida e o escopo; testes incluem GUI, pagamentos, revisão, processamento e gestão | Nenhuma lacuna de implementação identificada |

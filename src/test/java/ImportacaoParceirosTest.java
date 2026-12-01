@@ -104,7 +104,9 @@ public class ImportacaoParceirosTest {
             "Contrato;Produtos;IdCliente;Cliente;DataInstalacao\n"
                 + "CT-01;TV;01;Primeiro;2020-02-01\n");
 
-        assertEquals(0, a.importacao.importar(analitico, a.admin, true).estadosIniciais());
+        var loteSemStatus = a.importacao.importar(analitico, a.admin, true);
+        assertEquals(0, loteSemStatus.estadosIniciais());
+        assertTrue(loteSemStatus.pendencias().stream().anyMatch(p -> p.contains("STATUS explícito ausente")));
         assertEquals(StatusVenda.CADASTRADA, a.ciclo.consultar(1, a.apoio).get(item));
 
         Path semChave = a.csv("VNA_status_sem_item.csv",
@@ -242,6 +244,74 @@ public class ImportacaoParceirosTest {
         assertTrue(texto.contains("Item " + item + " - INSTALADA"));
         assertFalse(a.usuarios.listar().stream().filter(u -> u.getId() == a.vendedor.getId())
             .findFirst().orElseThrow().isAtivo());
+    }
+
+    @Test
+    public void conciliaItemExternoComAuditoriaEReutilizaAposReabrir() throws Exception {
+        Ambiente a = new Ambiente();
+        var servico = new ServicoVendas(a.dados, a.usuarios);
+        servico.cadastrarContrato(a.vendedor, 1, "RDT", "000123");
+        var produto = servico.cadastrarProduto(a.admin, "TV", "TV", "TV", BigDecimal.TEN, "", false);
+        var solicitado = new ServicoVendas.ItemSolicitado(produto.getId(), BigDecimal.ONE);
+        var venda = servico.criarRascunho(a.vendedor, 1, "RDT", "000123", List.of(solicitado, solicitado));
+        var itens = servico.confirmar(a.vendedor, venda.getId()).getItens();
+        int primeiro = itens.getFirst().getId();
+        int segundo = itens.getLast().getId();
+        String cabecalho = "NUMERO;CLIENTE_ID;EMPRESA_ID;ORIGEM_ITEM;ITEM_EXTERNO_ID;ITEM_ID;MOTIVO_VINCULO\n";
+        var vinculo = a.csv("conciliacao.csv", cabecalho + "000123;1;RDT;ORIGEM TESTE;00007;" + segundo + ";Conferido\n");
+        var estados = a.csv("estados.csv", "NUMERO;CLIENTE_ID;ATIVO;EMPRESA_ID;ORIGEM_ITEM;ITEM_EXTERNO_ID;STATUS\n"
+            + "000123;1;true;RDT;ORIGEM TESTE;00007;AGENDADA\n");
+
+        assertEquals(1, a.importacao.importar(estados, a.apoio, true).pendencias().size());
+        assertThrows(IllegalArgumentException.class, () -> a.importacao.importar(vinculo, a.vendedor));
+        assertEquals(1, a.importacao.importar(vinculo, a.apoio).vinculosConciliados());
+        var reaberto = new ServicoImportacao(new RepositorioUsuariosExcel(a.base));
+        assertEquals(0, reaberto.importar(vinculo, a.apoio).vinculosConciliados());
+        var historico = new RepositorioVendasExcel(a.base).listarVinculosItensExternos().getFirst();
+        assertEquals("00007", historico.chave().identificador());
+        assertEquals(a.apoio.getId(), historico.responsavelId());
+        assertEquals("Conferido", historico.motivo());
+        assertEquals("conciliacao.csv", historico.arquivo());
+        assertEquals(segundo, historico.itemId());
+        assertTrue(a.dados.possuiVinculoUsuario(a.apoio.getId()));
+
+        var conflito = a.csv("conflito.csv", cabecalho
+            + "000123;1;RDT;ORIGEM TESTE;00008;" + primeiro + ";Primeira linha válida\n"
+            + "000123;1;RDT;ORIGEM TESTE;00007;" + primeiro + ";Conflito\n");
+        assertThrows(IllegalArgumentException.class, () -> reaberto.importar(conflito, a.admin));
+        assertEquals(1, a.dados.listarVinculosItensExternos().size());
+        var empresaErrada = a.csv("outra-empresa.csv", cabecalho
+            + "000123;1;VNA;ORIGEM TESTE;00008;" + primeiro + ";Empresa divergente\n");
+        assertThrows(IllegalArgumentException.class, () -> reaberto.importar(empresaErrada, a.admin));
+        var idsIncompativeis = a.csv("ids-conflitantes.csv",
+            "NUMERO;CLIENTE_ID;ATIVO;EMPRESA_ID;ORIGEM_ITEM;ITEM_EXTERNO_ID;ITEM_ID;STATUS\n"
+                + "000123;1;true;RDT;ORIGEM TESTE;00007;" + primeiro + ";INSTALADA\n");
+        assertEquals(1, reaberto.importar(idsIncompativeis, a.admin, true).pendencias().size());
+        assertTrue(a.dados.listarHistorico(1).isEmpty());
+
+        assertEquals(1, reaberto.importar(estados, a.admin, true).estadosIniciais());
+        assertEquals(0, reaberto.importar(estados, a.admin, true).estadosIniciais());
+        assertEquals(StatusVenda.CADASTRADA, a.ciclo.consultar(1, a.apoio).get(primeiro));
+        assertEquals(StatusVenda.AGENDADA, a.ciclo.consultar(1, a.apoio).get(segundo));
+        assertEquals(1, a.dados.listarHistorico(1).size());
+    }
+
+
+    @Test
+    public void revisaoDeEstadoPreservaArquivoMotivoEDeduplicaOutraCopia() throws Exception {
+        Ambiente a = new Ambiente();
+        int item = a.vendaConfirmada();
+        var entrada = a.csv("estados-origem.csv", a.estado(item, "AGENDADA"));
+        var copia = a.csv("estados-copia.csv", a.estado(item, "AGENDADA"));
+        var primeiro = a.importacao.importar(entrada, a.admin);
+        assertEquals(1, primeiro.solicitacoes().size());
+        assertTrue(a.importacao.importar(copia, a.admin).solicitacoes().isEmpty());
+        var pedido = primeiro.solicitacoes().getFirst();
+        a.importacao.revisar(pedido.id(), a.apoio, true, "Conferido com a origem");
+        var evento = new RepositorioVendasExcel(a.base).listarHistorico(1).getFirst();
+        assertEquals(a.apoio.getId(), evento.responsavelId());
+        assertTrue(evento.motivo().contains("estados-origem.csv"));
+        assertTrue(evento.motivo().contains("Conferido com a origem"));
     }
 
     private final class Ambiente {

@@ -4,13 +4,59 @@ import java.nio.file.Path;
 import java.util.List;
 import lp2.processamento.PlanilhasIO;
 import lp2.processamento.TabelaDados;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
 import static org.junit.Assert.*;
 
 public class ExemplosPreparacaoDadosTest {
+    @Rule public TemporaryFolder pasta = new TemporaryFolder();
+
     private static final Path PASTA_EXEMPLOS = Path.of("dados", "exemplos");
     private static final Path ARQUIVO_BASE = PASTA_EXEMPLOS.resolve("BASE_GERAL_EXEMPLO.xlsx");
+
+    @Test public void modeloDeEstadosImportaApenasNaCopiaDaBase() throws Exception {
+        byte[] antes = Files.readAllBytes(ARQUIVO_BASE);
+        Path copia = pasta.getRoot().toPath().resolve("base.xlsx");
+        Files.copy(ARQUIVO_BASE, copia);
+        var usuarios = new RepositorioUsuariosExcel(copia);
+        Usuario apoio = new ServicoAutenticacao(usuarios).autenticar("exemplo.apoio", "Exemplo123!");
+        var importacao = new ServicoImportacao(usuarios);
+        Path modelo = PASTA_EXEMPLOS.resolve("ESTADOS_HISTORICOS_FICTICIOS.csv");
+        assertEquals(2, importacao.importar(modelo, apoio, true).estadosIniciais());
+        assertEquals(0, importacao.importar(modelo, apoio, true).estadosIniciais());
+        var estados = new ServicoCancelamento(usuarios).consultar(1, apoio);
+        assertEquals(StatusVenda.INSTALADA, estados.get(1));
+        assertEquals(StatusVenda.AGENDADA, estados.get(2));
+        assertArrayEquals(antes, Files.readAllBytes(ARQUIVO_BASE));
+    }
+
+    @Test public void administradorCadastraEConsultaVigenciaFicticiaNoTerminal() throws Exception {
+        Path copia = pasta.getRoot().toPath().resolve("base.xlsx");
+        Files.copy(ARQUIVO_BASE, copia);
+        var entrada = System.in;
+        var saida = System.out;
+        var captura = new java.io.ByteArrayOutputStream();
+        String comandos = "1\nexemplo.admin\nExemplo123!\n26\nVIRTUA\nPLANO DEMO SOLAR\n"
+            + "SOLAR\nn\n32.00\n2026-01-01\n\n25\n0\n";
+        try (var impressao = new java.io.PrintStream(captura, true, java.nio.charset.StandardCharsets.UTF_8)) {
+            System.setIn(new java.io.ByteArrayInputStream(comandos.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            System.setOut(impressao);
+            Main.main(new String[] {copia.toString(), copia.resolveSibling("vendas.xlsx").toString()});
+        } finally {
+            System.setIn(entrada);
+            System.setOut(saida);
+        }
+        String texto = captura.toString(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(texto.contains("Vigência registrada"));
+        assertEquals(2, texto.split("PLANO DEMO SOLAR", -1).length - 1);
+        var linha = new RepositorioVendasExcel(copia).listarTabelaComissoes()
+            .buscar(ParametrizacaoComissao.Grupo.VIRTUA, "PLANO DEMO SOLAR", java.time.LocalDate.of(2026, 11, 30))
+            .orElseThrow();
+        assertEquals("SOLAR", linha.getModalidade());
+        assertEquals(new BigDecimal("32.00"), linha.getValor());
+    }
 
     @Test public void baseExemploRecuperaContratoComVendaEDoisItens() throws Exception {
         byte[] antes = Files.readAllBytes(ARQUIVO_BASE);

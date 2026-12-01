@@ -37,17 +37,11 @@ para estes exemplos.
 
 ## Entradas de importação
 
-Os CSVs usam UTF-8, separador `;` e as quatro colunas atuais de `CONTRATOS`:
-`ID;NUMERO;CLIENTE_ID;ATIVO`. Como CSV não tem tipos de célula, IDs e booleanos
-estão representados em texto; sua interpretação pertence ao futuro importador.
-Os IDs indicados são os valores destes cenários, sem reservar IDs na base real.
+Os CSVs usam UTF-8 e separador `;`. Os exemplos de contratos podem ser lidos na opção 20 ou na tela Importação. A opção 3 usa outro esquema.
 
-Essas entradas são recortes de contratos para a futura P2-01. Elas não são
-planilhas RDT/VNA e não devem ser processadas pela opção 3 do terminal, que exige
-outro esquema. O importador comercial e a revisão por campo ainda estão pendentes;
-os resultados da tabela são os cenários esperados, sem importação automática
-implementada nesta entrega. As decisões de chave e identificação de itens da
-P1-01 continuam em aberto.
+- [Estados históricos fictícios](ESTADOS_HISTORICOS_FICTICIOS.csv) usa os itens 1 e 2 do contrato `000001` da cópia de `BASE_GERAL_EXEMPLO.xlsx`. Importe como Apoio ou ADM com a carga inicial marcada. Confira os dois estados e reimporte para demonstrar que o histórico não se duplica. Para propor uma transição posterior, use outra linha com estado explícito e importe sem carga inicial.
+- [Tabela de comissões fictícias](COMISSOES_FICTICIAS.csv) contém valores **exclusivamente de demonstração**. Cada linha pode ser preenchida manualmente pela opção 26 como ADM em uma base de teste. A opção 25 consulta as vigências. Para distinguir modalidades, use códigos ou nomes de plano distintos, como as chaves de exemplo. O CSV serve de roteiro de preenchimento.
+- Para demonstrar a conciliação externa, use uma base de teste com contrato que tenha empresa explícita e item confirmado. Monte um CSV exclusivo com `NUMERO;CLIENTE_ID;EMPRESA_ID;ORIGEM_ITEM;ITEM_EXTERNO_ID;ITEM_ID;MOTIVO_VINCULO`, usando o identificador que a origem realmente fornece. Apoio ou ADM importa o vínculo pela mesma tela ou opção 20. Em lotes posteriores, informe `EMPRESA_ID`, `ORIGEM_ITEM` e `ITEM_EXTERNO_ID` com o contrato e cliente. O exemplo de estados usa IDs internos e dispensa esse vínculo.
 
 ## Verificação e uso
 

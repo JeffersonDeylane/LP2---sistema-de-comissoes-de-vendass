@@ -113,6 +113,8 @@ classDiagram
     ServicoUsuarios --> RepositorioUsuariosExcel
     ServicoVendas --> RepositorioVendasExcel
     ServicoImportacao --> RepositorioVendasExcel
+    ServicoImportacao ..> VinculoItemExterno : concilia origem e item
+    RepositorioVendasExcel ..> VinculoItemExterno : persiste a decisão
     ServicoImportacao ..> ComissaoImportada : prepara e revisa propostas
     ServicoCancelamento --> RepositorioVendasExcel
     ServicoMudancaTecnologia --> RepositorioVendasExcel
@@ -161,7 +163,7 @@ classDiagram
 classDiagram
     class PoliticaComissao{
         <<interface>>
-        calcular(item, itens)
+        calcular(item, itens, tabela, data)
     }
     class PoliticaElegibilidade{
         <<interface>>
@@ -170,6 +172,8 @@ classDiagram
     ApuradorComissoes --> CalculadoraComissao
     ApuradorComissoes --> PoliticaElegibilidade
     CalculadoraComissao --> PoliticaComissao
+    CalculadoraComissao --> TabelaComissoes
+    TabelaComissoes "1" *-- "0..*" ParametrizacaoComissao
     PoliticaComissao <|.. ComissaoPorPlano
     PoliticaComissao <|.. ComissaoPorCombo
     PoliticaComissao <|.. ComissaoPorQuantidade
@@ -190,8 +194,6 @@ classDiagram
 classDiagram
     class CatalogoProdutos
     class ItemCancelado
-    class ParametrizacaoComissao
-    ParametrizacaoComissao --> TipoProduto
 ```
 
 A estrutura alternativa de contratos está no [diagrama de armazenamento](08-armazenamento-substituivel.mmd).

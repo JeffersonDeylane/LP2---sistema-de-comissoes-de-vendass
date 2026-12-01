@@ -75,6 +75,7 @@ public final class RepositorioVendasExcel {
                     case HISTORICO -> new int[] {7};
                     case MUDANCAS -> new int[] {1, 4};
                     case CADASTROS_IMPORTADOS -> new int[] {6};
+                    case VINCULOS_ITENS -> new int[] {5};
                     case APURACOES -> new int[] {4, 9};
                     case PAGAMENTOS -> new int[] {4, 7};
                     default -> new int[0];
@@ -673,6 +674,59 @@ public final class RepositorioVendasExcel {
         }
     }
 
+    private static final String VINCULOS_ITENS = "VINCULOS_ITENS_EXTERNOS";
+    private static final List<String> COLUNAS_VINCULOS = List.of("ORIGEM", "EMPRESA", "CONTRATO_ID",
+        "ITEM_EXTERNO_ID", "ITEM_ID", "RESPONSAVEL_ID", "PERFIL", "DATA_HORA", "ARQUIVO", "MOTIVO");
+
+    List<VinculoItemExterno> listarVinculosItensExternos() {
+        return ler("vínculos externos de itens", this::lerVinculosItensExternos);
+    }
+
+    void gravarVinculosItensExternos(List<VinculoItemExterno> vinculos) {
+        if (vinculos.isEmpty()) return;
+        alterar("conciliar identificadores externos", workbook -> {
+            Sheet aba = obterAba(workbook, VINCULOS_ITENS, COLUNAS_VINCULOS);
+            for (VinculoItemExterno vinculo : vinculos) {
+                var chave = vinculo.chave();
+                Row linha = aba.createRow(aba.getLastRowNum() + 1);
+                Object[] valores = {chave.origem(), chave.empresa(), chave.contratoId(), chave.identificador(),
+                    vinculo.itemId(), vinculo.responsavelId(), vinculo.perfil(), vinculo.dataHora().toString(),
+                    vinculo.arquivo(), vinculo.motivo()};
+                for (int coluna = 0; coluna < valores.length; coluna++) {
+                    Cell celula = linha.createCell(coluna);
+                    if (valores[coluna] instanceof Integer numero) celula.setCellValue(numero);
+                    else celula.setCellValue(valores[coluna].toString());
+                }
+            }
+        });
+    }
+
+    private List<VinculoItemExterno> lerVinculosItensExternos(Workbook workbook) {
+        Sheet aba = workbook.getSheet(VINCULOS_ITENS);
+        if (aba == null) return List.of();
+        validarCabecalho(aba, COLUNAS_VINCULOS);
+        List<VinculoItemExterno> vinculos = new ArrayList<>();
+        for (Row linha : registros(aba)) {
+            try {
+                var chave = new VinculoItemExterno.Chave(lerTexto(linha, 0, "ORIGEM"),
+                    lerTexto(linha, 1, "EMPRESA"), lerInteiro(linha, 2, "CONTRATO_ID"),
+                    lerTexto(linha, 3, "ITEM_EXTERNO_ID"));
+                var vinculo = new VinculoItemExterno(chave, lerInteiro(linha, 4, "ITEM_ID"),
+                    lerInteiro(linha, 5, "RESPONSAVEL_ID"), lerTexto(linha, 6, "PERFIL"),
+                    data(linha, 7, "DATA_HORA"), lerTexto(linha, 8, "ARQUIVO"),
+                    lerTexto(linha, 9, "MOTIVO"));
+                if (vinculos.stream().anyMatch(v -> v.chave().equals(chave)
+                        || v.chave().mesmoEscopo(chave) && v.itemId() == vinculo.itemId())) {
+                    throw new IllegalArgumentException("Vínculo externo duplicado ou conflitante.");
+                }
+                vinculos.add(vinculo);
+            } catch (IllegalArgumentException e) {
+                throw registroInvalido(aba, linha, "Vínculo externo inválido: " + e.getMessage());
+            }
+        }
+        return vinculos;
+    }
+
     private static final String ORIGENS = "ORIGENS_CONTRATOS";
     private static final List<String> COLUNAS_ORIGENS = List.of("contrato_id", "empresa");
 
@@ -1042,6 +1096,16 @@ public final class RepositorioVendasExcel {
                 }
             }
             vendas.put(venda.getId(), venda);
+        }
+        for (VinculoItemExterno vinculo : lerVinculosItensExternos(workbook)) {
+            Contrato contrato = contratos.get(vinculo.chave().contratoId());
+            boolean itemConfirmado = vendas.values().stream().anyMatch(v -> v.getEstado() == EstadoVenda.CONFIRMADA
+                && Integer.valueOf(vinculo.chave().contratoId()).equals(v.getContratoId())
+                && v.getItens().stream().anyMatch(i -> i.getId() == vinculo.itemId()));
+            if (contrato == null || !contrato.getEmpresaId().equalsIgnoreCase(vinculo.chave().empresa())
+                    || !itemConfirmado) {
+                throw new PersistenciaVendasException("Vínculo externo referencia empresa, contrato ou item inválido.");
+            }
         }
         Map<Integer, Integer> contratoPorItem = new LinkedHashMap<>();
         for (PagamentoComissao pagamento : lerPagamentos(workbook)) {

@@ -61,6 +61,7 @@ public final class PlanilhasIO {
                 Object valor = switch (coluna.toUpperCase(Locale.ROOT)) {
                     case "CONTRATO", "NUMERO", "NR_CONTRATO", "CONTRATO_NET", "EMPRESA_ID" ->
                         NormalizadorContrato.normalizarCelula(cell, formatador);
+                    case "ITEM_EXTERNO_ID" -> formatador.formatCellValue(cell).strip();
                     default -> valorCelula(cell, formatador);
                 };
                 valores.put(coluna, valor);

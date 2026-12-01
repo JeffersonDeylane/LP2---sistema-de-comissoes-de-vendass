@@ -327,6 +327,7 @@ public class Main {
                         LoteImportacao lote = importacao.importar(origemImportacao, operador, cargaInicial);
                         System.out.println("Contratos novos: " + lote.contratosCadastrados()
                             + " | Estados iniciais: " + lote.estadosIniciais()
+                            + " | Vínculos conciliados: " + lote.vinculosConciliados()
                             + " | Divergências encaminhadas: " + lote.solicitacoes().size());
                         lote.pendencias().forEach(pendencia -> System.out.println("Conciliação manual: " + pendencia));
                         lote.cadastros().forEach(cadastro -> System.out.println("Contrato " + cadastro.numero()

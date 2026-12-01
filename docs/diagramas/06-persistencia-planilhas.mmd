@@ -25,6 +25,7 @@ classDiagram
     ServicoCancelamento --> ServicoAutorizacao
     ServicoMudancaTecnologia --> ServicoAutorizacao
     RepositorioVendasExcel ..> PlanilhasIO
+    RepositorioVendasExcel ..> VinculoItemExterno : VINCULOS_ITENS_EXTERNOS
     RepositorioVendasExcel ..> TabelaComissoes : TABELA_COMISSOES
     RepositorioVendasExcel ..> ApuracaoFechada : APURACOES_FECHADAS
     RepositorioVendasExcel ..> PagamentoComissao : PAGAMENTOS_COMISSOES

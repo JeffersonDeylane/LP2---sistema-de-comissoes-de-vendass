@@ -13,6 +13,21 @@ erDiagram
     USUARIOS ||--o{ MUDANCAS_TECNOLOGIA : vendedor
     USUARIOS ||--o{ PAGAMENTOS_COMISSOES : responsável_id
     USUARIOS ||--o{ PAGAMENTOS_COMISSOES : vendedor_id
+    CONTRATOS ||--o{ VINCULOS_ITENS_EXTERNOS : contrato
+    ITENS_VENDA ||--o{ VINCULOS_ITENS_EXTERNOS : item
+    USUARIOS ||--o{ VINCULOS_ITENS_EXTERNOS : responsavel
+    VINCULOS_ITENS_EXTERNOS {
+        string origem
+        string empresa
+        int contrato_id
+        string item_externo_id
+        int item_id
+        int responsavel_id
+        string perfil
+        string data_hora
+        string arquivo
+        string motivo
+    }
     APURACOES_FECHADAS {
         string apuracao_id "Agrupa linhas do mesmo fechamento"
         string inicio

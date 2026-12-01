@@ -28,7 +28,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 
 | ID | Estado | Entrega e critério de conclusão | Depende de |
 |---|:---:|---|---|
-| P1-01 | [~] | Chave global confirmada no cadastro, na consulta e na importação. O mesmo número identifica um único contrato, independentemente da empresa. Zeros à esquerda preservados. Homônimos legados e vínculos externos ambíguos seguem para revisão. Itens independentes conservam ID e quantidade próprios. Falta confirmar o mapeamento de itens externos. **RN01, RN03** | [Evidências atuais](../AUDITORIA_FINAL.md#auditoria-vigente--30112026) |
+| P1-01 | [x] | Chave global textual; empresa, cliente e item conferidos. Apoio/ADM confirma vínculo externo auditável e o importador o reutiliza. Conflitos ficam pendentes. A homologação aguarda identificadores oficiais. | ImportacaoParceirosTest · [Auditoria](../AUDITORIA_FINAL.md#auditoria-vigente--30112026) |
 | P1-02 | [x] | Venda e contrato preservam vínculos, itens e quantidades. Opção 11 separa as contagens e resume produtos repetidos por contrato. Opção 15 consulta estado e comissão por item. | RN03 |
 | P1-03 | [x] | Carga inicial explícita de arquivo oficial com `ITEM_ID` e `STATUS`; não inferir estado por `DataInstalacao`. Transições posteriores seguem revisão e ciclo normal. Vendas avulsas ficam fora do ciclo por item e da elegibilidade operacional. | RN04 |
 | P1-04 | [x] | Prioridade e estado geral implementados em SeletorProdutoPrincipal. Empate pelo menor ITEM_ID e somente adicionais pelo mesmo critério. | RN05 |
@@ -63,21 +63,21 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 
 | ID | Estado | Entrega e critério de conclusão | Depende de |
 |---|:---:|---|---|
-| GUI-01 | [x] Marcone | Tela básica de login em Swing com senha oculta e `ServicoAutenticacao`. [Uso](../../README.md#tela-de-login--gui-01) · [Testes](../../src/test/java/TelaLoginTest.java). | P0-02 |
-| GUI-02 | [x] Marcone | Janela principal com nome, perfil, navegação por permissão e logout com retorno ao login limpo. Áreas comerciais ligadas aos serviços. [Uso](../../README.md#janela-principal--gui-02) · [Testes](../../src/test/java/TelaPrincipalTest.java). | GUI-01 |
+| GUI-01 | [x] Marcone | Tela básica de login em Swing com senha oculta e `ServicoAutenticacao`. [Uso](../../README.md#interface-gráfica) · [Testes](../../src/test/java/TelaLoginTest.java). | P0-02 |
+| GUI-02 | [x] Marcone | Janela principal com nome, perfil, navegação por permissão e logout com retorno ao login limpo. Áreas comerciais ligadas aos serviços. [Uso](../../README.md#interface-gráfica) · [Testes](../../src/test/java/TelaPrincipalTest.java). | GUI-01 |
 | GUI-03 | [x] Marcone | Gestão de usuários em Swing com listagem, cadastro, edição, situação e exclusão confirmada de contas sem vínculos. | GUI-02, P0-07 |
 | GUI-04 | [x] Marcone | Validação e tratamento de falhas na gestão e no login. Leituras e gravações em segundo plano. | GUI-03 |
 | GUI-05 | [x] Marcone | Demonstração dos perfis, gestão administrativa e reabertura. [Roteiro](GUI-05_DEMONSTRACAO.md). | GUI-04 |
-| GUI-06 | [x] Marcone | Fluxo comercial em Swing: cadastros, rascunho e confirmação de vendas, solicitações, revisão, estados e histórico, Mudanças de Tecnologia, relatórios, importação e processamento. Abertura por Iniciar.vbs, escolha de base e primeiro administrador sem terminal. Reutiliza as regras vigentes; decisões comerciais pendentes continuam nas tarefas P1/P2. [Uso](../../README.md#janela-principal--gui-02) · [Testes](../../src/test/java/FluxoComercialInterfaceTest.java). | GUI-05, serviços P1/P2 |
+| GUI-06 | [x] Marcone | Fluxo comercial em Swing: cadastros, rascunho e confirmação de vendas, solicitações, revisão, estados e histórico, Mudanças de Tecnologia, relatórios, importação e processamento. Abertura por Iniciar.vbs, escolha de base e primeiro administrador sem terminal. Reutiliza as regras vigentes; decisões comerciais pendentes continuam nas tarefas P1/P2. [Uso](../../README.md#interface-gráfica) · [Testes](../../src/test/java/FluxoComercialInterfaceTest.java). | GUI-05, serviços P1/P2 |
 
 ## P3 — Validação e entrega da Unidade 03
 
 | ID | Estado | Entrega e critério de conclusão | Depende de |
 |---|:---:|---|---|
-| P3-01 | [x] | `mvn package` reexecutado em 30/11/2026 com Java 21.0.13.1 e Maven 3.10.0: 235 testes, zero falhas, zero erros, zero ignorados; JAR gerado. O registro de 221 testes/quatro ignorados é histórico. | [Auditoria final](../AUDITORIA_FINAL.md#auditoria-vigente--30112026) |
-| P3-02 | [~] | Cenários confirmados testados, incluindo tabela, vigências, precedência e fechamento. Ainda faltam os valores comerciais dos planos e combos não informados, que devem ser cadastrados pela opção 26. Exceções comerciais foram encerradas por decisão explícita de não permitir nenhuma. | Auditoria final |
+| P3-01 | [x] | `mvn package` da primeira entrega com Java 21 e Maven 3.10.0. 239 testes aprovados, zero falhas, erros ou ignorados; JAR gerado em cópia isolada. | [Auditoria final](../AUDITORIA_FINAL.md#auditoria-vigente--30112026) |
+| P3-02 | [x] | RN01–RN11 verificadas com regressões de conciliação, reabertura, estados, tabela, pagamentos e fluxos de terminal e Swing. A homologação de layouts e os valores comerciais ausentes são dependências externas. | [Auditoria](../AUDITORIA_FINAL.md#auditoria-vigente--30112026) |
 | P3-03 | [x] Marcone | Fluxo vigente validado com reinício em três processos Java, recuperação dos dados e reativação. Testes comerciais cobrem base corrompida, cabeçalhos e dados inválidos, referências quebradas, bloqueio, somente leitura e falhas de gravação, preservando base, backup e outras abas. [Evidências atuais](../AUDITORIA_FINAL.md#auditoria-vigente--30112026). | Auditoria final |
-| P3-04 | [x] | README, status, esquema e UML da execução atual revisados. | Auditoria final |
+| P3-04 | [x] | README da primeira entrega, status, regras, decisões, esquema e UML sincronizados com o vínculo externo e a revisão de estados. | [README](../../README.md) · [UML](../diagramas/DIAGRAMAS_COMPLETOS.md) |
 | P3-05 | [x] | 27 operações e 12 além do CRUD. Opção 14 altera a situação; opção 24 exclui usuários sem vínculos, com confirmação e proteção da própria conta e do último administrador ativo. Opções 15, 20, 22 e 23 cobrem a integração RDT/VNA; opções 25 a 28 cobrem tabela e fechamento de comissões (P2-03). | Auditoria final · ImportacaoParceirosTest · ServicoUsuariosTest · TabelaEFechamentoComissoesTest |
 | P3-06 | [~] | [Roteiro, matriz e checklist de ensaio](../apresentacao/README.md) preparados, com divisão sugerida de falas e scripts de demonstração isolada. Faltam confirmar as falas com a equipe e ensaiar na máquina da apresentação, incluindo operações, UML, regras, dois polimorfismos e cinco riscos. | P3-05 |
 | P3-07 | [ ] | Conferir nomes, matrículas, link do repositório e contribuições. Gerar ZIP sem dados reais ou segredos, testar a execução a partir do pacote e designar um integrante para o envio no SIGAA. Registrar envio e apresentação. | P3-06 |
