@@ -41,6 +41,7 @@ C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\lp2
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\Main.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\MudancaTecnologia.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\OperacaoComercial.java
+C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\PainelOperacao.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\ParametrizacaoComissao.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\PersistenciaUsuariosException.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\PersistenciaVendasException.java
@@ -66,9 +67,17 @@ C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\Ser
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\SolicitacaoAlteracao.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\StatusSolicitacao.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\StatusVenda.java
+C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\TelaCadastros.java
+C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\TelaContratos.java
+C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\TelaImportacao.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\TelaLogin.java
+C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\TelaMudancas.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\TelaPrincipal.java
+C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\TelaProcessamento.java
+C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\TelaRelatorios.java
+C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\TelaRevisao.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\TelaUsuarios.java
+C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\TelaVendas.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\TipoProduto.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\Usuario.java
 C:\Users\deylane\OneDrive\Desktop\java\LP2---sistema-de-vendas\src\main\java\Validador.java

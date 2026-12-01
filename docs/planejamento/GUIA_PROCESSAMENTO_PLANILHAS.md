@@ -175,7 +175,7 @@ Se `claro.xlsx` existir, `ComplementadorClaro.adicionar` lê suas abas e conside
 
 Para saída RDT, exclui parceiro `VNA TELECOM LTDA ME`; para VNA, exclui `RDT TELECOM LTDA`. No CHIP, exclui `CD_COMTA = 4ZEJ` para RDT e `3Z67` para VNA.
 
-`NormalizadorContrato.normalizar` remove o sufixo artificial `.0` de um identificador numérico textual e preserva zeros à esquerda quando já estão no texto. `normalizarChip` também tenta retirar os prefixos `9700`, `136`, `9500`, `63700`, `9070`, `68200`, `2914`, `4800` e `94700`, nessa sequência. Zeros que eram apenas formatação de uma célula numérica não fazem parte do valor numérico.
+`NormalizadorContrato.normalizar` remove o sufixo artificial `.0` de um identificador numérico textual e preserva zeros à esquerda quando já estão no texto. `normalizarChip` também tenta retirar os prefixos `9700`, `136`, `9500`, `63700`, `9070`, `68200`, `2914`, `4800` e `94700`, nessa sequência. Nas colunas de contrato do Excel, a leitura preserva os zeros exibidos pela máscara numérica. Por exemplo, o valor 123 com a máscara `000000` é tratado como `000123`.
 
 As abas filtradas são copiadas para o novo arquivo; a base original não é salva por essa operação. Colunas selecionadas ausentes ficam com valores nulos, portanto a seleção não equivale a uma validação completa de esquema.
 
