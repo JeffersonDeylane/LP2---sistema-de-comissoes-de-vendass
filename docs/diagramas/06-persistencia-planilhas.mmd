@@ -35,3 +35,18 @@ classDiagram
     TratadorAnalitico --> RegraProduto
     RegraProduto <|.. RegraDcc
     RegraProduto <|.. RegraPresencaProduto
+    ServicoVendas ..> DadosVendaExportacao
+    ExportadorVenda ..> DadosVendaExportacao
+    RepositorioVendasExcel ..> DadosVendaExportacao
+    ServicoAutenticacao ..> Senhas : gera e verifica hash
+    Usuario ..> Validador
+    RepositorioUsuariosExcel ..> PersistenciaUsuariosException
+    RepositorioVendasExcel ..> PersistenciaVendasException
+    ExecutarProcessamento ..> ProcessadorPlanilhas
+    ProcessadorPlanilhas --> ConfiguracaoProcessamento
+    ProcessadorPlanilhas ..> ResultadoProcessamento : retorna
+    ProcessadorPlanilhas ..> ProcessamentoException
+    PlanilhasIO ..> TabelaDados : lê dados tabulares
+    TratadorAnalitico ..> TabelaDados
+    Contrato ..> NormalizadorContrato
+    CruzadorContratos ..> NormalizadorContrato

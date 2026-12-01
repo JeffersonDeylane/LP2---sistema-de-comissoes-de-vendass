@@ -312,7 +312,7 @@ public class Main {
                         Usuario operador = autorizacao.exigirContaAtiva(usuarioAutenticado);
                         Path origemImportacao = Path.of(lerCampo(scanner, "Arquivo: ").trim());
                         boolean cargaInicial = operador.podeAprovarAlteracoes() && lerSimNao(scanner,
-                            "Carregar estados históricos somente em itens sem histórico? (s/n): ");
+                            "O arquivo é oficial e contém ITEM_ID e STATUS explícito? Carregar apenas itens sem histórico? (s/n): ");
                         LoteImportacao lote = importacao.importar(origemImportacao, operador, cargaInicial);
                         System.out.println("Contratos novos: " + lote.contratosCadastrados()
                             + " | Estados iniciais: " + lote.estadosIniciais()

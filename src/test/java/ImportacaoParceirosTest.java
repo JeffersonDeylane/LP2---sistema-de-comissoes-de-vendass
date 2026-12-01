@@ -97,6 +97,46 @@ public class ImportacaoParceirosTest {
     }
 
     @Test
+    public void naoInfereEstadoDaDataEExigeItemIdParaEstadoExplicito() throws Exception {
+        Ambiente a = new Ambiente();
+        int item = a.vendaConfirmada();
+        Path analitico = a.csv("VNA_sem_status.csv",
+            "Contrato;Produtos;IdCliente;Cliente;DataInstalacao\n"
+                + "CT-01;TV;01;Primeiro;2020-02-01\n");
+
+        assertEquals(0, a.importacao.importar(analitico, a.admin, true).estadosIniciais());
+        assertEquals(StatusVenda.CADASTRADA, a.ciclo.consultar(1, a.apoio).get(item));
+
+        Path semChave = a.csv("VNA_status_sem_item.csv",
+            "Contrato;Produtos;IdCliente;Cliente;STATUS\n"
+                + "CT-01;TV;01;Primeiro;INSTALADA\n");
+        assertThrows(IllegalArgumentException.class,
+            () -> a.importacao.importar(semChave, a.admin, true));
+        assertTrue(a.dados.listarHistorico(1).isEmpty());
+        assertEquals(StatusVenda.CADASTRADA, a.ciclo.consultar(1, a.apoio).get(item));
+    }
+
+    @Test
+    public void vendaAvulsaFicaForaDoCicloDeEstadoEComissao() throws Exception {
+        Ambiente a = new Ambiente();
+        var vendas = new ServicoVendas(a.dados, a.usuarios);
+        Produto produto = vendas.cadastrarProduto(a.admin, "AV-01", "Produto avulso",
+            "TV", BigDecimal.TEN, "un", false);
+        Venda avulsa = vendas.criarRascunho(a.vendedor, 1, null, List.of(
+            new ServicoVendas.ItemSolicitado(produto.getId(), BigDecimal.ONE)));
+        Venda confirmada = vendas.confirmar(a.vendedor, avulsa.getId());
+        int item = confirmada.getItens().getFirst().getId();
+
+        assertNull(confirmada.getContratoId());
+        assertEquals(StatusVenda.CADASTRADA, confirmada.getItens().getFirst().getStatus());
+        assertTrue(a.ciclo.consultar(1, a.apoio).isEmpty());
+        assertTrue(a.ciclo.comissoes(1, a.apoio).isEmpty());
+        assertThrows(IllegalArgumentException.class,
+            () -> a.ciclo.transicionar(1, item, StatusVenda.AGENDADA, a.apoio, "Agendada"));
+        assertTrue(a.dados.listarHistorico(1).isEmpty());
+    }
+
+    @Test
     public void pedidoDeEstadoPerdeValidadeMesmoSeOItemVoltarAoEstadoOriginal() throws Exception {
         Ambiente a = new Ambiente();
         int item = a.vendaConfirmada();

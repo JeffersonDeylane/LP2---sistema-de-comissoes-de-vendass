@@ -317,7 +317,7 @@ gravação atômica. Consulte o [esquema de dados](docs/planejamento/ESTRUTURA_D
 
 O cadastro manual aceita código de empresa e número, com caminho legado para contratos sem empresa. A importação continua conciliando o número global e encaminha homônimos para revisão manual. Grave números com zeros iniciais como texto no Excel. Na aba `CONTRATOS` use `NUMERO,CLIENTE_ID,ATIVO`. No analítico RDT/VNA use `Contrato,Produtos` e `CLIENTE_ID` ou a combinação `IdCliente,Cliente` que corresponda de forma única à identificação e ao nome de um cliente ativo já cadastrado. Um `ATIVO` explícito aceita true ou false. Sem essa coluna, contratos novos seguem o cadastro ativo e a situação dos existentes é preservada. Linhas analíticas repetidas são conciliadas quando trazem os mesmos dados do contrato.
 
-Para carga histórica, inclua `ITEM_ID` da base e `STATUS` ou `Status` com CADASTRADA, AGENDADA, INSTALADA ou CANCELADA. A data de instalação do analítico é insuficiente para determinar estado. Identificadores sem vínculo, estados desconhecidos e linhas conflitantes rejeitam o lote. Uma carga inicial autorizada grava apenas itens confirmados sem histórico. Alterações posteriores seguem as opções 22 e 23 e as transições vigentes. Divergências em estado, cliente e atividade são revisadas separadamente. A recusa preserva o valor atual. A opção 20 informa o ID de cada contrato novo para consulta de origem na opção 15.
+Para carga histórica, use somente uma exportação oficial com `ITEM_ID` da base e `STATUS` explícito (`CADASTRADA`, `AGENDADA`, `INSTALADA` ou `CANCELADA`). Apoio/ADM confirma a origem e a carga, que grava somente itens confirmados sem histórico; estado sem `ITEM_ID` válido é rejeitado. `DataInstalacao`, indicadores e outros campos não são convertidos em estados. Alterações posteriores seguem as opções 22 e 23 e as transições vigentes. Divergências em estado, cliente e atividade são revisadas separadamente. A recusa preserva o valor atual. Vendas avulsas não participam do ciclo por item, histórico, cancelamento/reativação nem elegibilidade operacional. A opção 20 informa o ID de cada contrato novo para consulta de origem na opção 15.
 
 Itens confirmados vinculados a contratos começam cadastrados. O produto principal segue VIRTUA > TV > CHIP > FONE. VIRTUA cancela todos os itens ativos, TV preserva VIRTUA e os demais cancelam individualmente. A raiz restaura os itens ainda cancelados pelo mesmo grupo.
 
@@ -382,9 +382,9 @@ As mitigações abaixo orientam a evolução dos serviços atuais.
 | Regra | Pendência |
 |---|---|
 | RN01 e RN06 | Confirmar chave por empresa e vínculos externos insuficientes. Revisão de comissões disponível para valores identificados por item. |
-| RN04 e RN05 | Definir fonte confiável de estados para os analíticos sem estado explícito, ciclo das vendas avulsas e critério para empates ou contratos só com adicionais. |
+| RN04 | Obter exportação oficial com `ITEM_ID` e `STATUS` explícito. Estados não são inferidos dos analíticos RDT/VNA e avulsas ficam fora do ciclo por item. |
 | RN06 e RN10 | Confirmar tabela e vigência, combos e operação de fechamento. Elegibilidade de secundários e registros de pagamentos/estornos definidos na DC09. A fotografia fechada permanece independente do pagamento. |
-| RN07 | Definir exceções comerciais permitidas e quem pode autorizá-las. O fluxo atual exige aprovação explícita por campo e bloqueia violações de invariantes. |
+| RN07 | Encerrada pela P2-02: nenhuma exceção comercial será autorizada. O fluxo continua exigindo aprovação explícita por campo e bloqueia violações de invariantes; divergências devem ser corrigidas na origem. |
 | RN08 | A trilha inclui cadastros importados e fotografias fechadas. Faltam fluxo de fechamento e registros anteriores à implantação. |
 | Recomendação por idade | Confirmar faixas etárias e fonte autorizada de idade. Cliente atualmente não tem data de nascimento. |
 

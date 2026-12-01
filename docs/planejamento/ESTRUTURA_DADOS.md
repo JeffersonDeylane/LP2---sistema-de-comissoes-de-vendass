@@ -101,6 +101,15 @@ duas casas; cada subtotal é arredondado a duas casas com `HALF_UP`, e o total �
 a soma dos subtotais. Repetir a confirmação ou sobrescrever uma venda confirmada
 é recusado.
 
+Para estado histórico, somente uma exportação oficial contendo `ITEM_ID` da base
+e `STATUS` explícito pode fornecer a carga inicial. A confirmação de carga é
+feita por Apoio/Administrador; valores ausentes, IDs inválidos ou sem vínculo
+não alteram estados. `DataInstalacao`, indicadores e outros campos não são
+convertidos em estados internos. Depois da carga inicial, mudanças passam pela
+revisão e pelas transições normais. Vendas avulsas permanecem no ciclo da venda
+(rascunho/confirmação), mas não participam do ciclo por item, histórico,
+cancelamento/reativação ou elegibilidade operacional.
+
 Essas abas não implementam categorias/unidades como entidades, inativação pela
 interface, histórico completo de eventos, comissão, cancelamento, conclusão ou
 permissões de Apoio por atribuição. As datas são armazenadas em horário local

@@ -30,8 +30,8 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 |---|:---:|---|---|
 | P1-01 | [~] | Chave global confirmada no cadastro, na consulta e na importação. O mesmo número identifica um único contrato, independentemente da empresa. Zeros à esquerda preservados. Homônimos legados e vínculos externos ambíguos seguem para revisão. Itens independentes conservam ID e quantidade próprios. Falta confirmar o mapeamento de itens externos. **RN01, RN03** | [Evidências](../AUDITORIA_FINAL.md#p1-01--identificação-de-contratos-e-itens) |
 | P1-02 | [x] | Venda e contrato preservam vínculos, itens e quantidades. Opção 11 separa as contagens e resume produtos repetidos por contrato. Opção 15 consulta estado e comissão por item. | RN03 |
-| P1-03 | [~] | Carga inicial explícita separada das transições e persistida para itens vinculados. Analíticos sem estado explícito e ciclo de avulsas pendentes. | RN04 |
-| P1-04 | [~] | Prioridade e estado geral implementados em SeletorProdutoPrincipal. Empates e somente adicionais dependem de decisão. | RN05 |
+| P1-03 | [x] | Carga inicial explícita de arquivo oficial com `ITEM_ID` e `STATUS`; não inferir estado por `DataInstalacao`. Transições posteriores seguem revisão e ciclo normal. Vendas avulsas ficam fora do ciclo por item e da elegibilidade operacional. | RN04 |
+| P1-04 | [x] | Prioridade e estado geral implementados em SeletorProdutoPrincipal. Empate pelo menor ITEM_ID e somente adicionais pelo mesmo critério. | RN05 |
 | P1-05 | [x] | RepositorioVendasExcel atende o fluxo vigente com integridade referencial, backup e troca atômica. Um processo escritor. | RN03 · RN08 |
 | P1-06 | [~] | Trilha ampliada com revisões de comissão e fotografias de apurações fechadas. Fechamento operacional depende de decisão. | RN08 |
 
@@ -40,7 +40,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 | ID | Estado | Entrega e critério de conclusão | Depende de |
 |---|:---:|---|---|
 | P2-01 | [x] | Importação Excel/CSV aceita contratos padronizados e analíticos RDT/VNA. Valida cabeçalhos, concilia IDs, preserva a origem e evita duplicar cadastros. | RN01 · ImportacaoParceirosTest |
-| P2-02 | [~] | Sugestões, pedidos de reativação e revisão por campo com autoria e motivo. Exceções comerciais dependem de política confirmada. | RN01 · RN02 · RN07 |
+| P2-02 | [x] | Sugestões, pedidos de reativação e revisão por campo com autoria e motivo. Política confirmada: nenhuma exceção comercial; bloqueios e invariantes permanecem ativos. | RN01 · RN02 · RN07 |
 | P2-03 | [~] | Estratégias preservadas. Valores importados por item seguem revisão. Fotografias persistidas. Precedência, tabela e operação de fechamento pendentes. | RN06 |
 | P2-04 | [x] | Mudança de Tecnologia registrada e cancelada separadamente, com R$ 5,00 e relatório dedicado. | RN09 |
 | P2-05 | [x] Marcone | Principal e item instalados para comissão comercial; Mudança de Tecnologia elegível desde cadastro. Pagamento integral por comissão na GUI, registrado por Vendedor (próprio escopo), Apoio ou ADM. Pagamento anterior preservado após cancelamento. Estorno integral somente por ADM, com motivo e vínculo ao original. Fotografia de apuração separada de pagamento. | RN10 · ServicoPagamentosTest · FluxoComercialInterfaceTest |
@@ -75,7 +75,7 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 | ID | Estado | Entrega e critério de conclusão | Depende de |
 |---|:---:|---|---|
 | P3-01 | [x] | Java 21 e Maven package em base fictícia. 163 testes aprovados, zero falhos e zero ignorados. | Auditoria final |
-| P3-02 | [~] | Cenários confirmados testados. Tabelas e exceções indefinidas registradas na matriz. | Auditoria final |
+| P3-02 | [~] | Cenários confirmados testados. Tabelas comerciais pendentes registradas na matriz; exceções comerciais encerradas por decisão explícita de não permitir nenhuma. | Auditoria final |
 | P3-03 | [x] Marcone | Fluxo vigente validado com reinício em três processos Java, recuperação dos dados e reativação. Testes comerciais cobrem base corrompida, cabeçalhos e dados inválidos, referências quebradas, bloqueio, somente leitura e falhas de gravação, preservando base, backup e outras abas. [Evidências](../AUDITORIA_FINAL.md#p3-03--persistência-e-reabertura). | Auditoria final |
 | P3-04 | [x] | README, status, esquema e UML da execução atual revisados. | Auditoria final |
 | P3-05 | [x] | 23 operações e 11 além do CRUD. Opção 14 altera a situação; opção 24 exclui usuários sem vínculos, com confirmação e proteção da própria conta e do último administrador ativo. Opções 15, 20, 22 e 23 cobrem a integração RDT/VNA. | Auditoria final · ImportacaoParceirosTest · ServicoUsuariosTest |

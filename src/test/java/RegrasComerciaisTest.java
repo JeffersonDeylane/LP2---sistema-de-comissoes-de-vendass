@@ -101,8 +101,10 @@ public class RegrasComerciaisTest {
         assertTrue(calculadora.calcular(chip, List.of(chip)).isEmpty());
         assertTrue(calculadora.calcular(tv, List.of(tv, fone)).isEmpty());
         assertTrue(calculadora.calcular(tv, List.of(tv, virtua, solar)).isEmpty());
-        assertTrue(SeletorProdutoPrincipal.selecionar(List.of(virtua, solar, tv)).isEmpty());
-        assertTrue(SeletorProdutoPrincipal.selecionar(List.of(mesh)).isEmpty());
+        assertEquals(virtua, SeletorProdutoPrincipal.selecionar(List.of(virtua, solar, tv)).orElseThrow());
+        assertEquals(mesh, SeletorProdutoPrincipal.selecionar(List.of(mesh)).orElseThrow());
+        ItemVenda meshSegundo = item(7, "WI-FI MESH", "Segundo Mesh", 1);
+        assertEquals(mesh, SeletorProdutoPrincipal.selecionar(List.of(meshSegundo, mesh)).orElseThrow());
         var apurador = new ApuradorComissoes();
         for (StatusVenda estado : StatusVenda.values()) {
             var apurada = apurador.apurar(tv, List.of(tv), estado);

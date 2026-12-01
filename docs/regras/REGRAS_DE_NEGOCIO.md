@@ -26,13 +26,13 @@ Um contrato reúne vários itens (por exemplo, VIRTUA, TV, CHIP, FONE ou Wi-Fi M
 
 Estados: CADASTRADA, AGENDADA, INSTALADA e CANCELADA. Fluxo normal: CADASTRADA → AGENDADA → INSTALADA. Pode cancelar a partir de qualquer um dos três estados não cancelados; reativar retorna a CADASTRADA. Apoio/ADM reativa; Vendedor solicita.
 
-**Estado no código:** Carga histórica explícita para itens confirmados vinculados. Após a carga, divergências passam pela revisão e pelas transições normais. Estados sem fonte explícita e vendas avulsas permanecem pendentes.
+**Estado no código:** Carga histórica somente de exportação oficial com `ITEM_ID` e `STATUS` explícito, para itens confirmados vinculados; nenhum campo indireto é convertido em estado. Após a carga, divergências passam pela revisão e pelas transições normais. Vendas avulsas ficam fora do ciclo por item e da elegibilidade operacional.
 
 ## RN05 — Produto principal e status geral
 
-O principal é escolhido por prioridade VIRTUA > TV > CHIP > FONE, e seu estado define o estado geral do contrato. Faltam decisões para contratos só com adicionais e para produtos de mesma prioridade.
+O principal é escolhido por prioridade VIRTUA > TV > CHIP > FONE, e seu estado define o estado geral do contrato. Entre itens da mesma prioridade, o menor `ITEM_ID` define o principal. Quando não há nenhum dos quatro produtos, o adicional com menor `ITEM_ID` é o principal.
 
-**Estado no código:** Prioridade aplicada e estado geral derivado do principal. Critérios para empates e somente adicionais pendentes.
+**Estado no código:** Prioridade aplicada, desempate pelo menor `ITEM_ID` e estado geral derivado do principal, inclusive em contratos somente com adicionais.
 
 ## RN06 — Comissões dos vendedores
 
@@ -42,9 +42,11 @@ Os valores importados são comissões, não preços ao cliente, e devem ficar se
 
 ## RN07 — Confirmação humana de conflitos comerciais
 
-Conflito que permita exceção deve ser apresentado ao Apoio para confirmação explícita, registrando a decisão. A confirmação não ignora autenticação ou invariantes.
+Conflitos comerciais são apresentados ao Apoio ou Administrador apenas para
+aprovação ou recusa por campo dentro das regras vigentes. Não existe exceção
+comercial: a confirmação não ignora autenticação, escopo ou invariantes.
 
-**Estado no código:** Revisão exige decisão explícita e motivo. Política para exceções comerciais ainda precisa de confirmação.
+**Estado no código:** Revisão exige decisão explícita e motivo. P2-02 confirma que nenhuma exceção comercial será autorizada: Apoio/ADM revisam pedidos normais por campo, mas não podem liberar origem inválida, vínculo ambíguo ou transição que viole invariantes. Motivo e histórico são obrigatórios.
 
 ## RN08 — Histórico obrigatório
 

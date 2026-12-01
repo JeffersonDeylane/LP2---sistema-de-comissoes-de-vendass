@@ -240,6 +240,10 @@ public final class ServicoImportacao {
                 item = Validador.inteiroPositivo(Integer.parseInt(
                     NormalizadorContrato.normalizar(linha.get("ITEM_ID"))), "ITEM_ID");
             } catch (IllegalArgumentException e) {
+                if (conhecido != null) {
+                    throw new IllegalArgumentException("Estado histórico do contrato " + numero
+                        + " exige ITEM_ID válido da base.", e);
+                }
                 pendencias.add("Contrato " + numero + ": ITEM_ID válido exigido para importar estado ou comissão.");
                 continue;
             }
