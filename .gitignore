@@ -2,7 +2,6 @@
 target/
 out/
 apresentacao-local/
-FERRAMENTAS/
 
 # Arquivos temporários e backups do Excel
 .~lock.*#
