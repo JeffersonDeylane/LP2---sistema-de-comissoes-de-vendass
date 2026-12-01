@@ -2,24 +2,18 @@
 
 ## Integrantes
 
-- Fabiany Fabricio Lopes - 20250061870
-- Jefferson Deylane Costa dos Santos - 20240063272
-- Marcone Rafael do Nascimento Junior - 20220022835
-- Rafael da Silva Cosme - 20250044600
-
-**Repositório:** https://github.com/JeffersonDeylane/LP2---sistema-de-comissoes-de-vendass
+| Integrante | Nome completo | Matrícula |
+|---|---|---|
+| Faby | Fabiany Fabricio Lopes | 20250061870 |
+| Jefferson | Jefferson Deylane Costa dos Santos | 20240063272 |
+| Marcone | Marcone Rafael do Nascimento Junior | 20220022835 |
+| Rafael | Rafael da Silva Cosme | 20250044600 |
 
 ## 1. Identificação do projeto
 
 - **Disciplina** Linguagem de Programação II (LP2), Atividade da Unidade 03.
-- **Professor** A PREENCHER.
-- **Repositório** [LP2 — Sistema de vendas](https://github.com/JeffersonDeylane/LP2---sistema-de-vendas).
-
-| Integrante registrado | Nome completo confirmado | Matrícula |
-|---|---|---|
-| Jefferson | A PREENCHER | A PREENCHER |
-| Marcone | A PREENCHER | A PREENCHER |
-| Faby | A PREENCHER | A PREENCHER |
+- **Professor** Jerfferson Gomes Dutra.
+- **Repositório** [LP2 — Sistema de Comissões de Vendas](https://github.com/JeffersonDeylane/LP2---sistema-de-comissoes-de-vendass).
 
 A composição final da equipe e os dados acadêmicos devem ser conferidos antes do envio. [Checklist acadêmico](docs/requisitos/REQUISITOS_ATIVIDADE_UNIDADE_03.md)
 
