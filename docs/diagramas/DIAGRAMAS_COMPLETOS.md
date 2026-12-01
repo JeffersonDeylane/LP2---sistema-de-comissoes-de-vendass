@@ -30,6 +30,9 @@ classDiagram
     OperacaoComercial <|-- MudancaTecnologia
     Vendedor "1" <-- "0..*" MudancaTecnologia
     MudancaTecnologia --> StatusVenda
+    Usuario "1" <-- "0..*" PagamentoComissao : responsável por ID
+    Vendedor "1" <-- "0..*" PagamentoComissao : beneficiário por ID
+    PagamentoComissao --> PagamentoComissao : estorna por ID opcional
 ```
 
 As associações de persistência usam IDs. O grupo de cancelamento é reconstruído pelos eventos com o mesmo UUID. O lote é retornado pela importação e seus pedidos são gravados individualmente.
@@ -48,6 +51,12 @@ classDiagram
     TelaLogin --> ServicoAutenticacao
     TelaLogin ..> TelaPrincipal
     TelaPrincipal --> Usuario
+    TelaPrincipal --> TelaPagamentos
+    PainelOperacao <|-- TelaPagamentos
+    TelaPagamentos --> ServicoPagamentos
+    ServicoPagamentos --> RepositorioVendasExcel
+    ServicoPagamentos --> ServicoAutorizacao
+    ServicoPagamentos ..> PagamentoComissao
     TelaPrincipal --> TelaUsuarios
     TelaPrincipal o-- PainelOperacao : áreas comerciais
     PainelOperacao <|-- TelaCadastros

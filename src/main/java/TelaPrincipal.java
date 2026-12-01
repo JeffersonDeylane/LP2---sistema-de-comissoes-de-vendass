@@ -55,6 +55,7 @@ public final class TelaPrincipal extends JFrame {
         adicionarPagina(menu, usuario.podeAprovarAlteracoes() ? "Revisão" : "Solicitações", new TelaRevisao(sessao, repositorio));
         if (usuario.podeAprovarAlteracoes()) adicionarPagina(menu, "Estados e histórico", new TelaContratos(sessao, repositorio));
         adicionarPagina(menu, "Mudanças de Tecnologia", new TelaMudancas(sessao, repositorio));
+        adicionarPagina(menu, "Pagamentos", new TelaPagamentos(sessao, repositorio));
         adicionarPagina(menu, "Importação", new TelaImportacao(sessao, repositorio));
         adicionarPagina(menu, usuario instanceof Administrador ? "Relatórios" : "Relatórios do perfil", new TelaRelatorios(sessao, repositorio));
         if (usuario.podeAprovarAlteracoes()) adicionarPagina(menu, "Processamento", new TelaProcessamento(sessao, repositorio));

@@ -43,10 +43,10 @@ Marcação `[x]` concluído, `[~]` parcial e `[ ]` pendente. Ao concluir uma tar
 | P2-02 | [~] | Sugestões, pedidos de reativação e revisão por campo com autoria e motivo. Exceções comerciais dependem de política confirmada. | RN01 · RN02 · RN07 |
 | P2-03 | [~] | Estratégias preservadas. Valores importados por item seguem revisão. Fotografias persistidas. Precedência, tabela e operação de fechamento pendentes. | RN06 |
 | P2-04 | [x] | Mudança de Tecnologia registrada e cancelada separadamente, com R$ 5,00 e relatório dedicado. | RN09 |
-| P2-05 | [~] | Políticas de elegibilidade por tipo integradas. Tratamento de itens secundários e valores pagos pendente. | RN10 |
+| P2-05 | [x] Marcone | Principal e item instalados para comissão comercial; Mudança de Tecnologia elegível desde cadastro. Pagamento integral por comissão na GUI, registrado por Vendedor (próprio escopo), Apoio ou ADM. Pagamento anterior preservado após cancelamento. Estorno integral somente por ADM, com motivo e vínculo ao original. Fotografia de apuração separada de pagamento. | RN10 · ServicoPagamentosTest · FluxoComercialInterfaceTest |
 | P2-06 | [x] | Cancelamento em cascata inclui apenas ativos e grava UUID e origem junto aos eventos. | RN11 |
 | P2-07 | [x] | Reativação direta ou por pedido recupera apenas itens do grupo ainda aptos. Testado após reabertura com CHIP previamente cancelado. | RN11 |
-| P2-08 | [~] | Opções 15–23 cobrem transições, comissões, revisão e relatório separado. Opção 20 lista pendências de conciliação. A consulta de comissão aprovada está na opção 15 e a revisão na 22–23. | RN02–RN10 |
+| P2-08 | [x] Marcone | Fluxos vigentes integrados ao terminal e à GUI. Opção 15 e Estados e histórico mostram a sequência completa de eventos dos itens, com autor, perfil, data, valores anterior/novo, motivo, origem e grupo. Consulta revalida conta e exige Apoio/ADM. Comissões aprovadas na opção 15, revisão na 22–23 e pendências de conciliação na 20. Decisões comerciais pendentes continuam nas tarefas correspondentes. | RN02–RN10 · ServicoVendasTest · FluxoComercialInterfaceTest |
 
 ### Valores para validar na RN06 e na RN09
 

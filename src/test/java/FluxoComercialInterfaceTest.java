@@ -262,6 +262,41 @@ public class FluxoComercialInterfaceTest {
         assertEquals(1, dados.listarClientes().size());
     }
 
+    @Test public void registraPagamentoEEstornoNaInterfaceComPermissoesPorPerfil() throws Exception {
+        prepararVenda();
+        var ciclo = new ServicoCancelamento(usuarios);
+        ciclo.transicionar(1, 1, StatusVenda.AGENDADA, apoio, "Agendamento");
+        ciclo.transicionar(1, 1, StatusVenda.INSTALADA, apoio, "Instalação");
+        abrir(vendedor);
+        TelaPagamentos pagamentos = pagina("Pagamentos", TelaPagamentos.class);
+        assertNull(botao(pagamentos, "Autorizar estorno integral"));
+        agir(pagamentos, () -> {
+            tabela(pagamentos).setRowSelectionInterval(0, 0);
+            campo(pagamentos, "Motivo ou comprovante", JTextField.class).setText("Comprovante de pagamento");
+            confirmar("Confirmar");
+            botao(pagamentos, "Registrar pagamento integral").doClick();
+        });
+        assertEquals(1, dados.listarPagamentos().size());
+        assertEquals(0, tabela(pagamentos).getRowCount());
+        abrir(admin);
+        TelaPagamentos administrativo = pagina("Pagamentos", TelaPagamentos.class);
+        agir(administrativo, () -> {
+            aba(administrativo, "Pagamentos e estornos");
+            JTable historico = componentes(administrativo).stream().filter(JTable.class::isInstance)
+                .map(JTable.class::cast).skip(1).findFirst().orElseThrow();
+            historico.setRowSelectionInterval(0, 0);
+            campo(administrativo, "Motivo ou comprovante", JTextField.class).setText("Ajuste autorizado");
+            confirmar("Confirmar");
+            botao(administrativo, "Autorizar estorno integral").doClick();
+        });
+        assertEquals(2, dados.listarPagamentos().size());
+        assertEquals(dados.listarPagamentos().getFirst().id(), dados.listarPagamentos().getLast().estornaId());
+        abrir(apoio);
+        TelaPagamentos consulta = pagina("Pagamentos", TelaPagamentos.class);
+        assertNull(botao(consulta, "Autorizar estorno integral"));
+        assertEquals(1, tabela(consulta).getRowCount());
+    }
+
     private void prepararVenda() {
         var servico = new ServicoVendas(dados, usuarios);
         servico.cadastrarCliente(vendedor, "CLI", "Cliente");

@@ -48,6 +48,17 @@ public final class ServicoCancelamento {
             .collect(Collectors.toMap(ItemVenda::getId, item -> estado(item, ultimos.get(item.getId()))));
     }
 
+    public List<RegistroHistorico> consultarHistorico(int contratoId, Usuario responsavel) {
+        synchronized (RepositorioUsuariosExcel.BLOQUEIO_ESCRITA) {
+            autorizacao.exigirResponsavelPorCancelamentoOuReativacao(responsavel);
+            Validador.inteiroPositivo(contratoId, "ID do contrato");
+            if (repositorio.listarContratos().stream().noneMatch(contrato -> contrato.getId() == contratoId)) {
+                throw new IllegalArgumentException("Contrato não encontrado.");
+            }
+            return repositorio.listarHistorico(contratoId);
+        }
+    }
+
     public java.util.Optional<StatusVenda> estadoContrato(int contratoId, Usuario responsavel) {
         synchronized (RepositorioUsuariosExcel.BLOQUEIO_ESCRITA) {
             Map<Integer, StatusVenda> estados = consultar(contratoId, responsavel);

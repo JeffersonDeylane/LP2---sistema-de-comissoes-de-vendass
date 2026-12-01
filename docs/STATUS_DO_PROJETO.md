@@ -10,7 +10,8 @@ Os fluxos implementados e seus limites estão resumidos abaixo. Os resultados de
 | Estado, cascata e histórico | `ServicoCancelamento`, `RegistroHistorico`, opções 15–16 e 20 | Carga inicial explícita separada das transições. Origem de cadastros importados disponível na opção 15. |
 | Revisão de contratos | `ServicoImportacao`, `TratadorAnalitico`, opções 20–23 | Contratos e analíticos RDT/VNA com conciliação local. Cliente, atividade, estados explícitos e comissão seguem revisão por campo. Conflitos de empresa e vínculos ambíguos aparecem como pendências. |
 | Comissão | `CalculadoraComissao`, `ApuradorComissoes`, `ComissaoImportada`, opções 15 e 20–23 | Comissão aprovada separada do cálculo e da elegibilidade. Tabelas e precedência comercial pendentes. |
-| Apuração | `ApuracaoFechada` e `RepositorioVendasExcel` | Persistência imutável de fotografias. Fechamento operacional e pagamento dependem de decisão. |
+| Apuração | `ApuracaoFechada` e `RepositorioVendasExcel` | Persistência imutável de fotografias. Fechamento operacional depende de decisão. |
+| Pagamentos | `ServicoPagamentos`, `PagamentoComissao`, `TelaPagamentos` | Registro integral por comissão, com escopo do perfil. Somente ADM estorna; cancelamento preserva o pagamento e as fotografias anteriores. |
 | Mudança de Tecnologia | `ServicoMudancaTecnologia`, opções 17–19 | Relatório separado e cancelamento sem elegibilidade. |
 | Persistência | `RepositorioVendasExcel`, `RepositorioUsuariosExcel`, `PlanilhasIO#salvarComBackup` | Um processo escritor de cada vez. |
 

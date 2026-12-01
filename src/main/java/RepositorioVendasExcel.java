@@ -76,6 +76,7 @@ public final class RepositorioVendasExcel {
                     case MUDANCAS -> new int[] {1, 4};
                     case CADASTROS_IMPORTADOS -> new int[] {6};
                     case APURACOES -> new int[] {4, 9};
+                    case PAGAMENTOS -> new int[] {4, 7};
                     default -> new int[0];
                 };
                 if (colunas.length == 0) continue;
@@ -861,6 +862,67 @@ public final class RepositorioVendasExcel {
         }
     }
 
+    private static final String PAGAMENTOS = "PAGAMENTOS_COMISSOES";
+    private static final List<String> COLUNAS_PAGAMENTOS = List.of("id", "tipo", "operacao_id", "item_id",
+        "vendedor_id", "valor", "data_hora", "responsavel_id", "perfil", "motivo", "estorna_id");
+
+    List<PagamentoComissao> listarPagamentos() {
+        return ler("pagamentos de comissão", workbook -> {
+            validarAbasComerciais(workbook);
+            return lerPagamentos(workbook);
+        });
+    }
+
+    void registrarPagamento(PagamentoComissao pagamento) {
+        alterar("registrar pagamento de comissão", workbook -> {
+            validarAbasComerciais(workbook);
+            Sheet aba = obterAba(workbook, PAGAMENTOS, COLUNAS_PAGAMENTOS);
+            Row linha = aba.createRow(aba.getLastRowNum() + 1);
+            Object[] valores = {pagamento.id().toString(), pagamento.tipo().name(), pagamento.operacaoId(),
+                pagamento.itemId() == null ? "" : pagamento.itemId(), pagamento.vendedorId(), pagamento.valor().toPlainString(),
+                pagamento.dataHora().toString(), pagamento.responsavelId(), pagamento.perfil(), pagamento.motivo(),
+                pagamento.estornaId() == null ? "" : pagamento.estornaId().toString()};
+            for (int indice = 0; indice < valores.length; indice++) {
+                if (valores[indice] instanceof Integer numero) linha.createCell(indice).setCellValue(numero);
+                else linha.createCell(indice).setCellValue(valores[indice].toString());
+            }
+        });
+    }
+
+    private List<PagamentoComissao> lerPagamentos(Workbook workbook) {
+        Sheet aba = workbook.getSheet(PAGAMENTOS);
+        if (aba == null) return List.of();
+        validarCabecalho(aba, COLUNAS_PAGAMENTOS);
+        Map<java.util.UUID, PagamentoComissao> eventos = new LinkedHashMap<>();
+        Map<String, PagamentoComissao> pagos = new LinkedHashMap<>();
+        Set<java.util.UUID> estornados = new HashSet<>();
+        for (Row linha : registros(aba)) {
+            String estorna = lerTexto(linha, 10, "estorna_id");
+            var registro = new PagamentoComissao(java.util.UUID.fromString(lerTexto(linha, 0, "id")),
+                ApuracaoFechada.Tipo.valueOf(lerTexto(linha, 1, "tipo")), lerInteiro(linha, 2, "operacao_id"),
+                lerInteiroOpcional(linha, 3, "item_id"), lerInteiro(linha, 4, "vendedor_id"),
+                decimal(lerTexto(linha, 5, "valor"), linha, "valor"), data(linha, 6, "data_hora"),
+                lerInteiro(linha, 7, "responsavel_id"), lerTexto(linha, 8, "perfil"), lerTexto(linha, 9, "motivo"),
+                estorna.isEmpty() ? null : java.util.UUID.fromString(estorna));
+            if (eventos.containsKey(registro.id()) || !List.of("Vendedor", "Apoio", "Administrador").contains(registro.perfil())) {
+                throw registroInvalido(aba, linha, "Pagamento repetido ou perfil inválido.");
+            }
+            if (registro.estornaId() == null) {
+                if (pagos.putIfAbsent(registro.chave(), registro) != null) throw registroInvalido(aba, linha, "Comissão já paga.");
+            } else {
+                PagamentoComissao original = eventos.get(registro.estornaId());
+                if (original == null || original.estornaId() != null || !original.chave().equals(registro.chave())
+                        || original.vendedorId() != registro.vendedorId() || !original.valor().equals(registro.valor())
+                        || !registro.perfil().equals("Administrador") || !estornados.add(original.id())) {
+                    throw registroInvalido(aba, linha, "Estorno inválido.");
+                }
+                pagos.remove(registro.chave());
+            }
+            eventos.put(registro.id(), registro);
+        }
+        return List.copyOf(eventos.values());
+    }
+
     private void validarAbasComerciais(Workbook workbook) {
         lerMudancas(workbook);
         lerApuracoesFechadas(workbook);
@@ -911,6 +973,19 @@ public final class RepositorioVendasExcel {
             vendas.put(venda.getId(), venda);
         }
         Map<Integer, Integer> contratoPorItem = new LinkedHashMap<>();
+        for (PagamentoComissao pagamento : lerPagamentos(workbook)) {
+            boolean vinculado;
+            if (pagamento.tipo() == ApuracaoFechada.Tipo.VENDA) {
+                Venda venda = vendas.get(pagamento.operacaoId());
+                vinculado = venda != null && venda.getEstado() == EstadoVenda.CONFIRMADA
+                    && venda.getVendedorId() == pagamento.vendedorId()
+                    && venda.getItens().stream().anyMatch(item -> Integer.valueOf(item.getId()).equals(pagamento.itemId()));
+            } else {
+                vinculado = lerMudancas(workbook).stream().anyMatch(mudanca -> mudanca.getId() == pagamento.operacaoId()
+                    && mudanca.getVendedorId() == pagamento.vendedorId());
+            }
+            if (!vinculado) throw new PersistenciaVendasException("Pagamento referencia operação, item ou vendedor inexistente.");
+        }
         for (Venda venda : vendas.values()) {
             if (venda.getEstado() == EstadoVenda.CONFIRMADA && venda.getContratoId() != null) {
                 for (ItemVenda item : venda.getItens()) contratoPorItem.put(item.getId(), venda.getContratoId());

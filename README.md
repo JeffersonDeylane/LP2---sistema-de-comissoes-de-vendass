@@ -57,6 +57,13 @@ usuário conectado. O menu abre uma página por vez:
 | Administrador | Todas as áreas, incluindo Usuários, cadastro de produtos e sincronização da exportação de vendas. |
 
 Minha conta mostra os dados da própria sessão, incluindo matrícula para vendedor.
+**Pagamentos** está disponível nos três perfis: selecione uma comissão elegível e
+registre o pagamento integral com motivo ou comprovante. Vendedor acessa apenas
+as próprias comissões; Apoio e ADM acessam a equipe. A comissão aprovada vigente
+tem prioridade sobre a calculada. Pagamentos duplicados ou parciais são recusados.
+Cancelamento não apaga nem estorna um pagamento. Somente ADM autoriza o estorno
+integral, preservando o original e registrando motivo, responsável e data.
+Esses registros não executam transferências bancárias nem alteram apurações fechadas.
 As páginas executam as operações pelos serviços existentes, com leitura e gravação
 em segundo plano. Em **Cadastros**, registre clientes, produtos (ADM) e contratos.
 Em **Nova venda**, escolha cliente, contrato opcional, empresa, produtos e quantidades;
@@ -72,7 +79,7 @@ separadas das vendas. **Relatórios** respeita o perfil, filtra pela data de cad
 Em **Importação**, selecione Excel/CSV e acompanhe as pendências. **Processamento**
 permite escolher a pasta de trabalho, adicionar arquivos e a base complementar,
 processar e abrir os resultados. A substituição da saída exige confirmação.
-As regras de fechamento, pagamento e exceções comerciais ainda pendentes não são
+As regras de fechamento e exceções comerciais ainda pendentes não são
 criadas pelas telas. Administradores continuam gerindo contas em **Usuários**.
 
 Sair da conta descarta o usuário da janela, fecha a tela principal e abre um novo
@@ -303,7 +310,7 @@ gravação atômica. Consulte o [esquema de dados](docs/planejamento/ESTRUTURA_D
 | Opção | Operação |
 |---|---|
 | 11 | Consulta vendas, contratos e itens. Exibe contagem por contrato e agrupa produtos repetidos por quantidade, preservando os itens individuais. |
-| 15–16 | Consultam estado e comissão por item e a origem do cadastro importado. Apoio e ADM atualizam o estado com motivo. |
+| 15–16 | Consultam estado, comissão, origem do cadastro e histórico completo dos itens, com responsável, perfil, data, valores anterior/novo, motivo, origem e grupo. Apoio e ADM atualizam o estado com motivo. A mesma consulta autorizada atende Estados e histórico na GUI. |
 | 17–19 | Registram, relatam e cancelam Mudanças de Tecnologia. Vendedor registra e consulta as próprias operações. ADM registra para vendedor ativo. Apoio e ADM cancelam. |
 | 20 | Importa CSV UTF-8 ou Excel de contratos e analíticos RDT/VNA. Apoio e ADM podem confirmar uma carga inicial explícita de estados históricos. |
 | 21–23 | Solicitam alterações, consultam pedidos e revisam por campo com confirmação explícita e motivo. Para pedir reativação, selecione `REATIVACAO_ITEM` e informe o ID do item. |
@@ -320,7 +327,7 @@ Para revisar comissão de um item, informe `ITEM_ID` e `COMISSAO` na opção 20.
 
 A importação mantém a chave global e mostra na opção 20 as pendências de empresa, cliente, contrato e item para correção manual. A identificação da origem usa RDT/VNA declarados, nomes de origem reconhecidos e evidências já registradas. Conflitos de empresa impedem a aplicação do contrato correspondente.
 
-O repositório aceita fotografias de apurações já fechadas, com período, responsável, data e itens. Os valores calculado, elegível e apurado são preservados como valores da época. Fechamento operacional e registro de pagamentos aguardam critérios comerciais. [Decisões comerciais pendentes](docs/DECISOES_COMERCIAIS_PENDENTES.md)
+O repositório aceita fotografias de apurações já fechadas, com período, responsável, data e itens. Os valores calculado, elegível e apurado são preservados como valores da época. Pagamentos e estornos possuem registros próprios; o fechamento operacional ainda aguarda critérios comerciais. [Decisões comerciais pendentes](docs/DECISOES_COMERCIAIS_PENDENTES.md)
 
 ## Arquitetura
 
@@ -376,7 +383,7 @@ As mitigações abaixo orientam a evolução dos serviços atuais.
 |---|---|
 | RN01 e RN06 | Confirmar chave por empresa e vínculos externos insuficientes. Revisão de comissões disponível para valores identificados por item. |
 | RN04 e RN05 | Definir fonte confiável de estados para os analíticos sem estado explícito, ciclo das vendas avulsas e critério para empates ou contratos só com adicionais. |
-| RN06 e RN10 | Confirmar tabela e vigência, combos, elegibilidade de secundários e tratamento de valores pagos. A fotografia fechada já pode ser persistida. A operação de fechamento depende de critérios comerciais. |
+| RN06 e RN10 | Confirmar tabela e vigência, combos e operação de fechamento. Elegibilidade de secundários e registros de pagamentos/estornos definidos na DC09. A fotografia fechada permanece independente do pagamento. |
 | RN07 | Definir exceções comerciais permitidas e quem pode autorizá-las. O fluxo atual exige aprovação explícita por campo e bloqueia violações de invariantes. |
 | RN08 | A trilha inclui cadastros importados e fotografias fechadas. Faltam fluxo de fechamento e registros anteriores à implantação. |
 | Recomendação por idade | Confirmar faixas etárias e fonte autorizada de idade. Cliente atualmente não tem data de nascimento. |

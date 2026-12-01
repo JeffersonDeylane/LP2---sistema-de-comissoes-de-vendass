@@ -17,6 +17,7 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -530,6 +531,103 @@ public class ServicoVendasTest {
         var persistidos = new RepositorioVendasExcel(f.arquivo).listarVendas().getFirst().getItens();
         assertEquals(List.of(BigDecimal.ONE, new BigDecimal("3")),
             persistidos.stream().map(ItemVenda::getQuantidade).toList());
+    }
+
+    @Test
+    public void consultaHistoricoCompletoDepoisDeReabrirSemAlterarBase() throws Exception {
+        Fixture f = new Fixture(pasta.newFolder().toPath().resolve("base.xlsx"));
+        Venda venda = prepararVendaComHistorico(f);
+        var repositorio = new RepositorioVendasExcel(f.arquivo);
+        byte[] anterior = Files.readAllBytes(f.arquivo);
+        Path backup = f.arquivo.resolveSibling("base.xlsx.bak");
+        byte[] backupAnterior = Files.readAllBytes(backup);
+
+        var servico = new ServicoCancelamento(new RepositorioUsuariosExcel(f.arquivo));
+        var eventos = servico.consultarHistorico(venda.getContratoId(), f.admin);
+
+        assertEquals(4, eventos.size());
+        assertEquals(List.of(StatusVenda.AGENDADA, StatusVenda.INSTALADA, StatusVenda.CANCELADA, StatusVenda.CADASTRADA),
+            eventos.stream().map(RegistroHistorico::novo).toList());
+        assertEquals(List.of(StatusVenda.CADASTRADA, StatusVenda.AGENDADA, StatusVenda.INSTALADA, StatusVenda.CANCELADA),
+            eventos.stream().map(RegistroHistorico::anterior).toList());
+        for (RegistroHistorico evento : eventos) {
+            assertEquals(f.admin.getId(), evento.responsavelId());
+            assertEquals("Administrador", evento.perfil());
+            assertNotNull(evento.dataHora());
+            assertEquals(venda.getItens().getFirst().getId(), evento.itemId());
+            assertEquals("Conferido " + evento.novo(), evento.motivo());
+        }
+        assertEquals(eventos.get(2).grupo(), eventos.get(3).grupo());
+        assertArrayEquals(anterior, Files.readAllBytes(f.arquivo));
+        assertArrayEquals(backupAnterior, Files.readAllBytes(backup));
+        repositorio.salvar(new Contrato(2, "OUTRO", venda.getClienteId(), true));
+        assertTrue(servico.consultarHistorico(2, f.admin).isEmpty());
+        assertEquals(eventos, servico.consultarHistorico(venda.getContratoId(), f.admin));
+    }
+
+    @Test
+    public void consultaDeHistoricoRevalidaPerfilContaEContrato() throws Exception {
+        Fixture f = new Fixture(pasta.newFolder().toPath().resolve("base.xlsx"));
+        Venda venda = prepararVendaComHistorico(f);
+        var servico = new ServicoCancelamento(f.repositorioUsuarios);
+        var apoio = new Apoio(4, "Apoio", "apoio", "hash", true);
+        f.repositorioUsuarios.salvar(apoio);
+        byte[] anterior = Files.readAllBytes(f.arquivo);
+        assertEquals(4, servico.consultarHistorico(venda.getContratoId(), apoio).size());
+        assertThrows(IllegalArgumentException.class, () -> servico.consultarHistorico(venda.getContratoId(), f.vendedor));
+        assertThrows(IllegalArgumentException.class, () -> servico.consultarHistorico(venda.getContratoId(), null));
+        assertThrows(IllegalArgumentException.class, () -> servico.consultarHistorico(0, apoio));
+        assertThrows(IllegalArgumentException.class, () -> servico.consultarHistorico(99, apoio));
+        assertArrayEquals(anterior, Files.readAllBytes(f.arquivo));
+        apoio.desativar();
+        f.repositorioUsuarios.salvar(apoio);
+        anterior = Files.readAllBytes(f.arquivo);
+        var sessao = new Apoio(4, "Apoio", "apoio", "hash", true);
+        assertThrows(IllegalArgumentException.class, () -> servico.consultarHistorico(venda.getContratoId(), sessao));
+        assertArrayEquals(anterior, Files.readAllBytes(f.arquivo));
+    }
+
+    @Test
+    public void opcaoQuinzeMostraEventosComAutorDataValoresEMotivo() throws Exception {
+        Fixture f = new Fixture(pasta.newFolder().toPath().resolve("base.xlsx"));
+        Venda venda = prepararVendaComHistorico(f);
+        f.repositorioUsuarios.salvar(new Administrador(1, "Admin", "admin", Senhas.gerarHash("senha"), true));
+        byte[] anterior = Files.readAllBytes(f.arquivo);
+        InputStream entradaAnterior = System.in;
+        PrintStream saidaAnterior = System.out;
+        var captura = new ByteArrayOutputStream();
+        String comandos = "1\nadmin\nsenha\n15\n" + venda.getContratoId() + "\n0\n";
+        try (var saida = new PrintStream(captura, true, StandardCharsets.UTF_8)) {
+            System.setIn(new ByteArrayInputStream(comandos.getBytes(StandardCharsets.UTF_8)));
+            System.setOut(saida);
+            Main.main(new String[] {f.arquivo.toString(), f.arquivo.resolveSibling("exportacao.xlsx").toString()});
+        } finally {
+            System.setIn(entradaAnterior);
+            System.setOut(saidaAnterior);
+        }
+        String texto = captura.toString(StandardCharsets.UTF_8);
+        assertTrue(texto.contains("Histórico dos itens:"));
+        for (RegistroHistorico evento : new ServicoCancelamento(f.repositorioUsuarios).consultarHistorico(venda.getContratoId(), f.admin)) {
+            assertTrue(texto.contains(evento.dataHora().toString()));
+            assertTrue(texto.contains(evento.anterior() + " -> " + evento.novo()));
+            assertTrue(texto.contains("Responsável 1 (Administrador)"));
+            assertTrue(texto.contains("Motivo: " + evento.motivo()));
+        }
+        assertArrayEquals(anterior, Files.readAllBytes(f.arquivo));
+    }
+
+    private Venda prepararVendaComHistorico(Fixture f) {
+        Cliente cliente = f.servico.cadastrarCliente(f.vendedor, "CLI", "Cliente fictício");
+        Produto produto = f.servico.cadastrarProduto(f.admin, "TV", "TV", "TV", BigDecimal.TEN, "", false);
+        f.servico.cadastrarContrato(f.vendedor, cliente.getId(), "000123");
+        Venda venda = f.servico.criarRascunho(f.vendedor, cliente.getId(), "000123",
+            List.of(new ServicoVendas.ItemSolicitado(produto.getId(), BigDecimal.ONE)));
+        venda = f.servico.confirmar(f.vendedor, venda.getId());
+        var ciclo = new ServicoCancelamento(f.repositorioUsuarios);
+        for (StatusVenda estado : List.of(StatusVenda.AGENDADA, StatusVenda.INSTALADA, StatusVenda.CANCELADA, StatusVenda.CADASTRADA)) {
+            ciclo.transicionar(venda.getContratoId(), venda.getItens().getFirst().getId(), estado, f.admin, "Conferido " + estado);
+        }
+        return venda;
     }
 
     private static final class Fixture {
