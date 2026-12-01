@@ -1282,7 +1282,12 @@ public final class RepositorioVendasExcel {
 
     private static boolean lerBooleano(Row row, int coluna, String campo) {
         Cell cell = row.getCell(coluna);
-        if (cell == null || cell.getCellType() != CellType.BOOLEAN) {
+        if (cell == null) {
+            throw registroInvalido(row.getSheet(), row, campo + " deve ser booleano");
+        }
+        CellType tipo = cell.getCellType();
+        if (tipo == CellType.FORMULA) tipo = cell.getCachedFormulaResultType();
+        if (tipo != CellType.BOOLEAN) {
             throw registroInvalido(row.getSheet(), row, campo + " deve ser booleano");
         }
         return cell.getBooleanCellValue();

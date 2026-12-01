@@ -83,6 +83,21 @@ public class RepositorioVendasExcelTest {
         verificarAusenciaDeTemporarios();
     }
 
+    @Test public void resultadoBooleanoDeFormulaPermiteCadastrarCliente() throws Exception {
+        alterarPlanilha(planilha -> {
+            var ativo = planilha.getSheet("CLIENTES").getRow(1).getCell(3);
+            ativo.setCellFormula("TRUE()");
+            planilha.getCreationHelper().createFormulaEvaluator().evaluateFormulaCell(ativo);
+        });
+
+        repositorio.salvar(new Cliente(2, "CLI-02", "Outro cliente", true));
+
+        List<Cliente> clientes = new RepositorioVendasExcel(arquivo).listarClientes();
+        assertEquals(2, clientes.size());
+        assertTrue(clientes.getFirst().isAtivo());
+        verificarAusenciaDeTemporarios();
+    }
+
     @Test public void baseCorrompidaNaoERecriadaNemSubstituiBackup() throws Exception {
         Files.writeString(arquivo, "base inválida de teste");
         verificarBaseRecusada();
