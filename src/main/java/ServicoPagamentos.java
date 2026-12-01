@@ -33,7 +33,7 @@ public final class ServicoPagamentos {
             List<ComissaoDisponivel> resultado = new ArrayList<>();
             List<Venda> vendas = dados.listarVendas();
             List<SolicitacaoAlteracao> pedidos = dados.listarSolicitacoes();
-            ApuradorComissoes apurador = new ApuradorComissoes();
+            ApuradorComissoes apurador = new ApuradorComissoes(dados.listarTabelaComissoes());
             for (Venda venda : vendas) {
                 if (venda.getEstado() != EstadoVenda.CONFIRMADA || venda.getContratoId() == null
                         || conta instanceof Vendedor && venda.getVendedorId() != conta.getId()) continue;
@@ -45,9 +45,10 @@ public final class ServicoPagamentos {
                     .map(item -> estados.get(item.getId()) == StatusVenda.INSTALADA).orElse(false);
                 for (ItemVenda item : venda.getItens()) {
                     if (!principalInstalado || estados.get(item.getId()) != StatusVenda.INSTALADA) continue;
-                    var elegivel = apurador.apurar(item, itens, estados.get(item.getId())).elegivel();
-                    BigDecimal valor = ComissaoImportada.aprovada(pedidos, venda.getContratoId(), item.getId())
-                        .map(pedido -> ComissaoImportada.ler(pedido.proposto()).valor()).orElse(elegivel.orElse(null));
+                    var aprovada = ComissaoImportada.aprovada(pedidos, venda.getContratoId(), item.getId())
+                        .map(pedido -> ComissaoImportada.ler(pedido.proposto()).valor());
+                    BigDecimal valor = apurador.apurar(item, itens, estados.get(item.getId()),
+                        venda.getConfirmadaEm().toLocalDate(), aprovada).elegivel().orElse(null);
                     if (valor == null) continue;
                     var comissao = new ComissaoDisponivel(ApuracaoFechada.Tipo.VENDA, venda.getId(), item.getId(),
                         venda.getVendedorId(), item.getNomeProduto(), valor);
@@ -55,7 +56,7 @@ public final class ServicoPagamentos {
                 }
             }
             for (MudancaTecnologia mudanca : new ServicoMudancaTecnologia(usuarios).listar(conta)) {
-                apurador.apurar(mudanca).elegivel().ifPresent(valor -> {
+                apurador.apurar(mudanca).elegivel().filter(valor -> valor.signum() > 0).ifPresent(valor -> {
                     var comissao = new ComissaoDisponivel(ApuracaoFechada.Tipo.MUDANCA_TECNOLOGIA, mudanca.getId(), null,
                         mudanca.getVendedorId(), "Mudança de Tecnologia", valor);
                     if (!pagos.contains(comissao.chave())) resultado.add(comissao);

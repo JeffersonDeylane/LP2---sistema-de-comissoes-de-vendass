@@ -195,7 +195,10 @@ public class ReaberturaSistemaTest {
             var ciclo = new ServicoCancelamento(usuarios);
             assertEquals(StatusVenda.INSTALADA, ciclo.consultar(1, apoio).get(1));
             assertEquals(reativado ? StatusVenda.CADASTRADA : StatusVenda.CANCELADA, ciclo.consultar(1, apoio).get(2));
-            assertEquals(new BigDecimal("79.90"), ciclo.comissoes(1, apoio).get(1).elegivel().orElseThrow());
+            var comissaoItem = ciclo.comissoes(1, apoio).get(1);
+            assertEquals(new BigDecimal("79.90"), comissaoItem.calculada().orElseThrow());
+            // DC07 (P2-03): a comissão aprovada na revisão prevalece sobre a calculada.
+            assertEquals(new BigDecimal("85.00"), comissaoItem.elegivel().orElseThrow());
             var mudancas = new ServicoMudancaTecnologia(usuarios).listar(vendedor);
             assertEquals(1, mudancas.size());
             assertEquals(vendedor.getId(), mudancas.getFirst().getVendedorId());

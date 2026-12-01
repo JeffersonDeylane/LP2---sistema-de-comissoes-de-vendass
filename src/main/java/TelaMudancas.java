@@ -35,11 +35,11 @@ public final class TelaMudancas extends PainelOperacao {
         Usuario autor = usuario();
         executar("Carregando mudanças...", () -> new Dados(mudancas.listar(autor), usuarios.listar().stream()
             .filter(conta -> conta instanceof Vendedor && conta.isAtivo()
-                && (!(autor instanceof Vendedor) || conta.getId() == autor.getId())).toList()), retorno -> {
+                && (!(autor instanceof Vendedor) || conta.getId() == autor.getId())).toList(), dados.listarTabelaComissoes()), retorno -> {
             registros.setRowCount(0);
             vendedor.removeAllItems();
             retorno.vendedores().forEach(conta -> vendedor.addItem(new Opcao(conta.getId(), conta.getNome())));
-            ApuradorComissoes apurador = new ApuradorComissoes();
+            ApuradorComissoes apurador = new ApuradorComissoes(retorno.tabelaComissoes());
             for (MudancaTecnologia registro : retorno.mudancas()) {
                 var comissao = apurador.apurar(registro);
                 registros.addRow(new Object[] {registro.getId(), registro.getVendedorId(), registro.getCadastradaEm(),
@@ -66,5 +66,6 @@ public final class TelaMudancas extends PainelOperacao {
         });
     }
 
-    private record Dados(List<MudancaTecnologia> mudancas, List<Usuario> vendedores) {}
+    private record Dados(List<MudancaTecnologia> mudancas, List<Usuario> vendedores,
+                         TabelaComissoes tabelaComissoes) {}
 }

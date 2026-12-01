@@ -16,10 +16,14 @@ public record ApuracaoFechada(UUID id, LocalDate inicio, LocalDate fim, LocalDat
         perfil = Validador.textoObrigatorio(perfil, "Perfil");
         linhas = List.copyOf(linhas);
         if (fim.isBefore(inicio) || linhas.isEmpty()) throw new IllegalArgumentException("Período ou itens inválidos.");
-        if (linhas.stream().map(linha -> List.of(linha.tipo(), linha.operacaoId(),
-                linha.itemId() == null ? 0 : linha.itemId())).distinct().count() != linhas.size()) {
+        if (linhas.stream().map(ApuracaoFechada::chave).distinct().count() != linhas.size()) {
             throw new IllegalArgumentException("Item repetido na apuração.");
         }
+    }
+
+    /** Item de venda (IDs globais) ou Mudança de Tecnologia; a mesma chave não pode aparecer em duas apurações. */
+    static List<Object> chave(Linha linha) {
+        return linha.itemId() == null ? List.of(linha.tipo(), linha.operacaoId()) : List.of(linha.tipo(), linha.itemId());
     }
 
     public BigDecimal totalApurado() {

@@ -79,8 +79,7 @@ separadas das vendas. **Relatórios** respeita o perfil, filtra pela data de cad
 Em **Importação**, selecione Excel/CSV e acompanhe as pendências. **Processamento**
 permite escolher a pasta de trabalho, adicionar arquivos e a base complementar,
 processar e abrir os resultados. A substituição da saída exige confirmação.
-As regras de fechamento e exceções comerciais ainda pendentes não são
-criadas pelas telas. Administradores continuam gerindo contas em **Usuários**.
+A tabela de comissões e o fechamento podem ser gerenciados pelas opções 25 a 28 do terminal. Administradores continuam gerindo contas em **Usuários**.
 
 Sair da conta descarta o usuário da janela, fecha a tela principal e abre um novo
 login sem campos preenchidos. A nova tela reutiliza o serviço de autenticação e
@@ -314,6 +313,8 @@ gravação atômica. Consulte o [esquema de dados](docs/planejamento/ESTRUTURA_D
 | 17–19 | Registram, relatam e cancelam Mudanças de Tecnologia. Vendedor registra e consulta as próprias operações. ADM registra para vendedor ativo. Apoio e ADM cancelam. |
 | 20 | Importa CSV UTF-8 ou Excel de contratos e analíticos RDT/VNA. Apoio e ADM podem confirmar uma carga inicial explícita de estados históricos. |
 | 21–23 | Solicitam alterações, consultam pedidos e revisam por campo com confirmação explícita e motivo. Para pedir reativação, selecione `REATIVACAO_ITEM` e informe o ID do item. |
+| 25 e 26 | Consultam a tabela de comissões vigente. O ADM registra uma vigência por grupo, chave, modalidade, base, valor e datas. |
+| 27 e 28 | O ADM vê a prévia do período e fecha a apuração. Apoio e ADM consultam as apurações fechadas. |
 
 O cadastro manual aceita código de empresa e número, com caminho legado para contratos sem empresa. A importação continua conciliando o número global e encaminha homônimos para revisão manual. Grave números com zeros iniciais como texto no Excel. Na aba `CONTRATOS` use `NUMERO,CLIENTE_ID,ATIVO`. No analítico RDT/VNA use `Contrato,Produtos` e `CLIENTE_ID` ou a combinação `IdCliente,Cliente` que corresponda de forma única à identificação e ao nome de um cliente ativo já cadastrado. Um `ATIVO` explícito aceita true ou false. Sem essa coluna, contratos novos seguem o cadastro ativo e a situação dos existentes é preservada. Linhas analíticas repetidas são conciliadas quando trazem os mesmos dados do contrato.
 
@@ -323,11 +324,13 @@ Itens confirmados vinculados a contratos começam cadastrados. O produto princip
 
 Preço, comissão calculada e comissão elegível são valores distintos. A opção 15 identifica os tipos por categoria (`VIRTUA`, `TV`, `CHIP`, `FONE`, `MESH` ou `WI-FI MESH`). Use os nomes `VIRTUA 600 MB` ou `600 MB` para o plano comum e `SOLAR VIRTUA 600 MB` para SOLAR. A opção 18 apresenta R$ 5,00 por Mudança de Tecnologia e sua elegibilidade até o cancelamento.
 
+O cálculo consulta a aba `TABELA_COMISSOES` na data de confirmação da venda. Sem a aba, vale a tabela padrão com os valores confirmados da RN06 e da RN09. VIRTUA e CHIP são procurados pelo código do produto e depois pelo nome do plano. TV usa a chave do combo, como `TV`, `TV+CHIP` ou `TV+FONE`. Quando não há chave exata, vale o curinga mais específico, como `TV+VIRTUA+*`. Adicionais usam a categoria e podem multiplicar o valor pela quantidade. Uma nova vigência encerra na véspera a vigência aberta da mesma chave. Sobreposições são recusadas. Planos e combos sem linha na tabela continuam sem comissão.
+
 Para revisar comissão de um item, informe `ITEM_ID` e `COMISSAO` na opção 20. `MENSALIDADE` é opcional e fica registrada como evidência da origem, separada do preço local. A coluna `Valor` do analítico externo exige valor atribuível a um único item. Pacotes precisam de `COMISSAO` explícita. Em linhas exportadas pelo próprio sistema, `Valor` continua sendo preço. A opção 22 mostra os valores anterior e importado, a origem e a decisão com responsável e motivo. A opção 15 apresenta a comissão aprovada junto aos resultados de cálculo e elegibilidade.
 
 A importação mantém a chave global e mostra na opção 20 as pendências de empresa, cliente, contrato e item para correção manual. A identificação da origem usa RDT/VNA declarados, nomes de origem reconhecidos e evidências já registradas. Conflitos de empresa impedem a aplicação do contrato correspondente.
 
-O repositório aceita fotografias de apurações já fechadas, com período, responsável, data e itens. Os valores calculado, elegível e apurado são preservados como valores da época. Pagamentos e estornos possuem registros próprios; o fechamento operacional ainda aguarda critérios comerciais. [Decisões comerciais pendentes](docs/DECISOES_COMERCIAIS_PENDENTES.md)
+A comissão aprovada na revisão prevalece sobre a calculada. Sem aprovação, vale a calculada. Em qualquer caso, o valor só entra na apuração quando o item é elegível. No fechamento (opção 27), a competência do item é a data em que ele passou a INSTALADA. Para a Mudança de Tecnologia, vale a data do cadastro. Itens com revisão de comissão pendente, sem valor ou com principal não instalado aparecem como pendência e ficam fora da apuração. Um item ou operação já apurado nunca volta a ser apurado, mesmo em período sobreposto. A fotografia fechada preserva os valores da época e não registra pagamento. [Decisões comerciais](docs/DECISOES_COMERCIAIS_PENDENTES.md) Pagamentos e estornos são registrados separadamente, conforme a DC09.
 
 ## Arquitetura
 
@@ -383,9 +386,9 @@ As mitigações abaixo orientam a evolução dos serviços atuais.
 |---|---|
 | RN01 e RN06 | Confirmar chave por empresa e vínculos externos insuficientes. Revisão de comissões disponível para valores identificados por item. |
 | RN04 | Obter exportação oficial com `ITEM_ID` e `STATUS` explícito. Estados não são inferidos dos analíticos RDT/VNA e avulsas ficam fora do ciclo por item. |
-| RN06 e RN10 | Confirmar tabela e vigência, combos e operação de fechamento. Elegibilidade de secundários e registros de pagamentos/estornos definidos na DC09. A fotografia fechada permanece independente do pagamento. |
+| RN06 e RN10 | Tabela, vigências, precedência e fechamento implementados. Faltam os valores dos planos VIRTUA e CHIP e dos combos ainda não informados, cadastrados pela opção 26 quando confirmados. Pagamentos e estornos seguem a DC09. |
 | RN07 | Encerrada pela P2-02: nenhuma exceção comercial será autorizada. O fluxo continua exigindo aprovação explícita por campo e bloqueia violações de invariantes; divergências devem ser corrigidas na origem. |
-| RN08 | A trilha inclui cadastros importados e fotografias fechadas. Faltam fluxo de fechamento e registros anteriores à implantação. |
+| RN08 | A trilha inclui cadastros importados e as apurações fechadas pela opção 27. Faltam os registros anteriores à implantação. |
 | Recomendação por idade | Confirmar faixas etárias e fonte autorizada de idade. Cliente atualmente não tem data de nascimento. |
 
 ## Desenvolvimento colaborativo

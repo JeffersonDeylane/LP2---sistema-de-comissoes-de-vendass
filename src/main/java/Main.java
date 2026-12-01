@@ -33,6 +33,7 @@ public class Main {
         ServicoCancelamento cicloComercial = new ServicoCancelamento(repositorio);
         ServicoMudancaTecnologia mudancas = new ServicoMudancaTecnologia(repositorio);
         ServicoImportacao importacao = new ServicoImportacao(repositorio);
+        ServicoComissoes comissoes = new ServicoComissoes(repositorio);
         Usuario usuarioAutenticado = null;
         Scanner scanner = new Scanner(System.in);
         boolean executando = true;
@@ -83,6 +84,16 @@ public class Main {
             }
             if (usuarioAutenticado != null && usuarioAutenticado.podeGerenciarUsuarios()) {
                 System.out.println("24 - Excluir usuário");
+            }
+            if (usuarioAutenticado != null) {
+                System.out.println("25 - Consultar tabela de comissões");
+            }
+            if (usuarioAutenticado instanceof Administrador) {
+                System.out.println("26 - Registrar vigência na tabela de comissões");
+                System.out.println("27 - Prévia e fechamento da apuração de comissões");
+            }
+            if (usuarioAutenticado instanceof Apoio || usuarioAutenticado instanceof Administrador) {
+                System.out.println("28 - Consultar apurações fechadas");
             }
             System.out.println("0 - Sair");
             if (usuarioAutenticado != null) {
@@ -299,7 +310,7 @@ public class Main {
                     case "18":
                         List<MudancaTecnologia> relatorio = mudancas.listar(usuarioAutenticado);
                         System.out.println("Mudanças de Tecnologia registradas: " + relatorio.size());
-                        ApuradorComissoes apurador = new ApuradorComissoes();
+                        ApuradorComissoes apurador = new ApuradorComissoes(comissoes.consultarTabela(usuarioAutenticado));
                         relatorio.forEach(m -> imprimirComissao("Operação " + m.getId() + " - " + m.getStatus(),
                             apurador.apurar(m)));
                         break;
@@ -357,6 +368,45 @@ public class Main {
                             System.out.println("Exclusão cancelada.");
                         }
                         break;
+                    case "25":
+                        comissoes.consultarTabela(usuarioAutenticado).linhas().forEach(System.out::println);
+                        break;
+                    case "26":
+                        var grupo = ParametrizacaoComissao.Grupo.valueOf(lerCampo(scanner,
+                            "Grupo (VIRTUA, CHIP, TV_COMBO, FONE, ADICIONAL, MUDANCA_TECNOLOGIA): ")
+                            .trim().toUpperCase(java.util.Locale.ROOT));
+                        String chave = lerCampo(scanner, "Chave (plano, combo como TV+FONE, categoria ou operação): ");
+                        String modalidade = lerCampo(scanner, "Modalidade (ex.: COMUM, SOLAR, EMP): ");
+                        var baseComissao = lerSimNao(scanner, "Multiplicar pela quantidade? (s/n): ")
+                            ? ParametrizacaoComissao.Base.POR_UNIDADE : ParametrizacaoComissao.Base.FIXO;
+                        BigDecimal valorComissao = lerDecimal(scanner, "Valor da comissão: ");
+                        java.time.LocalDate inicioVigencia = lerData(scanner, "Início da vigência (AAAA-MM-DD): ", false);
+                        java.time.LocalDate fimVigencia = lerData(scanner, "Fim da vigência (AAAA-MM-DD, vazio sem fim): ", true);
+                        System.out.println("Vigência registrada: " + comissoes.registrarVigencia(usuarioAutenticado,
+                            grupo, chave, modalidade, baseComissao, valorComissao, inicioVigencia, fimVigencia));
+                        break;
+                    case "27":
+                        java.time.LocalDate inicioApuracao = lerData(scanner, "Início do período (AAAA-MM-DD): ", false);
+                        java.time.LocalDate fimApuracao = lerData(scanner, "Fim do período (AAAA-MM-DD): ", false);
+                        var previa = comissoes.previa(usuarioAutenticado, inicioApuracao, fimApuracao);
+                        previa.linhas().forEach(Main::imprimirLinhaApurada);
+                        previa.pendencias().forEach(p -> System.out.println("Pendência: " + p));
+                        System.out.println("Itens a apurar: " + previa.linhas().size() + " | Total: R$ "
+                            + previa.total().toPlainString());
+                        if (!previa.linhas().isEmpty() && lerSimNao(scanner, "Fechar a apuração? (s/n): ")) {
+                            var fechada = comissoes.fechar(usuarioAutenticado, inicioApuracao, fimApuracao);
+                            System.out.println("Apuração " + fechada.id() + " fechada com " + fechada.linhas().size()
+                                + " item(ns), total R$ " + fechada.totalApurado().toPlainString() + ".");
+                        }
+                        break;
+                    case "28":
+                        comissoes.listarApuracoes(usuarioAutenticado).forEach(a -> {
+                            System.out.println("Apuração " + a.id() + " | " + a.inicio() + " a " + a.fim()
+                                + " | fechada em " + a.fechadaEm() + " por " + a.perfil() + " #" + a.responsavelId()
+                                + " | Total R$ " + a.totalApurado().toPlainString());
+                            a.linhas().forEach(Main::imprimirLinhaApurada);
+                        });
+                        break;
                     case "0":
                         System.out.println("Encerrando o sistema...");
                         executando = false;
@@ -386,11 +436,29 @@ public class Main {
             + " | Origem: " + comissao.arquivo();
     }
 
+    private static void imprimirLinhaApurada(ApuracaoFechada.Linha linha) {
+        System.out.println("  " + linha.tipo() + " " + linha.operacaoId()
+            + (linha.itemId() == null ? "" : " item " + linha.itemId()) + " | vendedor " + linha.vendedorId()
+            + " | " + linha.descricao() + " | R$ " + linha.apurada().toPlainString());
+    }
+
+    private static java.time.LocalDate lerData(Scanner scanner, String mensagem, boolean opcional) {
+        String valor = lerCampo(scanner, mensagem).trim();
+        if (opcional && valor.isEmpty()) return null;
+        try {
+            return java.time.LocalDate.parse(valor);
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new IllegalArgumentException("Informe a data no formato AAAA-MM-DD.");
+        }
+    }
+
     private static void imprimirComissao(String rotulo, ApuradorComissoes.Resultado resultado) {
         System.out.println(rotulo + " | Calculada: "
             + resultado.calculada().map(valor -> "R$ " + valor.toPlainString()).orElse("Sem regra confirmada")
             + " | Elegível: "
-            + resultado.elegivel().map(valor -> "R$ " + valor.toPlainString()).orElse("Indisponível"));
+            + resultado.elegivel().map(valor -> "R$ " + valor.toPlainString()).orElse("Indisponível")
+            + resultado.aprovada().map(valor -> " | Aprovada: R$ " + valor.toPlainString()).orElse("")
+            + " | Prevalece: " + resultado.fonte());
     }
 
     private static String lerCampo(Scanner scanner, String mensagem) {

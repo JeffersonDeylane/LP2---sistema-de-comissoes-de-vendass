@@ -47,7 +47,7 @@ public final class TelaRelatorios extends PainelOperacao {
                 .append(" | ").append(resumo.codigoProduto()).append(" | ").append(resumo.itens()).append(" itens, ")
                 .append(resumo.quantidade()).append(" unidades\n"));
             texto.append("\nMudanças de Tecnologia (separadas das vendas):\n");
-            var apurador = new ApuradorComissoes();
+            var apurador = new ApuradorComissoes(dados.listarTabelaComissoes());
             new ServicoMudancaTecnologia(usuarios).listar(autor).stream()
                 .filter(registro -> noPeriodo(registro.getCadastradaEm().toLocalDate(), de, ate)).forEach(registro -> {
                     var comissao = apurador.apurar(registro);
